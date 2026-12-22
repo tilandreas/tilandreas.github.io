@@ -1,61 +1,45 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-
-<!-- The text shown in the browser tab and in search results -->
 <title>Sørensen lab</title>
-<meta name="description" content="Welcome to Sørensen lab.">
-
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='10' fill='%230b5a6e'/%3E%3Ctext x='32' y='45' font-family='Georgia,serif' font-size='38' text-anchor='middle' fill='%23f5f8fa'%3ES%3C/text%3E%3C/svg%3E">
-
+<meta name="description" content="We aim to understand the atomic machinery of life and use those blueprints to engineer better proteins and therapies.">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<link rel="preload" href="outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="site.css">
 <style>
-  /* Colours. Change them here and the whole page follows. */
-  :root {
-    --paper: #f5f8fa;
-    --ink:   #16242e;
-    color-scheme: light dark;
-  }
-  @media (prefers-color-scheme: dark) {
-    :root {
-      --paper: #111c24;
-      --ink:   #e6edf2;
-    }
-  }
-
-  * { box-sizing: border-box; }
-
-  html { -webkit-text-size-adjust: 100%; }
-
-  body {
-    margin: 0;
-    min-height: 100vh;
-    min-height: 100svh;
-    padding: 1.5rem 1.5rem 12vh;
-    display: grid;
-    place-items: center;
-    background: var(--paper);
-    color: var(--ink);
-    font-family: "Palatino Linotype", Palatino, "Book Antiqua", "URW Palladio L", P052, Georgia, serif;
-  }
-
-  h1 {
-    margin: 0;
-    font-size: clamp(2.1rem, 6.5vw, 4rem);
-    font-weight: 400;
-    line-height: 1.1;
-    letter-spacing: -0.01em;
-    text-align: center;
-    text-wrap: balance;
-  }
+body{margin:0}
+a{color:#0b7485}a:hover{color:#0c2f38}
+.landing::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 62% 50% at 50% 50%,rgba(17,6,1,.6) 0%,rgba(17,6,1,.34) 55%,rgba(17,6,1,.14) 100%)}
+.motion{animation:motion-in .6s ease both}
+@keyframes motion-in{from{opacity:0}}
+.slide{transition:max-height .5s ease,opacity .45s ease,margin-top .5s ease,visibility .5s}
+.opt{background:rgba(17,6,1,.38);transition:background-color .15s,color .15s}
+.opt:hover,.opt:focus-visible{background:#ffffff!important;color:#1c0f08!important}
+.welcome:focus-visible{outline:3px solid #e3b341;outline-offset:6px}
+@media (prefers-reduced-motion:reduce){.slide,.opt{transition:none}.motion{animation:none}}
+.landing{cursor:pointer}
+.landing.is-open{cursor:default}
+.slide{max-height:0;opacity:0;margin-top:0;visibility:hidden}
+.landing.is-open .slide{max-height:320px;opacity:1;margin-top:44px;visibility:visible}
 </style>
+<noscript><style>.landing{cursor:default}.slide{max-height:none;opacity:1;margin-top:44px;visibility:visible}</style></noscript>
 </head>
-
 <body>
-  <main>
-    <!-- The one line on the page -->
-    <h1>Welcome to Sørensen lab</h1>
-  </main>
+<section id="top" class="landing" style="position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; min-height: 100dvh; box-sizing: border-box; padding: 48px 24px; overflow: hidden; background: #110601; color: #ffffff; font-family: 'Outfit', system-ui, sans-serif; text-align: center">
+<img draggable="false" fetchpriority="high" src="landing.jpg" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover">
+<template id="landing-motion"><img class="motion" draggable="false" data-src="landing.gif" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></template>
+<h1 style="position: relative; z-index: 1; margin: 0">
+<button type="button" class="welcome" aria-expanded="false" aria-controls="options" style="display: flex; flex-direction: column; align-items: center; gap: 14px; margin: 0; padding: 12px 20px; border: 0; background: none; color: #ffffff; font-family: inherit; text-shadow: 0 2px 18px rgba(17, 6, 1, 0.6); cursor: inherit"><br><span style="font-weight: 700; font-size: clamp(40px, 9vw, 96px); line-height: 1.02; letter-spacing: 0.02em; text-transform: uppercase">Sørensen lab</span></button>
+</h1>
+<nav id="options" class="slide" aria-label="Pages" style="position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 16px 20px; overflow: hidden">
+<a href="mission.html" class="opt" style="padding: 13px 30px; border: 2px solid #ffffff; border-radius: 999px; font-weight: 500; font-size: 17px; letter-spacing: 0.08em; text-transform: uppercase; color: #ffffff; text-decoration: none">Mission</a>
+<a href="research.html" class="opt" style="padding: 13px 30px; border: 2px solid #ffffff; border-radius: 999px; font-weight: 500; font-size: 17px; letter-spacing: 0.08em; text-transform: uppercase; color: #ffffff; text-decoration: none">Research</a>
+<a href="resources.html" class="opt" style="padding: 13px 30px; border: 2px solid #ffffff; border-radius: 999px; font-weight: 500; font-size: 17px; letter-spacing: 0.08em; text-transform: uppercase; color: #ffffff; text-decoration: none">Resources</a>
+<a href="about.html" class="opt" style="padding: 13px 30px; border: 2px solid #ffffff; border-radius: 999px; font-weight: 500; font-size: 17px; letter-spacing: 0.08em; text-transform: uppercase; color: #ffffff; text-decoration: none">About us</a>
+</nav>
+</section>
+<script src="landing.js" defer></script>
 </body>
 </html>
