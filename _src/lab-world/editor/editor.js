@@ -48,7 +48,7 @@
     if (plan.width !== w) { plan.width = w; plan.height = h; }
     plan.style.width = w * zoom + 'px'; plan.style.height = h * zoom + 'px'; $('sheet').style.width = w * zoom + 'px';
     LabWorld.render(pen, 0, 0, w, h);
-    var start = LabWorld.sheet['student-up-0']; pen.globalAlpha = 0.55; pen.drawImage(start, f.start[0] * T, f.start[1] * T + T - start.height - 1); pen.globalAlpha = 1;
+    var start = LabWorld.sheet['student-goggles-plain-up-0']; pen.globalAlpha = 0.55; pen.drawImage(start, f.start[0] * T - 2, f.start[1] * T + T - start.height + 1); pen.globalAlpha = 1;
     var boxes = $('sheet').querySelectorAll('.it');
     state.items.forEach(function (o, i) {
       var b = boxes[i], r = box(o), k = state.defs[o.def].kind;
@@ -104,7 +104,7 @@
   $('zoomIn').onclick = function () { resize(zoom + 1); }; $('zoomOut').onclick = function () { resize(zoom - 1); };
 
   /* ---------- adding ---------- */
-  var shelf = Object.keys(base.sprites).filter(function (n) { return !/^(floor-|wall-|glass|marker|student-|coated-|guide-|coat-rack|chromatography|microscope)/.test(n); });
+  var shelf = Object.keys(base.sprites).filter(function (n) { return !/^(floor-|wall-|glass|marker|student-|guide-|coat-rack|chromatography|microscope)/.test(n); });
   shelf.forEach(function (n) {
     var s = LabWorld.sheet[n], c = el('canvas', { width: s.width, height: s.height }); c.getContext('2d').drawImage(s, 0, 0);
     var k = Math.min(1.5, 60 / s.width, 68 / s.height); c.style.width = s.width * k + 'px';
@@ -139,7 +139,9 @@
   var PAGES = 'An empty line starts a new page.';
   function stationFields(id) {
     var s = function () { return state.stations.filter(function (q) { return q.id === id; })[0]; };
-    return [field('Name', s().name, false, function (v) { s().name = v.trim(); }), field('Short line in the list', s().short, false, function (v) { s().short = v.trim(); }), field('What students read', s().text.join('\n\n'), true, function (v) { s().text = M.pages(v); }, PAGES)];
+    var out = [field('Name', s().name, false, function (v) { s().name = v.trim(); }), field('Short line in the list', s().short, false, function (v) { s().short = v.trim(); }), field('What students read', s().text.join('\n\n'), true, function (v) { s().text = M.pages(v); }, PAGES)];
+    if (s().scene) out.push(el('p', { className: 'note', textContent: 'This station opens a bench of its own. What a student reads at the bench, and the papers under it, are not edited here: ask Claude to change those.' }));
+    return out;
   }
   function inspect() {
     var t = $('thing'); t.textContent = '';

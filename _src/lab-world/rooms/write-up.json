@@ -2,23 +2,16 @@
   "id": "write-up",
   "name": "Write-up room",
   "floor": "floor-wood",
-  "at": [11, 22],
+  "at": [11, 25],
   "rows": [
-    "BB.C..DD.",
-    "......G..",
+    "......DD.",
+    "..C...G..",
     ".........",
     ".NN...MM.",
     ".........",
     "P.......P"
   ],
   "objects": {
-    "B": {
-      "sprite": "bookshelf",
-      "name": "Bookshelf",
-      "text": [
-        "Manuals and old lab notebooks. When you are not sure how a machine works, this is the first place to look."
-      ]
-    },
     "D": {
       "sprite": "bookshelf"
     },

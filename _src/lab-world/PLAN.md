@@ -23,8 +23,8 @@ the lab.
 
 It is an original world drawn for this lab, in the walk-and-talk style of old handheld role-playing
 games: a floor plan of tiles, a scientist sprite, a dialogue box. Nothing is taken from any published
-game — no characters, sprites, tilesets, names, music or sound effects. The art is drawn here, from a
-palette taken from the site.
+game — no characters, sprites, tilesets, names, music or sound effects. The art was supplied by the lab or
+drawn here to match it.
 
 It is not a game. There are no points, no levels, no failure, no timers. Walking is the index; the
 learning sits in the stations. A student who does not want to walk can reach every station from a list.
@@ -35,16 +35,11 @@ are generic machines of a type, as in the FPLC trainer.
 ## The look
 
 - 16 × 16 px tiles, drawn at 2× on a phone and 3× on a desktop. Nearest-neighbour scaling, no blur.
-- One tileset and two character sprites: the student, and one guide who explains how to move. Four
-  facing directions, two walk frames each.
-- Palette taken from the site's own variables in `assets/css/site.css`: `--navy #0c2f38`,
-  `--teal #0b5a6e`, `--link #0b7485`, `--gold #e3b341`, `--ink #16242e`, `--ink-soft #51606b`,
-  `--line #cbd5da`, `--bg-pale #f4f7f8`, `--bg-mist #e7edf0`, plus a small number of added tints for
-  steel, glass, agar and flame. Sixteen colours in all, listed in one place.
-- Pixel art is authored as text in `_src/lab-world/art/` — palette indices per tile, one file per sheet —
-  so every pixel is reviewable in a diff and no binary blob enters the repository without a source. The
-  build turns those files into the sheet the page draws. Slower to author than a PNG; worth it for a
-  public teaching repository.
+- The style follows sprites the lab supplied on 24 December 2026: dark outlines, cool greys, blue bands, teal
+  glass, soft shadows. Two scientists to choose from, each in own clothes and in coat and gloves, and a robot as
+  the guide. Machines the lab did not supply are drawn to match.
+- Pixel art is kept as text in `_src/lab-world/art/`, palette characters per pixel, so every pixel is reviewable
+  in a diff. Up to sixty-two colours, listed in `palette.txt`.
 - Page title and the gold rule under it follow the site. The world sits in a frame on the page, not
   full-bleed.
 
@@ -67,8 +62,8 @@ tap on the model can also be made from a list.
 
 ## The map
 
-One floor, a corridor spine, rooms off it. Short walks: no room is more than about fifteen steps from
-the corridor. The student starts in the write-up room, which is where the notebook and the story live.
+One floor, a corridor spine, rooms off it. Short walks: no station is more than about twenty steps
+from the corridor. The student starts in the write-up room, which is where the notebook and the story live.
 
 ```
           ┌───────────────┐      ┌───────────────┐
@@ -111,7 +106,9 @@ sources when the first station is written.
 Each station in its first version has: a short tour of what happens there and why, and a quiz. Both are
 text; nothing is simulated yet.
 
-### 1. Cloning — mol-bio bench
+### 1. Cloning — mol-bio bench *(built: the bench in `src/cloning.js`, this plan's shape changed to a
+facing-off scene with three jobs and a Run, at the lab's request; NEB's protocols could not be opened from
+the build environment, so the station cites the primary papers instead and says where a number is missing)*
 
 Teaches: getting your gene into a vector, and how the three routes differ.
 
@@ -270,18 +267,18 @@ from any published game, and `virtual-lab.html` links to it.
 
 ## Build order
 
-| Pull request | Contents |
-| --- | --- |
-| 1 | This plan |
-| 2 | The world: map, walking, talking, the list, the station panel, the guide; purification wired to the FPLC trainer; the other four rooms walkable with a "coming" note |
-| 3 | Cloning station |
-| 4 | Protein expression station |
-| 5 | SDS-PAGE station |
-| 6 | Cryo-EM station |
-| 7 | Done early, with the world: the link from `virtual-lab.html`. Its text names the open stations, so each station updates it |
+| Part | Contents | State |
+| --- | --- | --- |
+| 1 | This plan | merged |
+| 2 | The world: map, walking, talking, the list, the station panel, the guide; purification wired to the FPLC trainer | merged, live |
+| 3 | The lab editor, and the link from `virtual-lab.html` | merged, live |
+| 4 | The supplied sprite style, and the cloning bench | merged, live |
+| 5 | Protein expression station | to do |
+| 6 | SDS-PAGE station | to do |
+| 7 | Cryo-EM station | to do |
 
-One technique per pull request, so each can be read against its sources on its own. Nothing merges to
-`main` without review.
+One station per session, so each can be read against its sources on its own. Nothing merges to `main`
+without the lab's say-so.
 
 ## Open points
 
@@ -298,8 +295,68 @@ One technique per pull request, so each can be read against its sources on its o
 
 ## Handover
 
-- The FPLC 3D trainer is on `main` and live at `soerensenlab.com/virtual-lab/fplc-3d/`, linked from
-  `virtual-lab.html`. The project notes are in `.claude/CLAUDE.md`.
-- Pull request 2 in the build order table, the world, is built: see `README.md` in this folder.
-- Next are the stations, one at a time, starting with cloning. Each is
-  started only when the documents its facts depend on are listed above.
+Where things stand on 24 December 2026, at the end of the session that built the cloning bench.
+
+- **`main` is live** and carries the lab world with the first look, the FPLC trainer and the editor.
+- **The redrawn art, the lab's layout changes and the cloning bench are merged and live**, published on
+  24 December 2026 after the lab tried them on the private pages below.
+- The lab keeps two private pages of its own, updated by hand from this repository with the artifact tools:
+  the **lab world preview** (`325fa3a9-567d-423f-822b-4f810e4b8a4d`, built by `python3 build.py` plus the
+  inlining step the session used) and the **lab editor** (`c8593b31-2c9d-4de3-b6bc-e6fbf622607d`, built by
+  `python3 build.py --editor`). Update both after a change, so the lab can try it before it goes live.
+
+### Starting a session on this
+
+Read `.claude/CLAUDE.md`, then this file, then `README.md` in this folder. Then:
+
+    cd _src/lab-world
+    python3 build.py && python3 build.py --editor
+    node test/world.test.js && node test/cloning.test.js && node test/editor.test.js
+    python3 test/walk.py desktop        # also phone, calm, nocanvas
+    python3 test/cloning.py desktop     # also phone, nocanvas
+    python3 test/editor.py desktop      # also phone
+
+The browser tests need Python with Playwright and a Chrome. They are the whole safety net: run them all
+before handing anything back.
+
+### The parts still to build
+
+Each is one session's work on its own. None depends on another, so they can be done in any order.
+
+**A. Publish part 4.** Merge `claude/magical-hamilton-9zrogq` into `main` once the lab says so, check the
+published files against the built ones, and update both private pages. Half an hour, no new code.
+
+**B. Protein expression station.** The next station. Follow the cloning bench exactly: a `src/expression.json`
+of texts with a source key on every paragraph, a panel in the style of `src/cloning.js`, `scene` in
+`src/stations.json`, a `test/expression.test.js` modelled on `test/cloning.test.js`, and a browser test
+modelled on `test/cloning.py`. Content, from this plan's station 2: T7 under lac control, the DE3 host,
+growth to an optical density and induction, temperature after induction and soluble protein against
+inclusion bodies; and in yeast, drop-out media, a galactose-inducible promoter, and why a eukaryote is
+chosen. **Sources first:** the pET manual from the publisher, or published papers in its place
+(Studier & Moffatt on T7 expression is the obvious one), and a published yeast protocol. The PubMed tools
+can find and verify these; `www.neb.com` refuses automated readers, so do not plan on it.
+
+**C. SDS-PAGE station.** Same shape. Detergent and reducing agent, stack and resolve, ladder, staining,
+reading a gel, and the honest limit that one band is not a folded protein. **Sources first:** Laemmli's
+paper for the discontinuous system, and a published manual for whichever gel system the station describes.
+No percentage or voltage until a document carries it.
+
+**D. Cryo-EM station.** Same shape, and the last one. Grid and holey film, glow discharge, application,
+blotting, plunging into liquid ethane, vitrification against crystalline ice, clipping and storage; stop at
+the grid. **Sources first:** the Vitrobot manual (its host is not in this environment's allowlist; ask for
+it, or cite published methods papers instead), grid specifications, and a glow discharger manual.
+
+**E. The editor's missing powers.** It moves furniture and edits texts. It cannot move walls or doors,
+rename rooms, or draw pixel art, and it does not reach a station's own bench texts. Any of these is a
+session of its own. Ask the lab which is actually wanted before building.
+
+**F. A real phone.** Everything is tested in headless Chrome at phone size. Nobody has yet opened either
+page on a real phone. This needs the lab, not a session.
+
+### If a station's code starts repeating
+
+`src/cloning.js` holds both the bench machinery (the scene, the menu, the meter, the quiz, the sources list)
+and the cloning content's own diagrams. The second station should reuse the machinery rather than copy it:
+split the shared half into `src/bench.js` as part of that session, once there is a second station to shape it
+against. Do not split it before then.
+

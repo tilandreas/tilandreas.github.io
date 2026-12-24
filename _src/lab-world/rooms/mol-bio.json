@@ -2,12 +2,12 @@
   "id": "mol-bio",
   "name": "Mol-bio room",
   "floor": "floor-lab",
-  "at": [11, 15],
+  "at": [11, 17],
   "rows": [
     "TTHH.AAII",
     ".........",
     ".........",
-    ".XXX..WW.",
+    "...XXX...",
     ".........",
     "........."
   ],
@@ -44,9 +44,6 @@
       "sprite": "bench-cloning",
       "name": "Cloning bench",
       "station": "cloning"
-    },
-    "W": {
-      "sprite": "bench-plain"
     }
   }
 }

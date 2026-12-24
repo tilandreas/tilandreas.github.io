@@ -76,7 +76,7 @@ with sync_playwright() as pw:
         if phone: shot('2_controls')
         # without a coat
         if phone:
-            p.locator('.cross [data-d="up"]').focus(); p.keyboard.press('Enter'); still(); ok(place() == [15, 24], 'the arrow buttons work without a touch', place())
+            p.locator('.cross [data-d="up"]').focus(); p.keyboard.press('Enter'); still(); ok(place() == [15, 27], 'the arrow buttons work without a touch', place())
             up = p.locator('.cross [data-d="up"]').bounding_box(); cdp = ctx.new_cdp_session(p)
             y0 = place()[1]
             cdp.send('Input.dispatchTouchEvent', {'type': 'touchStart', 'touchPoints': [{'x': up['x'] + 25, 'y': up['y'] + 25}]}); p.wait_for_timeout(900)
@@ -84,7 +84,7 @@ with sync_playwright() as pw:
             ok(y0 - place()[1] >= 2, 'holding the arrow walks')
         else:
             p.keyboard.down('ArrowUp'); p.wait_for_timeout(1100); p.keyboard.up('ArrowUp')
-        still(); ok(place() == [15, 22] and who() == 'The guide', 'the door is refused without a coat', (place(), who())); shot('3_refused'); shut()
+        still(); ok(place() == [15, 25] and who() == 'The guide', 'the door is refused without a coat', (place(), who())); shot('3_refused'); shut()
         go("o.kind.role === 'coat'"); ok(js("LabWorld.saved().coat") is True and who() == 'Lab coat and gloves', 'the coat is on', who()); shut()
         go("o.kind.role === 'notebook'"); ok(who() == 'Your notebook', 'the notebook opens', who()); shut()
         go("o.kind.role === 'guide'"); ok(who() == 'The guide', 'the guide answers', who())
@@ -94,6 +94,10 @@ with sync_playwright() as pw:
         for sid in ('cloning', 'expression', 'purification', 'cryo-em', 'sds-page'):
             go(f"o.kind.station === '{sid}'")
             name = js(f"JSON.parse(document.getElementById('data').textContent).stations.find(s => s.id === '{sid}').name")
+            if sid == 'cloning':
+                ok(p.locator('#battle').is_visible(), 'on foot to the cloning bench'); shot('4_' + sid)
+                p.locator('#battle').get_by_role('button', name='Run').click(); p.wait_for_timeout(700)   # the page scrolls back to the lab
+                ok(who() == name and not p.locator('#battle').is_visible(), 'and back out of it', who()); shut(); continue
             ok(who() == name, 'on foot to ' + sid, who()); shot('4_' + sid)
             if phone: r = p.locator('#moves .btn').first.bounding_box(); ok(r['y'] + r['height'] <= 800, 'its buttons are in view', r)
             shut()
@@ -111,6 +115,10 @@ with sync_playwright() as pw:
     # every station from the list
     for i, sid in enumerate(('cloning', 'expression', 'purification', 'sds-page', 'cryo-em')):
         bt = p.locator('#list button').nth(i); bt.click(); p.wait_for_timeout(500 if phone else 60)
+        if sid == 'cloning':
+            ok(p.locator('#battle').is_visible(), 'from the list to the cloning bench')
+            p.keyboard.press('Escape'); p.wait_for_timeout(100)
+            ok(js("document.activeElement.dataset.s") == sid, 'and Escape goes back to the list'); continue
         ok(who() == bt.locator('b').inner_text(), 'from the list to ' + sid, who())
         ok(js("(() => { const r = document.getElementById('talk').getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; })()"), 'its text is in view: ' + sid)
         p.keyboard.press('Escape'); ok(js("document.activeElement.dataset.s") == sid, 'closing goes back to the list')

@@ -1,16 +1,29 @@
 [
   {
-    "id": "cloning", "name": "Cloning", "ready": false,
+    "id": "cloning",
+    "name": "Cloning",
+    "ready": true,
     "short": "Put your gene into a vector.",
-    "text": ["The first step: put the gene for your protein into a vector, a small ring of DNA that a cell will copy for you.", "This station is still being built. It will cover three ways to do it: Gibson assembly, restriction cloning and Golden Gate."]
+    "text": [
+      "The first step: put the gene for your protein into a vector, a small ring of DNA that a cell will copy for you.",
+      "The bench is set up for it. Step up and the finished plasmid is waiting."
+    ],
+    "scene": "cloning"
   },
   {
-    "id": "expression", "name": "Protein expression", "ready": false,
+    "id": "expression",
+    "name": "Protein expression",
+    "ready": false,
     "short": "Get cells to make the protein.",
-    "text": ["The second step: give the vector to living cells and let them make the protein.", "This station is still being built. It will cover two kinds of cell, the bacterium E. coli and yeast, and how to choose between them."]
+    "text": [
+      "The second step: give the vector to living cells and let them make the protein.",
+      "This station is still being built. It will cover two kinds of cell, the bacterium E. coli and yeast, and how to choose between them."
+    ]
   },
   {
-    "id": "purification", "name": "Purification", "ready": true,
+    "id": "purification",
+    "name": "Purification",
+    "ready": true,
     "short": "Separate your protein from everything else.",
     "text": [
       "The third step. The cells made your protein, but they are full of their own proteins too. Purification separates yours from the rest.",
@@ -18,16 +31,29 @@
       "Why is this room cold? Outside the cell a protein slowly unfolds, clumps or gets cut up by enzymes that came along from the cells. Cold slows all of this down.",
       "Now look at it up close. The trainer has a 3D model of the instrument: tap a part to see what it does, turn the valves and follow the liquid."
     ],
-    "link": {"href": "../fplc-3d/", "label": "Open the FPLC 3D trainer"}
+    "link": {
+      "href": "../fplc-3d/",
+      "label": "Open the FPLC 3D trainer"
+    }
   },
   {
-    "id": "sds-page", "name": "SDS-PAGE", "ready": false,
+    "id": "sds-page",
+    "name": "SDS-PAGE",
+    "ready": false,
     "short": "Check the size and purity of the protein.",
-    "text": ["The fourth step: check what you purified. A gel sorts proteins by size, so you can see whether yours is there and what else came along.", "This station is still being built."]
+    "text": [
+      "The fourth step: check what you purified. A gel sorts proteins by size, so you can see whether yours is there and what else came along.",
+      "This station is still being built."
+    ]
   },
   {
-    "id": "cryo-em", "name": "Cryo-EM", "ready": false,
+    "id": "cryo-em",
+    "name": "Cryo-EM",
+    "ready": false,
     "short": "Freeze the protein on a grid.",
-    "text": ["The last step in this lab: freeze a thin film of the protein on a small grid, so that an electron microscope can take pictures of it.", "This station is still being built. It will follow the grid up to the microscope, but not into it."]
+    "text": [
+      "The last step in this lab: freeze a thin film of the protein on a small grid, so that an electron microscope can take pictures of it.",
+      "This station is still being built. It will follow the grid up to the microscope, but not into it."
+    ]
   }
 ]

@@ -2,7 +2,7 @@
   "id": "growth",
   "name": "Growth room",
   "floor": "floor-lab",
-  "at": [21, 15],
+  "at": [21, 17],
   "rows": [
     "SSFF.OOPP",
     ".........",

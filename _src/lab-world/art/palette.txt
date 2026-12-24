@@ -1,18 +1,64 @@
-# The sixteen colours of the lab world. One character each; '.' is transparent.
-# The first nine come from assets/css/site.css; the rest are tints added for this page.
-n #0c2f38  navy
-t #0b5a6e  teal
-k #0b7485  link teal
-g #e3b341  gold
-i #16242e  ink
-s #51606b  soft ink
-l #cbd5da  line
-p #f4f7f8  pale
-m #e7edf0  mist
-w #ffffff  white
-S #9fb6bc  steel
-G #a9d6dc  glass
-a #e9cf9a  agar and light wood
-f #e07a3f  flame
-h #6b4630  dark brown
-c #d9a07a  light brown
+# The colours of the lab world, dark to light: one character each, '.' is transparent. The first is the dark outside the rooms.
+# They come from the sprites the lab supplied, rounded to sixty-two.
+A #1d1b2e
+B #24293f
+C #45393e
+D #344157
+E #6a3d37
+F #2d744b
+G #30586a
+H #455469
+I #913444
+J #8a5743
+K #556476
+L #43925b
+M #397484
+N #346eb1
+O #b94459
+P #5b7488
+Q #855885
+R #5c54b6
+S #51789d
+T #48a1a1
+U #6bac7a
+V #de585e
+W #778c9a
+X #9f877b
+Y #c48658
+Z #6661dc
+a #8fd053
+b #6594bc
+c #ef8949
+d #d88c65
+e #f5696e
+f #7cb998
+g #49a6e1
+h #8fa2ac
+i #eaa94a
+j #c68d98
+k #a6e367
+l #c4ab88
+m #82b2c3
+n #64ced1
+o #a379f3
+p #f2ce5e
+q #cba5b4
+r #a8bac3
+s #b5d99d
+t #9fc6d6
+u #f5c18b
+v #b9cad1
+w #f1e680
+x #9ed5e6
+y #bccbd2
+z #7bf3f1
+0 #e3d3b8
+1 #b8e0e1
+2 #cdd9de
+3 #eee1ca
+4 #cfe6ef
+5 #dae4e8
+6 #e1eaec
+7 #e6edef
+8 #e0f2f8
+9 #eff5f6
