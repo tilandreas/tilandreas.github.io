@@ -36,17 +36,25 @@ per tool, with a link and a short description.
 - Page: `virtual-lab/lab/`, written by the build. Sources: `_src/lab-world/`; read its `README.md`, and
   `PLAN.md` for the rules, the build order and the sources still to find.
 - A floor plan seen from above, in pixel art, that a student walks through. Five stations follow one protein
-  from gene to structure. Cloning opens a bench of its own inside the page; purification leads to the FPLC 3D
-  trainer; the other three say "coming".
+  from gene to structure. Cloning and protein expression each open a bench of their own inside the page;
+  purification leads to the FPLC 3D trainer; the other two say "coming".
+- A bench is a facing-off scene on a canvas with three jobs and a Run, built on `src/bench.js`: the canvas and
+  its wipe, the animation loop, the source marks, the questions, the menu, the meter, the banner and the way
+  back. A station module exports `make(bench)` and returns `height`, `paint`, `start`, `win`, `over`, `state`
+  and `panel`. New shared machinery goes in `bench.js`, not in one station.
 - The cloning bench (`src/cloning.js`, `src/cloning.json`): the student faces a finished plasmid and works
-  through Design gene fragment, Cloning strategy and Plasmid preparation, each with diagrams and questions;
-  Run leaves. Every paragraph carries a source key, or `general`, `example` or `unverified`; the sources are
-  papers, cited with DOIs under the questions. Add a claim and you add its tag, or the tests fail.
+  through Design gene fragment, Cloning strategy and Plasmid preparation.
+- The protein expression bench (`src/expression.js`, `src/expression.json`): the student faces a flask of
+  cells and works through Choose the host (E. coli, yeast, HEK293), Grow and induce, and When it does not work.
+- In both, every paragraph carries a source key, or `general`, `example`, `unverified` or `lab`; the sources
+  are listed under the questions, with a DOI for each paper. Add a claim and you add its tag, or the tests fail.
 - Commands, from `_src/lab-world/`: `python3 build.py`, `node test/world.test.js`, `node test/cloning.test.js`,
-  `python3 test/walk.py` with `phone`, `desktop`, `calm` and `nocanvas`, and `python3 test/cloning.py` with
-  `phone`, `desktop` and `nocanvas`.
-- The methods are general, not the lab's own protocols. Facts come from published documents; a number
-  without one is marked illustrative. Every station can be reached on foot and from the list, and every word
+  `node test/expression.test.js`, `python3 test/walk.py` with `phone`, `desktop`, `calm` and `nocanvas`, and
+  `python3 test/cloning.py` and `python3 test/expression.py` with `phone`, `desktop` and `nocanvas`.
+- Facts come from published documents; a number without one is marked illustrative. The methods are general
+  textbook ones, except in the protein expression station, where the numbers come from the lab's own
+  `Standard protein expression protocols` (24 December 2026): that document is cited as a source of its own,
+  without a DOI, and named as the lab's in the list. Every station can be reached on foot and from the list, and every word
   is real HTML, never only in the picture. The art was supplied by the lab
   or drawn to match it; nothing comes from a published game.
 - `PLAN.md` ends with a handover: where the work stands, how to start a session on it, and the parts still to

@@ -2,7 +2,9 @@
 const fs = require('fs'), path = require('path');
 const html = fs.readFileSync(path.join(__dirname, '../../../virtual-lab/lab/index.html'), 'utf8');
 const data = JSON.parse(html.match(/<script type="application\/json" id="data">(.*?)<\/script>/s)[1]);
-const C = data.cloning, look = data.look, src = fs.readFileSync(path.join(__dirname, '../src/cloning.js'), 'utf8');
+const C = data.cloning, look = data.look;
+// the bench machinery and the station's own code: a view or a mark may be drawn by either
+const src = ['../src/bench.js', '../src/cloning.js'].map(f => fs.readFileSync(path.join(__dirname, f), 'utf8')).join('\n');
 let n = 0, bad = 0;
 function ok(cond, name) { n++; if (!cond) { bad++; console.log('FAIL', name); } }
 

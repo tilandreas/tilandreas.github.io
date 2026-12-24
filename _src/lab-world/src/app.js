@@ -203,14 +203,15 @@
   }
   /* ---------- a station with a scene of its own ---------- */
   var scene = null;
-  function enterScene(s, from) {
+  function benchFor(s) { return s.scene && window.LabBench && data[s.scene] ? { cloning: window.LabCloning, expression: window.LabExpression }[s.scene] : null; }
+  function enterScene(s, from, station) {
     stop(); close(true);
     document.body.classList.add('scene');
     $('world').hidden = true; $('state').hidden = true; $('listcard').hidden = true;
     $('arena').hidden = !pen; $('battle').hidden = false;
     scene = { id: s.id, from: from };
-    scene.go = LabCloning.open({
-      data: data.cloning, look: data.look, panel: $('battle'), arena: $('arena'), sheet: sheet,
+    scene.go = LabBench.open({
+      station: station, data: data[s.scene], look: data.look, panel: $('battle'), arena: $('arena'), sheet: sheet,
       calm: function () { return calmQuery.matches; },
       person: function () { return person(saved.who, saved.coat, 'up', 0); },
       onWin: function () { if (saved.done.indexOf(s.id) < 0) { saved.done.push(s.id); list(); } },
@@ -232,8 +233,8 @@
   }
 
   function openStation(id, from) {
-    var s = station(id);
-    if (s.scene === 'cloning' && window.LabCloning && data.cloning) return enterScene(s, from);
+    var s = station(id), bench = benchFor(s);
+    if (bench) return enterScene(s, from, bench);
     open({ who: s.name, text: s.text, link: s.link, from: from, last: function () { if (s.ready && saved.done.indexOf(id) < 0) { saved.done.push(id); list(); } } });
   }
   var roles = {

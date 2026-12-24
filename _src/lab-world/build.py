@@ -50,10 +50,13 @@ palette, sprites = art()
 data = {'palette': palette, 'sprites': sprites, 'floor': json.loads(read('rooms', 'floor.json')),
         'rooms': [json.loads(read('rooms', r + '.json')) for r in ROOMS], 'stations': json.loads(read('src', 'stations.json')),
         'talks': json.loads(read('src', 'talks.json')),
-        'cloning': json.loads(read('src', 'cloning.json')), 'look': json.loads(read('src', 'look.json'))}
+        'cloning': json.loads(read('src', 'cloning.json')), 'expression': json.loads(read('src', 'expression.json')),
+        'look': json.loads(read('src', 'look.json'))}
 page = read('src', 'page.html')
 for mark, text in (('/*DATA*/', json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')),
-                   ('/*WORLD*/', read('src', 'world.js')), ('/*CLONING*/', read('src', 'cloning.js')), ('/*APP*/', read('src', 'app.js'))):
+                   ('/*WORLD*/', read('src', 'world.js')), ('/*BENCH*/', read('src', 'bench.js')),
+                   ('/*CLONING*/', read('src', 'cloning.js')), ('/*EXPRESSION*/', read('src', 'expression.js')),
+                   ('/*APP*/', read('src', 'app.js'))):
     assert page.count(mark) == 1, mark
     assert '</script' not in text.lower(), mark
     page = page.replace(mark, text)
