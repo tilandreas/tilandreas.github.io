@@ -1,0 +1,55 @@
+"""Build the FPLC 3D trainer from src/.
+
+    python3 build.py              the page on the lab site: virtual-lab/fplc-3d/index.html and three.min.js
+    python3 build.py --artifact   one self-contained file for a Claude artifact: dist/index.html
+
+Run "npm install" in this folder once: it fetches three.js 0.128.0, which the build copies and the tests use.
+"""
+import base64, hashlib, pathlib, shutil, sys
+
+root = pathlib.Path(__file__).resolve().parent            # _src/fplc-3d
+repo = root.parents[1]
+artifact = '--artifact' in sys.argv
+
+SEARCH = 'A 3D practice lab for protein purification on an FPLC chromatography system of the ÄKTA pure type. Students turn and zoom a 3D model of the instrument, name its parts, connect buffers, column, sample and fraction collector, write a method from phases, then watch the run with a live chromatogram and pool fractions. Light page with a dark teal header and a gold accent. Also called a virtual lab, 3D chromatography trainer or FPLC simulator.'
+ABOUT = 'A 3D practice lab for protein purification on an FPLC system: find the parts of the instrument, set it up, write a method and watch the run.'
+
+page = (root / 'src' / 'page.html').read_text(encoding='utf-8')
+for mark, name in (('/*ENGINE*/', 'engine.js'), ('/*SCENE*/', 'scene.js'), ('/*APP*/', 'app.js')):
+    code = (root / 'src' / name).read_text(encoding='utf-8')
+    assert '</script' not in code.lower(), name + ' must not contain a closing script tag'
+    assert page.count(mark) == 1, mark
+    page = page.replace(mark, code)
+
+three = root / 'node_modules' / 'three' / 'build' / 'three.min.js'
+assert three.is_file(), 'three.js is missing: run "npm install" in ' + str(root)
+if artifact:
+    # A Claude artifact is one file. It may load libraries from a CDN, so three.js comes from there, pinned by its hash.
+    sri = 'sha384-' + base64.b64encode(hashlib.sha384(three.read_bytes()).digest()).decode()
+    parts = {
+        '<!--HEAD-->': '<title>FPLC 3D trainer</title>\n<meta name="claude:search" content="%s">\n'
+                       '<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">' % SEARCH,
+        '<!--BRAND-->': '<span class="brand">Sørensen lab</span>',
+        '<!--THREE-->': '<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" integrity="%s" crossorigin="anonymous"></script>' % sri,
+        '<!--THREE-NOTE-->': ', which this page loads from the jsDelivr CDN',
+    }
+    out = root / 'dist'
+else:
+    # On the lab site everything comes from the site itself: the font through the shared stylesheet, three.js from this folder.
+    parts = {
+        '<!--HEAD-->': '<title>FPLC 3D trainer – Sørensen lab</title>\n<meta name="description" content="%s">\n'
+                       '<link rel="icon" href="../../favicon.svg" type="image/svg+xml">\n<link rel="stylesheet" href="../../site.css">' % ABOUT,
+        '<!--BRAND-->': '<a class="brand" href="../../index.html">Sørensen lab</a>',
+        '<!--THREE-->': '<script src="three.min.js"></script>',
+        '<!--THREE-NOTE-->': ', served from this site',
+    }
+    out = repo / 'virtual-lab' / 'fplc-3d'
+for mark, text in parts.items():
+    assert page.count(mark) == 1, mark
+    page = page.replace(mark, text)
+
+out.mkdir(parents=True, exist_ok=True)
+(out / 'index.html').write_text(page, encoding='utf-8')
+if not artifact:
+    shutil.copyfile(three, out / 'three.min.js')
+print('built', (out / 'index.html').relative_to(repo), len(page.encode('utf-8')), 'bytes')
