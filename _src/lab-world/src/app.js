@@ -8,9 +8,15 @@
   var canvas = $('view'), pen = null;
   try { pen = canvas.getContext('2d'); } catch (e) { pen = null; }
 
-  var KEY = 'lab-world-1', saved = { coat: false, done: [] };
-  try { var old = JSON.parse(localStorage.getItem(KEY)); if (old && Array.isArray(old.done)) saved = { coat: !!old.coat, done: old.done }; } catch (e) { /* works without storage */ }
-  function save() { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) { /* works without storage */ } }
+  // Every visit and every reload starts fresh. Only the way to a station's own page and back keeps the coat and the ticks.
+  var KEY = 'lab-world-trip', saved = { coat: false, done: [] };
+  try {
+    var trip = JSON.parse(sessionStorage.getItem(KEY)), entry = performance.getEntriesByType('navigation')[0];
+    sessionStorage.removeItem(KEY);
+    if (trip && entry && entry.type === 'back_forward') saved = { coat: !!trip.coat, done: trip.done };
+    localStorage.removeItem('lab-world-1');   // what an earlier version of this page kept
+  } catch (e) { /* works without storage */ }
+  function keepForTheWayBack() { try { sessionStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) { /* works without storage */ } }
 
   var me = { x: floor.start[0], y: floor.start[1], dir: 'up', move: null, path: [], then: null, foot: 0 };
   var held = [];      // directions held down, the latest last
@@ -156,7 +162,7 @@
     $('who').textContent = t.who; $('says').textContent = t.text[t.page];
     moves.textContent = '';
     if (!end) moves.append(el('button', { type: 'button', className: 'btn primary', textContent: 'Next', onclick: function () { t.page++; show(); } }));
-    if (end && t.link) moves.append(el('a', { className: 'btn primary', href: t.link.href, textContent: t.link.label }));
+    if (end && t.link) moves.append(el('a', { className: 'btn primary', href: t.link.href, textContent: t.link.label, onclick: keepForTheWayBack }));
     moves.append(el('button', { type: 'button', className: 'btn' + (end && !t.link ? ' primary' : ''), textContent: 'Close', onclick: function () { close(); } }));
     if (t.page) moves.append(el('button', { type: 'button', className: 'btn', textContent: 'Back', onclick: function () { t.page--; show(); } }));
     if (t.text.length > 1) moves.append(el('span', { className: 'small', textContent: (t.page + 1) + ' of ' + t.text.length }));
@@ -172,13 +178,13 @@
   }
   function openStation(id, from) {
     var s = station(id);
-    open({ who: s.name, text: s.text, link: s.link, from: from, last: function () { if (s.ready && saved.done.indexOf(id) < 0) { saved.done.push(id); save(); list(); } } });
+    open({ who: s.name, text: s.text, link: s.link, from: from, last: function () { if (s.ready && saved.done.indexOf(id) < 0) { saved.done.push(id); list(); } } });
   }
   var roles = {
     guide: function () { open({ who: 'The guide', text: guideText() }); },
     coat: function () {
       if (saved.coat) return open({ who: 'Lab coat and gloves', text: ['You are wearing yours. Take the gloves off before you touch a door handle, a phone or your notebook, so nothing from the bench ends up there.'] });
-      saved.coat = true; save(); draw();
+      saved.coat = true; draw();
       open({ who: 'Lab coat and gloves', text: ['You put on the lab coat and the gloves. The door to the lab is right beside you.'] });
     },
     notebook: function () {
@@ -252,7 +258,7 @@
     window.addEventListener('resize', fit);
     if (calmQuery.addEventListener) calmQuery.addEventListener('change', draw);
   }
-  $('forget').onclick = function () { saved = { coat: false, done: [] }; save(); stop(); me.x = floor.start[0]; me.y = floor.start[1]; me.dir = 'up'; me.move = null; list(); draw(); status(); open({ who: 'The guide', text: guideText() }); };
+  $('forget').onclick = function () { saved = { coat: false, done: [] }; stop(); me.x = floor.start[0]; me.y = floor.start[1]; me.dir = 'up'; me.move = null; list(); draw(); status(); open({ who: 'The guide', text: guideText() }); };
 
   list(); listen();
   if (pen) { paint(); fit(); status(); open({ who: 'The guide', text: guideText() }, true); }

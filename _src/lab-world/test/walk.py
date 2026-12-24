@@ -122,6 +122,15 @@ with sync_playwright() as pw:
     p.locator('#moves a').click(); p.wait_for_url('**/virtual-lab/fplc-3d/'); ok('FPLC' in p.title(), 'the station leads to the trainer')
     p.go_back(); p.wait_for_timeout(300); errs.clear()   # the trainer's own messages are not ours
     ok('Done' in p.locator('#list button').nth(2).inner_text(), 'progress is still there after coming back')
+    if mode != 'nocanvas': ok(js("LabWorld.saved().coat") is True, 'and so is the coat')
+    # a reload and a new visit start from the beginning
+    js("localStorage.setItem('lab-world-1', JSON.stringify({coat: true, done: ['purification']}))")
+    for again in ('reload', 'new visit'):
+        if mode != 'nocanvas': js("LabWorld.saved().coat = true")
+        p.reload() if again == 'reload' else p.goto('http://local.test/virtual-lab.html') and p.goto(PAGE); p.wait_for_timeout(200)
+        ok(js("LabWorld.saved().coat") is False and 'Open' in p.locator('#list button').nth(2).inner_text(), 'nothing is left after a ' + again)
+    p.locator('#list button').nth(2).click()
+    while p.locator('#moves').get_by_role('button', name='Next').count(): p.locator('#moves').get_by_role('button', name='Next').click()
     p.locator('#about summary').click() if not p.locator('#forget').is_visible() else None
     p.locator('#forget').click(); ok('Open' in p.locator('#list button').nth(2).inner_text() and js("LabWorld.saved().coat") is False, 'Start over forgets it')
     ok(errs == [], 'no errors in the console after coming back', errs)
