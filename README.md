@@ -41,6 +41,33 @@ bundle exec jekyll serve
 
 Then open <http://localhost:4000>.
 
+## Asking Claude for a change
+
+Start a Claude Code session on this repository and say what you want. The project notes in `.claude/CLAUDE.md`
+load by themselves, so there is nothing to paste and nothing to explain about how the site is built.
+
+What a session will do, without being told:
+
+- work on a branch, never straight on `main`;
+- run the tests of whatever it touched, and look at the page in a browser;
+- open a pull request and **ask before publishing**, because merging into `main` puts it on the live site.
+
+Useful things to say:
+
+- *"Add a person to About us: name, title, and this photo."*
+- *"Change the Research page: replace the gene therapy paragraph with this text."*
+- *"Read `_src/lab-world/PLAN.md` and do part B."* — the lab world is planned in parts, one session each.
+- *"Here are changes from the lab editor: ..."* — paste what the editor's Copy my changes gives you.
+- *"Publish it"* or *"Don't publish yet"* — the session holds until you say.
+
+Bring the documents with you. Anything with a number in it — a protocol, a manual, a specification — has to
+come from a source the session can read, so paste the figures or attach the file. Manufacturer sites often
+refuse automated readers, so a link alone may not be enough.
+
+If the thread is a plain chat with no access to this repository, it cannot change the site. Give it the
+address `github.com/tilandreas/tilandreas.github.io` and ask it to work there, or bring its answer back to a
+session that has the repository.
+
 ## Common changes
 
 - **Text:** edit the page's HTML file.
