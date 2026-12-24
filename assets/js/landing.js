@@ -6,42 +6,31 @@
   var button = root.querySelector('.welcome');
   var still = root.querySelector('img');
   var holder = document.getElementById('landing-motion');
-  var proto = holder && holder.content ? holder.content.querySelector('img') : null;
+  var proto = holder && holder.content ? holder.content.querySelector('video') : null;
   var calm = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
   var saving = !!(navigator.connection && navigator.connection.saveData);
-  var source = null; // a promise of the address the animation plays from
+  var video = null;
 
-  // Fetch the animation's bytes once and keep them, so that it starts at once and from its first frame.
-  function fetchMotion() {
-    if (source || !proto || !still || calm) return source;
-    var url = proto.getAttribute('data-src');
-    var got;
-    try {
-      got = fetch(url).then(function (answer) {
-        if (!answer.ok) throw new Error('not found');
-        return answer.blob();
-      }).then(function (bytes) {
-        return URL.createObjectURL(bytes);
-      });
-    } catch (e) {
-      got = Promise.reject(e);
-    }
-    source = got.catch(function () { return url; }); // if that fails, play straight from the file
-    return source;
+  // Load the animation ahead of time, so that it starts at once.
+  function loadMotion() {
+    if (video || !proto || !still || calm) return;
+    video = document.importNode(proto, true);
+    video.muted = true; // browsers only let silent videos start by themselves
+    video.preload = 'auto';
+    video.load();
   }
 
+  // The still picture stays until the video really plays, and for good if it cannot.
+  // The video plays once and rests on its last frame.
   function play() {
-    var ready = fetchMotion();
-    if (!ready) return;
-    ready.then(function (address) {
-      var picture = proto.cloneNode(false);
-      picture.removeAttribute('data-src');
-      var show = function () {
-        if (!picture.parentNode) still.insertAdjacentElement('afterend', picture);
-      };
-      picture.src = address;
-      if (picture.decode) picture.decode().then(show, show); else show();
-    });
+    loadMotion();
+    if (!video) return;
+    video.addEventListener('playing', function () { video.style.visibility = ''; video.classList.add('motion'); }, { once: true });
+    video.classList.remove('motion'); // the fade-in starts when the class comes back
+    video.style.visibility = 'hidden';
+    still.insertAdjacentElement('afterend', video);
+    var started = video.play();
+    if (started && started.catch) started.catch(function () {});
   }
 
   function open() {
@@ -53,9 +42,9 @@
 
   root.addEventListener('click', open);
 
-  // Fetch ahead of the first click, once the page itself has loaded; not for visitors who asked to save data.
+  // Load ahead of the first click, once the page itself has loaded; not for visitors who asked to save data.
   if (!calm && !saving) {
-    if (document.readyState === 'complete') fetchMotion();
-    else window.addEventListener('load', function () { fetchMotion(); });
+    if (document.readyState === 'complete') loadMotion();
+    else window.addEventListener('load', loadMotion);
   }
 })();

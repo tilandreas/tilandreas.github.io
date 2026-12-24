@@ -1,0 +1,11 @@
+# Settings for Jekyll, which GitHub Pages runs on every push to main.
+title: Sørensen lab
+copyright_year: 2026
+
+# every page uses _layouts/page.html unless it says otherwise
+defaults:
+  - scope: { path: "" }
+    values: { layout: page }
+
+# files that are for us, not for the website
+exclude: [README.md, Gemfile, Gemfile.lock, vendor/]

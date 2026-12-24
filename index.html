@@ -1,30 +1,24 @@
-<!doctype html>
-<html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sørensen lab</title>
-<meta name="description" content="We aim to understand the atomic machinery of life and use those blueprints to engineer better proteins and therapies.">
-<link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css">
-<link rel="stylesheet" href="assets/css/landing.css">
-<noscript><style>.landing{cursor:default}.slide{max-height:none;opacity:1;margin-top:44px;visibility:visible}</style></noscript>
-</head>
-<body>
+---
+layout: base
+description: "We aim to understand the atomic machinery of life and use those blueprints to engineer better proteins and therapies."
+stylesheet: assets/css/landing.css
+---
 <section id="top" class="landing">
 <img class="backdrop" draggable="false" fetchpriority="high" src="assets/images/landing.jpg" alt="">
-<template id="landing-motion"><img class="backdrop motion" draggable="false" data-src="assets/images/landing.gif" alt=""></template>
+<template id="landing-motion">
+<video class="backdrop motion" muted playsinline disablepictureinpicture aria-hidden="true" tabindex="-1">
+<source src="assets/video/landing.webm" type="video/webm; codecs=vp9">
+<source src="assets/video/landing.mp4" type="video/mp4">
+</video>
+</template>
 <h1>
 <button type="button" class="welcome" aria-expanded="false" aria-controls="options"><br><span>Sørensen lab</span></button>
 </h1>
 <nav id="options" class="slide" aria-label="Pages">
-<a href="mission.html" class="opt">Mission</a>
-<a href="research.html" class="opt">Research</a>
-<a href="resources.html" class="opt">Resources</a>
-<a href="about.html" class="opt">About us</a>
+{%- for item in site.data.navigation %}
+<a href="{{ item.url }}" class="opt">{{ item.title }}</a>
+{%- endfor %}
 </nav>
 </section>
+<noscript><style>.landing{cursor:default}.slide{max-height:none;opacity:1;margin-top:44px;visibility:visible}</style></noscript>
 <script src="assets/js/landing.js" defer></script>
-</body>
-</html>
