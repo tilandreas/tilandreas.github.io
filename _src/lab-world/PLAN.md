@@ -277,7 +277,7 @@ from any published game, and `virtual-lab.html` links to it.
 | 4 | Protein expression station |
 | 5 | SDS-PAGE station |
 | 6 | Cryo-EM station |
-| 7 | Link from `virtual-lab.html`: one more `<div class="resource">` block, like the trainer's |
+| 7 | Done early, with the world: the link from `virtual-lab.html`. Its text names the open stations, so each station updates it |
 
 One technique per pull request, so each can be read against its sources on its own. Nothing merges to
 `main` without review.

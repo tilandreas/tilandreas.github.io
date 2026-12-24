@@ -42,7 +42,8 @@ per tool, with a link and a short description.
 - The methods are general, not the lab's own protocols. Facts come from published documents; a number
   without one is marked illustrative. Every station can be reached on foot and from the list, and every word
   is real HTML, never only in the picture. All art is original.
-- Nothing on the site links to it yet. Not yet tried on a real phone.
+- `virtual-lab.html` links to it and names the stations that are open; update that text when one opens. Not yet
+  tried on a real phone.
 
 ## FPLC 3D trainer
 
