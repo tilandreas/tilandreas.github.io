@@ -1,0 +1,216 @@
+{
+  "note": "The cloning station. Every paragraph carries src: a key in sources, or general (standard textbook knowledge, no document), example (made up for this trainer) or unverified (wanted a document that could not be opened from here).",
+  "sources": {
+    "cohen1973": {"text": "Cohen SN, Chang ACY, Boyer HW, Helling RB (1973) Construction of biologically functional bacterial plasmids in vitro. PNAS 70:3240–3244.", "doi": "10.1073/pnas.70.11.3240"},
+    "mertz1972": {"text": "Mertz JE, Davis RW (1972) Cleavage of DNA by R1 restriction endonuclease generates cohesive ends. PNAS 69:3370–3374.", "doi": "10.1073/pnas.69.11.3370"},
+    "engler2008": {"text": "Engler C, Kandzia R, Marillonnet S (2008) A one pot, one step, precision cloning method with high throughput capability. PLoS ONE 3:e3647.", "doi": "10.1371/journal.pone.0003647"},
+    "gibson2009": {"text": "Gibson DG, Young L, Chuang R-Y, Venter JC, Hutchison CA, Smith HO (2009) Enzymatic assembly of DNA molecules up to several hundred kilobases. Nat Methods 6:343–345.", "doi": "10.1038/nmeth.1318"},
+    "kozak1986": {"text": "Kozak M (1986) Point mutations define a sequence flanking the AUG initiator codon that modulates translation by eukaryotic ribosomes. Cell 44:283–292.", "doi": "10.1016/0092-8674(86)90762-2"},
+    "gustafsson2004": {"text": "Gustafsson C, Govindarajan S, Minshull J (2004) Codon bias and heterologous protein expression. Trends Biotechnol 22:346–353.", "doi": "10.1016/j.tibtech.2004.04.006"},
+    "hanahan1983": {"text": "Hanahan D (1983) Studies on transformation of Escherichia coli with plasmids. J Mol Biol 166:557–580.", "doi": "10.1016/s0022-2836(83)80284-8"},
+    "dower1988": {"text": "Dower WJ, Miller JF, Ragsdale CW (1988) High efficiency transformation of E. coli by high voltage electroporation. Nucleic Acids Res 16:6127–6145.", "doi": "10.1093/nar/16.13.6127"},
+    "birnboim1979": {"text": "Birnboim HC, Doly J (1979) A rapid alkaline extraction procedure for screening recombinant plasmid DNA. Nucleic Acids Res 7:1513–1523.", "doi": "10.1093/nar/7.6.1513"},
+    "boom1990": {"text": "Boom R, Sol CJA, Salimans MMM, Jansen CL, Wertheim-van Dillen PME, van der Noordaa J (1990) Rapid and simple method for purification of nucleic acids. J Clin Microbiol 28:495–503.", "doi": "10.1128/jcm.28.3.495-503.1990"}
+  },
+  "opponent": {
+    "name": "A finished plasmid",
+    "sub": "Your gene, in a vector, ready to go into a cell",
+    "meet": [
+      {"t": "A finished plasmid faces you. It is what you have to end up with: your gene sitting in a circle of DNA that a cell will copy and read.", "src": "general"},
+      {"t": "Three jobs stand between you and it. Design the piece of DNA you will order, choose how to join it to the vector, and get the finished plasmid into cells and back out again as pure DNA.", "src": "general"},
+      {"t": "Work through all three and the plasmid is complete. Run leaves the bench at any time.", "src": "general"}
+    ],
+    "won": [
+      {"t": "The plasmid is complete: designed, assembled, and purified from the cells that copied it.", "src": "general"},
+      {"t": "From here it goes to a producer strain, or into the cells of a culture dish, and the protein it codes for is the next station's problem.", "src": "general"}
+    ]
+  },
+  "menu": [
+    {
+      "id": "design",
+      "name": "Design gene fragment",
+      "short": "What has to be in the DNA you order",
+      "intro": [
+        {"t": "You are designing one piece of DNA to order from a synthesis company, and the vector it will live in. Every part below has a job. Leave one out and the cell either makes nothing, or makes the wrong thing.", "src": "general"},
+        {"t": "Tap a part of the map to read what it does. The arrow is the reading direction: transcription runs left to right here, from 5′ to 3′.", "src": "general"}
+      ],
+      "map": [
+        {"id": "ori", "label": "ori", "name": "Origin of replication", "w": 9, "colour": "ink-soft", "text": [
+          {"t": "The sequence where the host starts copying the plasmid. Without it the plasmid is a dead piece of DNA that is lost as the cells divide.", "src": "general"},
+          {"t": "It also sets how many copies of the plasmid each cell keeps. A high-copy origin gives more DNA from a culture; a low-copy one is kinder to the cell when the product is toxic.", "src": "general"},
+          {"t": "Plasmids cut apart and joined back together in a tube, then put into E. coli, were shown to be working replicons carrying properties of both parents. That is the whole idea of a vector.", "src": "cohen1973"}
+        ]},
+        {"id": "marker", "label": "marker", "name": "Selection marker", "w": 10, "colour": "gold", "text": [
+          {"t": "A gene that lets only the cells carrying your plasmid survive, most often resistance to an antibiotic in the plate or the medium.", "src": "general"},
+          {"t": "The first constructed plasmids carried resistance genes for exactly this reason: the antibiotic picks out the cells that took up the new DNA.", "src": "cohen1973"},
+          {"t": "In yeast the same job is usually done by a nutrient marker instead: the plasmid carries the gene for something the strain cannot make, and the medium leaves it out.", "src": "general"}
+        ]},
+        {"id": "promoter", "label": "promoter", "name": "Promoter", "w": 10, "colour": "link", "text": [
+          {"t": "Where RNA polymerase sits down and starts transcribing. It is also the switch: an inducible promoter lets the cells grow first and make your protein only when you say so.", "src": "general"},
+          {"t": "The promoter fixes the reading direction. Everything it drives has to lie downstream of it, on the same strand, in the order you want it read.", "src": "general"},
+          {"t": "Flip a part around by mistake and the polymerase reads the other strand, which is not your gene.", "src": "general"}
+        ]},
+        {"id": "rbs", "label": "RBS / Kozak", "name": "Ribosome binding site, or Kozak sequence", "w": 11, "colour": "teal", "text": [
+          {"t": "Transcription makes the message; this is where the ribosome gets hold of it. In bacteria that is a short binding site a few bases before the start codon.", "src": "general"},
+          {"t": "In eukaryotes the sequence immediately around the ATG does the same job. Single base changes around the start codon of a test gene moved the yield of protein over a twenty-fold range, and ACCATGG came out as the best context.", "src": "kozak1986"},
+          {"t": "The base three positions before the ATG matters most: a purine there dominates, and when a pyrimidine sits in that position the other neighbouring bases start to matter much more.", "src": "kozak1986"}
+        ]},
+        {"id": "start", "label": "ATG", "name": "Start codon", "w": 5, "colour": "flame", "text": [
+          {"t": "Translation begins here. From this point on, the cell reads the DNA three bases at a time.", "src": "general"},
+          {"t": "That is what the reading frame means: everything after the ATG has to be a whole number of triplets, or every amino acid after the slip is wrong and a stop codon usually turns up early.", "src": "general"},
+          {"t": "This is the commonest way a construct fails on paper. Count the bases of every part you add in front of the gene.", "src": "general"}
+        ]},
+        {"id": "signal", "label": "signal", "name": "Signal sequence", "w": 9, "colour": "teal-light", "text": [
+          {"t": "A short stretch of amino acids at the front of the protein that sends it into the secretory pathway, so it ends up outside the cell, or in the periplasm of a bacterium, instead of in the cytoplasm.", "src": "general"},
+          {"t": "It is cut off on the way, so the mature protein does not carry it. It has to sit at the very beginning, before any tag you want to keep.", "src": "general"},
+          {"t": "Use one when the protein needs the oxidising environment outside the cytoplasm to fold, or when harvesting it from the medium is easier than breaking the cells open. Leave it out otherwise.", "src": "general"}
+        ]},
+        {"id": "tag", "label": "tag", "name": "Affinity tag", "w": 8, "colour": "navy", "text": [
+          {"t": "A short handle on the protein that a matching column holds on to, so one step pulls your protein out of everything else the cell made. A stretch of histidines and the Strep-tag are the common ones.", "src": "general"},
+          {"t": "Put it at the end that will not get in the way: in front of the gene for an N-terminal tag, behind it for a C-terminal one. If the protein has a signal sequence, the tag goes after it.", "src": "general"},
+          {"t": "Add a protease site between the tag and the protein if you want the tag off again afterwards. Decide this now: it cannot be added later without rebuilding the construct.", "src": "general"},
+          {"t": "The purification station in the cold room is where this handle gets used.", "src": "general"}
+        ]},
+        {"id": "gene", "label": "your gene", "name": "Your gene", "w": 16, "colour": "link", "text": [
+          {"t": "The coding sequence of the protein itself, written in codons the host reads well.", "src": "general"},
+          {"t": "Most amino acids can be written with several different codons, and a given organism uses some of them far more than others. Genes are routinely redesigned before synthesis for that reason: rare codons, structure in the message and regulatory signals hidden inside the coding sequence can all hold the yield down.", "src": "gustafsson2004"},
+          {"t": "Redesigning the sequence does not change the protein. The amino acids stay the same; only the spelling changes.", "src": "general"},
+          {"t": "While you are at it, remove the recognition sites of the enzymes you plan to cut with. A site inside your gene will be cut along with the ends.", "src": "general"}
+        ]},
+        {"id": "stop", "label": "stop", "name": "Stop codon", "w": 5, "colour": "crit", "text": [
+          {"t": "Tells the ribosome to let go. Leave it out and translation runs on into whatever follows until it meets a stop by accident, giving a longer protein than you designed.", "src": "general"},
+          {"t": "If your tag is at the C-terminus, the stop codon goes after the tag, not before it.", "src": "general"}
+        ]},
+        {"id": "term", "label": "terminator", "name": "Terminator", "w": 10, "colour": "ink-soft", "text": [
+          {"t": "Ends transcription. Without it the polymerase carries on round the circle, making long messages and reading into parts of the plasmid that are better left alone.", "src": "general"}
+        ]}
+      ],
+      "quiz": [
+        {"q": "Your construct has a signal sequence, an N-terminal tag and the gene. In which order do they go?", "a": ["Signal sequence, tag, gene", "Tag, signal sequence, gene", "Gene, tag, signal sequence"], "right": 0, "why": "The signal sequence has to be at the very front, because it is read first and cut off on the way out. A tag that sits in front of it would be removed with it.", "src": "general"},
+        {"q": "You leave the stop codon out. What happens?", "a": ["Nothing: the ribosome stops at the end of the gene", "Translation runs on past the gene until it meets a stop by chance", "The cell does not transcribe the gene at all"], "right": 1, "why": "Nothing in the sequence marks the end of a protein except a stop codon. Translation continues into whatever follows and you get extra amino acids on the end.", "src": "general"},
+        {"q": "Why would you have the gene resynthesised with different codons for a new host?", "a": ["To change the protein into one the host likes better", "Because the host reads some codons rarely, which can hold the yield down", "Because the vector only accepts certain codons"], "right": 1, "why": "Codon choice changes the spelling, not the protein. Rare codons, structure in the message and hidden regulatory signals are among the reasons genes are redesigned before synthesis.", "src": "gustafsson2004"}
+      ]
+    },
+    {
+      "id": "strategy",
+      "name": "Cloning strategy",
+      "short": "Three ways to join the fragment to the vector",
+      "intro": [
+        {"t": "You have the fragment. Now join it to the vector so that the join lands exactly where you designed it, and the right way round.", "src": "general"},
+        {"t": "Three routes, all still in daily use. Pick one and watch what happens to the ends.", "src": "general"}
+      ],
+      "ways": [
+        {
+          "id": "restriction",
+          "name": "Restriction digest",
+          "line": "Cut both with enzymes, then ligate",
+          "steps": [
+            {"t": "Choose two different enzymes whose sites sit in the vector's polylinker and nowhere inside your gene. Add one site to each end of the fragment when you design it.", "src": "general", "view": "ends"},
+            {"t": "Cut both the vector and the fragment with both enzymes. Many restriction enzymes make staggered cuts in the two strands, leaving short single-stranded ends.", "src": "mertz1972", "view": "cut"},
+            {"t": "Those single-stranded ends are complementary: any two pieces cut by the same enzyme pair with each other, and ligase then seals them into a closed circle.", "src": "mertz1972", "view": "anneal"},
+            {"t": "Because the two ends of the fragment are different and do not pair with each other, the insert can only go in one way round. That is what makes the cloning directional.", "src": "general", "view": "ligate"},
+            {"t": "The sites stay in the finished plasmid, so a few extra bases sit between the parts. Fine between a promoter and a gene; think twice when the scar lands inside the coding sequence.", "src": "general", "view": "done"},
+            {"t": "This is the oldest of the three. The first plasmids built this way, put into E. coli and selected, are what started the whole business.", "src": "cohen1973", "view": "done"}
+          ]
+        },
+        {
+          "id": "golden",
+          "name": "Golden Gate",
+          "line": "One tube, chosen overhangs, no scar",
+          "steps": [
+            {"t": "A type IIS enzyme such as BsaI cuts outside its own recognition sequence, at a fixed distance from it.", "src": "engler2008", "view": "ends"},
+            {"t": "So you decide what the cut ends say. Design the sites pointing inwards and the enzyme cuts past itself, leaving a four-base overhang of your choosing.", "src": "engler2008", "view": "cut"},
+            {"t": "Design them properly and the recognition site stays behind on the offcut, not in the product. The finished plasmid carries no scar and cannot be cut again.", "src": "engler2008", "view": "anneal"},
+            {"t": "Because the enzyme and the ligase work in the same tube, cutting and joining cycle back and forth. Pieces that find the right partner are sealed and leave the game; wrong ones are cut open again.", "src": "engler2008", "view": "ligate"},
+            {"t": "That is efficient: close to one hundred percent correct recombinant plasmids after a five-minute restriction–ligation was reported for the original method.", "src": "engler2008", "view": "done"},
+            {"t": "Since the overhangs are yours to choose, several fragments can go in at once, each in a defined place and order.", "src": "engler2008", "view": "done"}
+          ]
+        },
+        {
+          "id": "gibson",
+          "name": "Gibson assembly",
+          "line": "Overlapping ends, joined seamlessly",
+          "steps": [
+            {"t": "No enzyme sites at all. Instead you design each fragment so that its ends repeat the sequence of the neighbouring piece.", "src": "general", "view": "ends"},
+            {"t": "How long those overlaps should be is a practical matter set by the kit's protocol. The protocol could not be opened from this page, so no length is stated here.", "src": "unverified", "view": "ends"},
+            {"t": "One tube, one temperature, three enzymes. A 5′ exonuclease chews back the 5′ ends, so each piece is left with a single-stranded overhang.", "src": "gibson2009", "view": "cut"},
+            {"t": "The matching overhangs find each other and anneal, because they are the two halves of the same designed overlap.", "src": "gibson2009", "view": "anneal"},
+            {"t": "A polymerase fills in the gaps and a ligase seals the nicks, joining the pieces covalently.", "src": "gibson2009", "view": "ligate"},
+            {"t": "The join is seamless: nothing is left between the parts but the sequence you designed. The method was used to put together DNA molecules up to several hundred kilobases.", "src": "gibson2009", "view": "done"}
+          ]
+        }
+      ],
+      "quiz": [
+        {"q": "What makes a restriction cloning directional, so the insert cannot go in backwards?", "a": ["Ligase only works in one direction", "The two ends are cut by different enzymes and do not pair with each other", "The vector is too short for the other orientation"], "right": 1, "why": "Ends cut by the same enzyme are complementary, so one enzyme at both ends lets the insert go in either way round. Two different, non-matching ends leave only one possibility.", "src": "mertz1972"},
+        {"q": "Why can Golden Gate leave no recognition site in the finished plasmid?", "a": ["Because the enzyme cuts outside its own recognition sequence, which can be designed to stay on the offcut", "Because the ligase removes the site as it seals", "Because the site is destroyed by the heat of the reaction"], "right": 0, "why": "A type IIS enzyme cuts at a distance from the sequence it recognises. Point the sites outwards from the piece you keep and the recognition sequences leave with the offcuts.", "src": "engler2008"},
+        {"q": "In Gibson assembly, what holds two fragments together before the ligase seals them?", "a": ["Sticky ends left by a restriction enzyme", "Single-stranded overhangs made by an exonuclease, annealing over the designed overlap", "The polymerase holds both ends until the ligase arrives"], "right": 1, "why": "The exonuclease chews back the 5′ ends to expose single-stranded overhangs. Those are the two halves of the overlap you designed, so they anneal; then the polymerase fills and the ligase seals.", "src": "gibson2009"}
+      ]
+    },
+    {
+      "id": "prep",
+      "name": "Plasmid preparation",
+      "short": "Into cells, onto a plate, and back out as pure DNA",
+      "intro": [
+        {"t": "The assembled plasmid is a few molecules in a tube. Cells will make you as much of it as you like, and they also tell you which assemblies worked.", "src": "general"}
+      ],
+      "steps": [
+        {
+          "id": "shock", "name": "Heat shock", "view": "shock",
+          "text": [
+            {"t": "Chemically competent cells: a strain treated so that it takes up DNA from the cold salt solution around it. The DNA and the cells sit together on ice, the tube is warmed briefly, and then goes back on ice before the cells are given rich medium to recover in.", "src": "general"},
+            {"t": "The treatment is what makes the cells competent. Hanahan worked out a set of conditions, holding the cells at 0 °C in a solution of manganese, calcium, rubidium or potassium ions with dimethyl sulfoxide, dithiothreitol and hexamine cobalt(III), under which about one in every four hundred plasmid molecules produced a transformed cell.", "src": "hanahan1983"},
+            {"t": "Transformation efficiency fell off linearly as the plasmid got bigger, which is why a large construct is harder to get in than a small one.", "src": "hanahan1983"},
+            {"t": "Easy, no equipment, good enough for everyday cloning.", "src": "general"}
+          ]
+        },
+        {
+          "id": "electro", "name": "Electroporation", "view": "electro",
+          "text": [
+            {"t": "The cells are washed free of salt, mixed with the DNA in a narrow cuvette, and given one brief, intense electrical pulse.", "src": "dower1988"},
+            {"t": "In the original description E. coli reached 10⁹ to 10¹⁰ transformants per microgram of DNA, and at high DNA concentration up to 80% of the surviving cells had taken up a plasmid.", "src": "dower1988"},
+            {"t": "The result depends on two things about the pulse: the strength of the field and how long it lasts. Salt left in the cells makes the sample arc instead of pulse, which is why the washing matters.", "src": "dower1988"},
+            {"t": "Use it when you need every molecule to count: a large plasmid, a difficult strain, or a library where the number of clones is the whole point.", "src": "general"}
+          ]
+        },
+        {
+          "id": "select", "name": "Selection", "view": "select",
+          "text": [
+            {"t": "Spread the recovered cells on an agar plate containing the antibiotic your marker defeats, and leave them overnight in the warmth.", "src": "general"},
+            {"t": "Only cells that took up a plasmid carry the resistance gene, so only they grow. Each colony you see is the offspring of one such cell, all carrying the same plasmid.", "src": "cohen1973"},
+            {"t": "Always put up a plate of cells that got no DNA. If that plate grows too, the antibiotic or the plate is at fault and your real plate means nothing.", "src": "general"}
+          ]
+        },
+        {
+          "id": "grow", "name": "Propagate", "view": "grow",
+          "text": [
+            {"t": "Pick single colonies into liquid medium with the same antibiotic and grow them overnight. Each culture is one candidate plasmid, copied by the cells all night.", "src": "general"},
+            {"t": "Pick several. Assembly is not perfect, and the cheapest way to find a correct clone is to check a few.", "src": "general"}
+          ]
+        },
+        {
+          "id": "harvest", "name": "Harvest", "view": "harvest",
+          "text": [
+            {"t": "Break the cells open with alkali and detergent. The chromosome denatures and, when the mixture is neutralised, clots into an insoluble lump with the cell debris, while the small closed circles of plasmid stay in solution.", "src": "birnboim1979"},
+            {"t": "Spin that lump out, and the plasmid is in the cleared supernatant.", "src": "birnboim1979"},
+            {"t": "Now the silica column. In a chaotropic salt such as guanidinium thiocyanate, nucleic acids stick to silica while most other things wash through; the salt also kills the nucleases that would otherwise eat the DNA.", "src": "boom1990"},
+            {"t": "Wash the bound DNA, then elute it in a small volume of water or buffer. That is what a spin column does, and why each step has its own solution.", "src": "boom1990"},
+            {"t": "Check the sequence before you trust it. A plasmid that grew well can still carry the wrong insert or a mutation from the synthesis.", "src": "general"}
+          ]
+        },
+        {
+          "id": "ready", "name": "Ready to use", "view": "ready",
+          "text": [
+            {"t": "Pure, sequence-verified plasmid is the handover point. The same DNA now goes wherever the protein is to be made.", "src": "general"},
+            {"t": "Into a production strain of E. coli or yeast, by the same transformation you just did; or into mammalian or insect cells, where getting DNA into the cell is called transfection and uses reagents or electrical pulses rather than competent cells.", "src": "general"},
+            {"t": "The growth room is the next station on that road.", "src": "general"}
+          ]
+        }
+      ],
+      "quiz": [
+        {"q": "Why does only a fraction of the cells grow on the selection plate?", "a": ["The antibiotic kills most cells at random", "Only the cells that took up a plasmid carry the resistance gene", "The plate is only warm in places"], "right": 1, "why": "That is the point of the marker: the antibiotic removes every cell that did not take up the plasmid, so each colony started from one that did.", "src": "cohen1973"},
+        {"q": "In alkaline lysis, why does the plasmid stay in solution while the chromosome does not?", "a": ["The plasmid is protected by the silica", "The chromosome is too heavy to dissolve", "The closed circular plasmid comes back together on neutralisation, while the denatured chromosome clots"], "right": 2, "why": "Alkali denatures both. The small closed circles cannot come apart, so they renature cleanly; the long chromosomal DNA tangles into an insoluble clot and is spun out.", "src": "birnboim1979"}
+      ]
+    }
+  ],
+  "run": {"name": "Run", "short": "Leave the bench and go back to the lab", "text": [{"t": "You step back from the bench. The plasmid waits.", "src": "general"}]}
+}

@@ -2,7 +2,7 @@
   "id": "gel-room",
   "name": "Gel room",
   "floor": "floor-lab",
-  "at": [1, 15],
+  "at": [1, 17],
   "rows": [
     "CCTT.VVII",
     ".........",

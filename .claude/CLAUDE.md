@@ -36,12 +36,19 @@ per tool, with a link and a short description.
 - Page: `virtual-lab/lab/`, written by the build. Sources: `_src/lab-world/`; read its `README.md`, and
   `PLAN.md` for the rules, the build order and the sources still to find.
 - A floor plan seen from above, in pixel art, that a student walks through. Five stations follow one protein
-  from gene to structure. Purification is open and leads to the FPLC 3D trainer; the other four say "coming".
-- Commands, from `_src/lab-world/`: `python3 build.py`, `node test/world.test.js`, and
-  `python3 test/walk.py` with `phone`, `desktop`, `calm` and `nocanvas`.
+  from gene to structure. Cloning opens a bench of its own inside the page; purification leads to the FPLC 3D
+  trainer; the other three say "coming".
+- The cloning bench (`src/cloning.js`, `src/cloning.json`): the student faces a finished plasmid and works
+  through Design gene fragment, Cloning strategy and Plasmid preparation, each with diagrams and questions;
+  Run leaves. Every paragraph carries a source key, or `general`, `example` or `unverified`; the sources are
+  papers, cited with DOIs under the questions. Add a claim and you add its tag, or the tests fail.
+- Commands, from `_src/lab-world/`: `python3 build.py`, `node test/world.test.js`, `node test/cloning.test.js`,
+  `python3 test/walk.py` with `phone`, `desktop`, `calm` and `nocanvas`, and `python3 test/cloning.py` with
+  `phone`, `desktop` and `nocanvas`.
 - The methods are general, not the lab's own protocols. Facts come from published documents; a number
   without one is marked illustrative. Every station can be reached on foot and from the list, and every word
-  is real HTML, never only in the picture. All art is original.
+  is real HTML, never only in the picture. The art was supplied by the lab
+  or drawn to match it; nothing comes from a published game.
 - Lab editor: `python3 build.py --editor` makes a visual editor that is kept as a private artifact titled
   "Lab editor – Sørensen lab". When a message starts with "Changes from the lab editor", save it to a file, run
   `python3 editor/apply.py FILE`, rebuild, run all tests, publish, and update the artifact. See the `README.md`.

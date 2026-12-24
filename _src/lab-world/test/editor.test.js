@@ -32,7 +32,7 @@ for (let t = 0; t < 400; t++) {
 // problems are found
 s = M.open(data); const wall = s.items.filter(o => s.defs[o.def].kind.sprite.startsWith('desk'));
 s.defs.push({ room: null, letter: null, kind: { sprite: 'plant' } });
-s.items.push({ def: s.defs.length - 1, x: 15, y: 16, cells: [[0, 0]] }, { def: s.defs.length - 1, x: 15, y: 15, cells: [[0, 0]] });
+s.items.push({ def: s.defs.length - 1, x: 15, y: 18, cells: [[0, 0]] }, { def: s.defs.length - 1, x: 15, y: 17, cells: [[0, 0]] });
 ok(M.problems(M.close(data, s)).some(t => /door|cannot walk/.test(t)), 'a blocked door is reported');
 s = M.open(data); const coat = s.items.find(o => s.defs[o.def].kind.role === 'coat'); coat.x = 3; coat.y = 6;
 ok(M.problems(M.close(data, s)).some(t => /lab coat/.test(t)), 'a coat behind the door is reported');

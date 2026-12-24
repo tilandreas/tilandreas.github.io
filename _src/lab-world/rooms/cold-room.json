@@ -2,7 +2,7 @@
   "id": "cold-room",
   "name": "Cold room",
   "floor": "floor-cold",
-  "at": [16, 3],
+  "at": [16, 4],
   "rows": [
     "LL.LL.XXX..BB.",
     "..............",

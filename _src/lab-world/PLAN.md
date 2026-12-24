@@ -23,8 +23,8 @@ the lab.
 
 It is an original world drawn for this lab, in the walk-and-talk style of old handheld role-playing
 games: a floor plan of tiles, a scientist sprite, a dialogue box. Nothing is taken from any published
-game — no characters, sprites, tilesets, names, music or sound effects. The art is drawn here, from a
-palette taken from the site.
+game — no characters, sprites, tilesets, names, music or sound effects. The art was supplied by the lab or
+drawn here to match it.
 
 It is not a game. There are no points, no levels, no failure, no timers. Walking is the index; the
 learning sits in the stations. A student who does not want to walk can reach every station from a list.
@@ -35,16 +35,11 @@ are generic machines of a type, as in the FPLC trainer.
 ## The look
 
 - 16 × 16 px tiles, drawn at 2× on a phone and 3× on a desktop. Nearest-neighbour scaling, no blur.
-- One tileset and two character sprites: the student, and one guide who explains how to move. Four
-  facing directions, two walk frames each.
-- Palette taken from the site's own variables in `assets/css/site.css`: `--navy #0c2f38`,
-  `--teal #0b5a6e`, `--link #0b7485`, `--gold #e3b341`, `--ink #16242e`, `--ink-soft #51606b`,
-  `--line #cbd5da`, `--bg-pale #f4f7f8`, `--bg-mist #e7edf0`, plus a small number of added tints for
-  steel, glass, agar and flame. Sixteen colours in all, listed in one place.
-- Pixel art is authored as text in `_src/lab-world/art/` — palette indices per tile, one file per sheet —
-  so every pixel is reviewable in a diff and no binary blob enters the repository without a source. The
-  build turns those files into the sheet the page draws. Slower to author than a PNG; worth it for a
-  public teaching repository.
+- The style follows sprites the lab supplied on 24 December 2026: dark outlines, cool greys, blue bands, teal
+  glass, soft shadows. Two scientists to choose from, each in own clothes and in coat and gloves, and a robot as
+  the guide. Machines the lab did not supply are drawn to match.
+- Pixel art is kept as text in `_src/lab-world/art/`, palette characters per pixel, so every pixel is reviewable
+  in a diff. Up to sixty-two colours, listed in `palette.txt`.
 - Page title and the gold rule under it follow the site. The world sits in a frame on the page, not
   full-bleed.
 
@@ -67,8 +62,8 @@ tap on the model can also be made from a list.
 
 ## The map
 
-One floor, a corridor spine, rooms off it. Short walks: no room is more than about fifteen steps from
-the corridor. The student starts in the write-up room, which is where the notebook and the story live.
+One floor, a corridor spine, rooms off it. Short walks: no station is more than about twenty steps
+from the corridor. The student starts in the write-up room, which is where the notebook and the story live.
 
 ```
           ┌───────────────┐      ┌───────────────┐
@@ -111,7 +106,9 @@ sources when the first station is written.
 Each station in its first version has: a short tour of what happens there and why, and a quiz. Both are
 text; nothing is simulated yet.
 
-### 1. Cloning — mol-bio bench
+### 1. Cloning — mol-bio bench *(built: the bench in `src/cloning.js`, this plan's shape changed to a
+facing-off scene with three jobs and a Run, at the lab's request; NEB's protocols could not be opened from
+the build environment, so the station cites the primary papers instead and says where a number is missing)*
 
 Teaches: getting your gene into a vector, and how the three routes differ.
 
@@ -274,7 +271,7 @@ from any published game, and `virtual-lab.html` links to it.
 | --- | --- |
 | 1 | This plan |
 | 2 | The world: map, walking, talking, the list, the station panel, the guide; purification wired to the FPLC trainer; the other four rooms walkable with a "coming" note |
-| 3 | Cloning station |
+| 3 | Cloning station — done |
 | 4 | Protein expression station |
 | 5 | SDS-PAGE station |
 | 6 | Cryo-EM station |
