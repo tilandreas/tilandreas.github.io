@@ -236,7 +236,8 @@ The rules already in `.claude/CLAUDE.md` for the FPLC trainer apply unchanged to
   when something moves, not on a loop.
 - The map is data: a tile grid, a collision layer and a list of talkable objects, in one file per room,
   so a room can be changed without touching the engine.
-- Progress is kept in `localStorage` and the page works when it is empty or refused.
+- Progress is not kept: a reload or a new visit starts from the beginning. Only a trip to a station's own page
+  and back with the Back button keeps it, through `sessionStorage`; the page works when that is refused.
 - Links to the FPLC trainer by relative path; the two pages stay independent.
 
 ## Testing
