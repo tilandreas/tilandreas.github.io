@@ -1,8 +1,10 @@
 """Build the lab world: python3 build.py writes virtual-lab/lab/index.html.
 
+python3 build.py --editor writes dist/editor.html, the lab editor: the same page with editor/ around it, in one file.
+
 One page, no libraries. The art (art/*.txt), the rooms (rooms/*.json) and the stations (src/stations.json) go into it as data.
 """
-import json, pathlib
+import base64, hashlib, json, pathlib, re, sys
 
 root = pathlib.Path(__file__).resolve().parent            # _src/lab-world
 repo = root.parents[1]
@@ -46,14 +48,41 @@ def outline(rows, colour):
 
 palette, sprites = art()
 data = {'palette': palette, 'sprites': sprites, 'floor': json.loads(read('rooms', 'floor.json')),
-        'rooms': [json.loads(read('rooms', r + '.json')) for r in ROOMS], 'stations': json.loads(read('src', 'stations.json'))}
+        'rooms': [json.loads(read('rooms', r + '.json')) for r in ROOMS], 'stations': json.loads(read('src', 'stations.json')),
+        'talks': json.loads(read('src', 'talks.json'))}
 page = read('src', 'page.html')
 for mark, text in (('/*DATA*/', json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')),
                    ('/*WORLD*/', read('src', 'world.js')), ('/*APP*/', read('src', 'app.js'))):
     assert page.count(mark) == 1, mark
     assert '</script' not in text.lower(), mark
     page = page.replace(mark, text)
-out = repo / 'virtual-lab' / 'lab' / 'index.html'
-out.parent.mkdir(parents=True, exist_ok=True)
-out.write_text(page, encoding='utf-8')
-print('built', out.relative_to(repo), len(page.encode('utf-8')), 'bytes')
+
+
+def write(out, page):
+    out.parent.mkdir(parents=True, exist_ok=True)
+    out.write_text(page, encoding='utf-8')
+    print('built', out.relative_to(repo), len(page.encode('utf-8')), 'bytes')
+
+
+def put(old, new):
+    global page
+    assert page.count(old) == 1, old
+    page = page.replace(old, new)
+
+
+if '--editor' not in sys.argv:
+    write(repo / 'virtual-lab' / 'lab' / 'index.html', page)
+else:
+    # one file that needs nothing beside it: the site's stylesheet and font go in, links to the site become full addresses
+    css = (repo / 'assets/css/site.css').read_text(encoding='utf-8')
+    font = lambda m: 'url(data:font/woff2;base64,' + base64.b64encode((repo / 'assets/fonts' / m[1]).read_bytes()).decode() + ')'
+    put('<link rel="stylesheet" href="../../assets/css/site.css">', '<style>' + re.sub(r'url\(\.\./fonts/([^)]+)\)', font, css) + '</style>')
+    put('<link rel="icon" href="../../assets/images/favicon.svg" type="image/svg+xml">\n', '')
+    put('<title>Lab world – Sørensen lab</title>', '<title>Lab editor – Sørensen lab</title>\n<meta name="claude:search" content="' + 'A visual editor for the lab world, a pixel art lab seen from above. Drag furniture between squares, add or remove it, edit the texts, walk through the result and copy the changes. Also called a map editor or level editor.' + '">')
+    page = page.replace('../../index.html', 'https://soerensenlab.com/').replace('../../virtual-lab.html', 'https://soerensenlab.com/virtual-lab.html').replace('../fplc-3d/', 'https://soerensenlab.com/virtual-lab/fplc-3d/')
+    base = hashlib.sha256(json.dumps([data[k] for k in ('floor', 'rooms', 'stations', 'talks')], sort_keys=True).encode()).hexdigest()[:8]
+    put('<main>', read('editor', 'editor.html') + '\n<main id="lab" hidden>')
+    put('</body>', '<script>/*MODEL*/</script>\n<script>window.LAB_BASE = "' + base + '";\n/*EDITOR*/</script>\n</body>')
+    put('/*MODEL*/', read('editor', 'model.js')); put('/*EDITOR*/', read('editor', 'editor.js'))
+    assert '"../' not in page
+    write(root / 'dist' / 'editor.html', page)

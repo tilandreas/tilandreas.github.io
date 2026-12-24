@@ -1,0 +1,70 @@
+<style>
+.ed { max-width: none; padding: 14px 16px 40px; display: flex; flex-direction: column; gap: 12px; }
+.bar { position: sticky; top: 0; z-index: 60; margin: 0 -16px; padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--bg-pale); border-bottom: 1px solid var(--line); }
+.bar h1 { margin: 0 10px 0 0; font-weight: 600; font-size: 21px; line-height: 1.2; }
+.bar .gap { flex: 1; }
+@media (max-width: 700px) { .bar h1 { font-size: 18px; margin-right: 2px; } .bar .word { display: none; } .bar .gap { display: none; } .bar .btn, .two button { padding: 8px 12px; font-size: 15px; } #count { flex: 1 0 auto; } }
+.two { display: inline-flex; border: 1px solid var(--navy); border-radius: 8px; overflow: hidden; }
+.two button { min-height: 44px; padding: 8px 16px; border: 0; background: var(--bg-white); cursor: pointer; font-weight: 400; }
+.two button[aria-pressed="true"] { background: var(--navy); color: #ffffff; font-weight: 500; }
+.btn:disabled { color: #8b989f; border-color: var(--line); background: var(--bg-pale); cursor: not-allowed; }
+.bench { display: grid; gap: 14px; align-items: start; }
+.bench > * { min-width: 0; }
+@media (min-width: 1000px) { .bench { grid-template-columns: minmax(0, 1fr) 360px; } .tools { position: sticky; top: 78px; max-height: calc(100vh - 90px); overflow: auto; } }
+.scroller { position: relative; overflow: auto; max-height: 78vh; border-radius: 10px; background: var(--navy); }
+@media (max-width: 999px) { .scroller { max-height: 52vh; } }
+.sheet { position: relative; margin: 0 auto; }
+.sheet canvas { display: block; image-rendering: pixelated; }
+.sheet.placing { cursor: copy; }
+.it { position: absolute; padding: 0; border: 0; background: none; border-radius: 3px; cursor: grab; touch-action: none; }
+.it:hover { box-shadow: 0 0 0 2px rgba(227, 179, 65, 0.7); }
+.it:focus-visible { outline: none; }
+.it.on { box-shadow: 0 0 0 3px var(--gold); }
+.it.drag { cursor: grabbing; }
+.placing .it { pointer-events: none; }
+.spot { position: absolute; pointer-events: none; border: 2px solid #ffffff; background: rgba(11, 116, 133, 0.45); z-index: 50; }
+.spot.no { background: rgba(168, 31, 32, 0.55); }
+.tools { display: grid; gap: 14px; }
+.tools label { display: flex; flex-direction: column; gap: 4px; font-weight: 500; font-size: 15px; }
+.tools input, .tools textarea, .tools select, #out textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--ink-soft); border-radius: 8px; background: #ffffff; color: var(--ink); font: 400 16px/1.45 'Outfit', system-ui, sans-serif; }
+.tools textarea { min-height: 120px; resize: vertical; }
+.shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
+.shelf button { height: 84px; padding: 6px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-mist); cursor: pointer; }
+.shelf button[aria-pressed="true"] { border: 3px solid var(--gold); background: #ffffff; }
+.shelf canvas { image-rendering: pixelated; }
+.note { padding: 10px 12px; border-radius: 8px; background: #fdf3d6; font-size: 15px; }
+.note.bad { background: #fbe3e0; }
+.note ul { margin: 0; padding-left: 18px; }
+#hint { min-height: 24px; font-size: 15px; }
+#out { max-width: 720px; width: calc(100vw - 32px); border: 0; border-radius: 12px; padding: 20px; color: var(--ink); background: var(--bg-white); }
+#out[open] { display: flex; flex-direction: column; gap: 12px; }
+#out::backdrop { background: rgba(12, 47, 56, 0.6); }
+#out textarea { height: 34vh; font: 400 13px/1.4 ui-monospace, monospace; }
+#tryhint { padding: 10px 16px; background: #fdf3d6; }
+</style>
+<div class="ed" id="ed">
+  <div class="bar">
+    <h1>Lab editor</h1>
+    <div class="two" role="group" aria-label="Mode"><button type="button" id="mEdit" aria-pressed="true">Edit</button><button type="button" id="mTry" aria-pressed="false">Try it</button></div>
+    <button type="button" class="btn" id="undo" aria-label="Undo">↶<span class="word">&nbsp;Undo</span></button><button type="button" class="btn" id="redo" aria-label="Redo">↷<span class="word">&nbsp;Redo</span></button>
+    <span class="gap"></span>
+    <span class="small" id="count" aria-live="polite"></span>
+    <button type="button" class="btn" id="reset">Discard all</button>
+    <button type="button" class="btn primary" id="copy">Copy my changes</button>
+  </div>
+  <div id="old" class="note" hidden><p>The lab has been updated since your last draft, so the draft is not shown here. If you had not sent it yet, copy it and paste it in the chat.</p><div class="row"><button type="button" class="btn" id="oldCopy">Copy the old draft</button><button type="button" class="btn" id="oldDrop">Throw it away</button></div></div>
+  <div class="bench" id="bench">
+    <div>
+      <div class="scroller" id="scroller"><div class="sheet" id="sheet"><canvas id="plan" aria-hidden="true"></canvas><div class="spot" id="spot" hidden></div></div></div>
+      <div class="row" style="margin-top: 8px"><button type="button" class="btn" id="zoomOut" aria-label="Smaller">−</button><button type="button" class="btn" id="zoomIn" aria-label="Larger">+</button><p id="hint" aria-live="polite"></p></div>
+    </div>
+    <div class="tools">
+      <div id="checks" aria-live="polite"></div>
+      <section class="card" id="thing" aria-labelledby="thingHead"></section>
+      <section class="card" aria-labelledby="addHead"><h2 id="addHead">Add furniture</h2><p class="small">Pick one, then tap the square where it should stand.</p><div class="shelf" id="shelf"></div></section>
+      <section class="card" aria-labelledby="textHead"><h2 id="textHead">Edit the other texts</h2><label for="which">Which text<select id="which"></select></label><div id="fields" style="display: grid; gap: 12px"></div></section>
+    </div>
+  </div>
+  <dialog id="out" aria-labelledby="outHead"><h2 id="outHead" style="margin: 0">Your changes</h2><p id="outSays"></p><textarea id="outText" readonly aria-label="Your changes as text"></textarea><div class="row"><button type="button" class="btn primary" id="outCopy">Copy again</button><button type="button" class="btn" id="outClose">Close</button></div></dialog>
+</div>
+<p id="tryhint" hidden>You are trying your changes. Links and progress work as on the site. Nothing here is live.</p>
