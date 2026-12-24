@@ -4,7 +4,7 @@ A walkable lab where a student moves between benches and learns what happens at 
 stand at the real bench. The FPLC 3D trainer becomes the purification station; `virtual-lab/` becomes
 the lab.
 
-This document is the plan only. No code is written until it is approved.
+**Status: approved on 24 December 2026.** The build follows the order in the table below.
 
 ## Decisions already taken
 
@@ -15,6 +15,9 @@ This document is the plan only. No code is written until it is approved.
 | First pull request | This plan |
 | Cloning methods | Gibson, restriction, Golden Gate |
 | Expression hosts | *E. coli* and yeast |
+| Methods | General textbook methods for now, not the lab's own protocols |
+| Facts | From published manuals and protocols; a number without such a source is marked illustrative |
+| The protein in the story | A well-known published protein, never one of the lab's own unpublished targets |
 
 ## What it is, and what it is not
 
@@ -99,7 +102,9 @@ One protein, from gene to structure. Clone it, express it, purify it, check it o
 grid. Each station is one step of that one job, so the student sees why the step exists and not only how
 it is done. The notebook in the write-up room records which steps they have been through.
 
-Whether the protein is one of the lab's own targets or a generic one is an open question below.
+The protein is a well-known published one. The proposal is apoferritin: it is a common test sample for
+cryo-EM, so the same protein can be followed all the way to a grid. To be checked against published
+sources when the first station is written.
 
 ## The stations
 
@@ -156,8 +161,9 @@ Sources:
 - Novagen pET System Manual (TB055). The station's *E. coli* facts come from this manual. **The
   canonical publisher's copy still has to be found** — the copies that turn up in search are university
   mirrors, and this plan does not cite a mirror as the source. Open point below.
-- The lab's own yeast protocol, for the drop-out media and the galactose induction. **Not yet supplied**;
-  until it is, every yeast number is marked illustrative and no medium composition is stated.
+- A published yeast protocol, for the drop-out media and the galactose induction. **To be found and listed
+  here before the station is written**; until then every yeast number is marked illustrative and no medium
+  composition is stated.
 
 ### 3. Purification — cold room
 
@@ -179,8 +185,9 @@ single band is not proof of a folded protein.
 Quiz: 8 questions. What the detergent does; why a reducing agent changes the picture; what the ladder
 is for; estimating a size from a gel; what a gel cannot tell you.
 
-Sources: **the lab's own gel system**, which decides percentages, buffers and running conditions. Not
-yet known — see the questions below. Until it is supplied no percentage or voltage is written.
+Sources: the published manual of a common pre-cast gel system, which decides percentages, buffers and
+running conditions. **To be found and listed here before the station is written.** Until then no
+percentage or voltage is written.
 
 ### 5. Cryo-EM — EM suite
 
@@ -199,8 +206,8 @@ why crystalline ice is fatal; what blot time trades against; why grids are scree
 Sources:
 - Vitrobot Mk IV User Manual (Thermo Fisher, PN 103261, Revision D, 23 October 2019):
   https://assets.thermofisher.com/TFS-Assets/MSD/manuals/vitrobot-mk-iv-user-manual-pn103261.pdf
-- Grid specifications from the manufacturer of the grids the lab actually uses. **To be supplied.**
-- The glow discharger's own manual, likewise. **To be supplied.**
+- Published specifications of a common holey grid, and the manual of a common glow discharger. **To be found
+  and listed here before the station is written.**
 
 ## Keeping the facts honest
 
@@ -270,73 +277,27 @@ from any published game, and `virtual-lab.html` links to it.
 | 4 | Protein expression station |
 | 5 | SDS-PAGE station |
 | 6 | Cryo-EM station |
-| 7 | Link from `virtual-lab.html`, which already has three empty resource blocks waiting |
+| 7 | Link from `virtual-lab.html`: one more `<div class="resource">` block, like the trainer's |
 
 One technique per pull request, so each can be read against its sources on its own. Nothing merges to
 `main` without review.
 
-## Open points and questions
+## Open points
 
-1. **The gel system.** Which rig, which gels, home-poured or pre-cast, and which buffer. The SDS-PAGE
-   station cannot be written without it.
-2. **The yeast protocol.** The lab's own written protocol for the drop-out media and the galactose
-   induction, as a document the station can cite.
-3. **The *E. coli* system.** Which vector family and strain the students will actually use, and the
-   canonical publisher's copy of its manual.
-4. **How far cryo-EM goes.** Grid preparation only, as planned here, or also screening and a word on
-   data collection.
-5. **The protein in the story.** A generic protein, a published structure, or one of the lab's own
-   targets. Recommendation: not an unpublished target — this is a public repository on a public site, and
-   a teaching tool should not be where a project is first described. A published protein teaches the same
-   steps and can be shown in full.
-6. **The room layout** follows a generic institute floor. Photographs of the lab would let the rooms
-   match the real one, as would the FPLC trainer's instrument layout.
-7. **Not yet tried on a real phone** — the same open point as the FPLC trainer.
-8. **The FPLC trainer's pull request needs rebasing.** It was branched before the site was restructured.
-   Its built page links `../../site.css` and `../../favicon.svg`, which are now `assets/css/site.css` and
-   `assets/images/favicon.svg`, so the trainer would load unstyled; and the project notes in
-   `.claude/CLAUDE.md` still describe plain root pages with inline styles and a default Jekyll build. The
-   fix is small — repoint two paths in `_src/fplc-3d/build.py`, rebuild, rewrite those notes, rerun
-   the tests — but it has to happen before that branch merges, and before this world links to the
-   trainer.
+1. **Sources still to find**, each before its station is written: a pre-cast gel system's manual, a
+   published yeast expression protocol, the publisher's copy of the pET manual, holey grid specifications
+   and a glow discharger's manual.
+2. **How far cryo-EM goes.** Grid preparation only, as planned here, or also screening and a word on data
+   collection.
+3. **The room layout** follows a generic institute floor. Photographs of the lab would let the rooms match
+   the real one.
+4. **Not yet tried on a real phone** — the same open point as the FPLC trainer.
+5. **Lab-specific versions.** The methods are general for now. If the lab later wants its own gel system,
+   strains or yeast protocol in the stations, the texts and sources change, not the world.
 
 ## Handover
 
-Where things stand on 24 December 2026, for whoever picks this up next.
-
-- **`main` is at `1602648`** — the configured Jekyll site: `_config.yml`, `_layouts/page.html`,
-  `_includes/`, `_data/navigation.yml`, assets under `assets/`, and the pages `index.html`,
-  `about.html`, `research.html`, `virtual-lab.html`. There is no `.claude/CLAUDE.md` on `main`, so a
-  session opened there starts with no project notes.
-- **Pull request #1**, branch `virtual-lab-fplc-3d`, adds the FPLC 3D trainer: the built page and
-  `three.min.js` under `virtual-lab/fplc-3d/`, its sources under `_src/fplc-3d/`, and
-  `.claude/CLAUDE.md`. Branched from `7135af4`, before the restructure. Git calls it clean because it
-  only adds files, but it is broken against the current site — see task 1.
-- **Pull request #2**, branch `lab-world-plan`, is this plan. One file, no code.
-
-### Task 1 — repair pull request #1 before it merges
-
-1. If the clone is shallow, `git fetch --unshallow origin main` first, then rebase
-   `virtual-lab-fplc-3d` onto `main`.
-2. In `_src/fplc-3d/build.py`, in the site build's substitution table (not the `--artifact` one),
-   repoint the two moved assets: `../../site.css` becomes `../../assets/css/site.css`, and
-   `../../favicon.svg` becomes `../../assets/images/favicon.svg`. The brand link `../../index.html` is
-   still right.
-3. Rebuild — `cd _src/fplc-3d && npm install && python3 build.py`. Never edit
-   `virtual-lab/fplc-3d/index.html` by hand.
-4. Confirm the built page still carries no YAML front matter, so Jekyll copies it verbatim as a static
-   file instead of wrapping a whole document inside `_layouts/page.html`.
-5. Rewrite `.claude/CLAUDE.md`. Keep the trainer's rules, its three Cytiva sources, its unverified items
-   and its open points. Replace what the restructure made untrue: the site is no longer plain root pages
-   with inline styles and a default Jekyll build; the colours are now CSS variables in
-   `assets/css/site.css`, where `--teal` is `#0b5a6e` and `#0b7485` is `--link`; and `resources.html` is
-   now `virtual-lab.html`.
-6. Rerun everything before the pull request: `node test/engine.test.js && node test/method.test.js`,
-   then `python3 test/walk.py` for each of `phone affinityPump`, `phone sec`, `desktop affinityPump`,
-   `desktop sec`, then `python3 test/extra.py`. Then look at the page in a browser.
-
-### Then
-
-The build order table above, one pull request at a time. Two gates, both deliberate: the world is not
-started until this plan is approved, and a station is not started until the document its facts depend on
-has arrived. The seven open points are the list of what is still missing.
+- The FPLC 3D trainer is on `main` and live at `soerensenlab.com/virtual-lab/fplc-3d/`, linked from
+  `virtual-lab.html`. The project notes are in `.claude/CLAUDE.md`.
+- Next is pull request 2 in the build order table: the world. After that, one station at a time, each
+  started only when the documents its facts depend on are listed above.
