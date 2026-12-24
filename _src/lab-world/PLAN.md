@@ -176,7 +176,7 @@ the protocol numbers come from the lab's own document.
 
 ### 3. Purification — cold room
 
-The existing FPLC 3D trainer, at `virtual-lab/fplc-3d/`. Already built, already sourced to the Cytiva
+The existing FPLC 3D trainer, at `virtual-lab/fplc-3d/`. Now a 3D model to explore (its simulated run was removed), sourced to the Cytiva
 documents listed in `.claude/CLAUDE.md`. In this pull request series it gains nothing but a door and a
 tour beat that says what purification is for and why the cold room is cold.
 

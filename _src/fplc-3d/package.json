@@ -4,7 +4,7 @@
   "description": "Sources of the FPLC 3D trainer on the Sørensen lab site. three.js is needed by the build and the tests only.",
   "scripts": {
     "build": "python3 build.py",
-    "test": "node test/engine.test.js && node test/method.test.js"
+    "test": "node test/flow.test.js"
   },
   "devDependencies": {
     "three": "0.128.0"
