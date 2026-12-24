@@ -1,0 +1,43 @@
+{
+  "id": "cold-room",
+  "name": "Cold room",
+  "floor": "floor-cold",
+  "at": [16, 3],
+  "rows": [
+    "LL.LL.XXX..BB.",
+    "..............",
+    "..............",
+    ".EE........EE.",
+    "..............",
+    "..............",
+    ".............."
+  ],
+  "objects": {
+    "L": {
+      "sprite": "cold-shelf",
+      "name": "Buffer shelf",
+      "text": [
+        "Buffers ready for use. Each bottle says what is in it, who made it and when. A bottle without a label cannot be trusted."
+      ]
+    },
+    "B": {
+      "sprite": "ice-bench",
+      "name": "Ice bucket",
+      "text": [
+        "Protein samples wait on ice whenever they are not in use."
+      ]
+    },
+    "E": {
+      "sprite": "ice-bench",
+      "name": "Ice bucket",
+      "text": [
+        "Protein samples wait on ice whenever they are not in use."
+      ]
+    },
+    "X": {
+      "sprite": "chromatography",
+      "name": "Chromatography system",
+      "station": "purification"
+    }
+  }
+}

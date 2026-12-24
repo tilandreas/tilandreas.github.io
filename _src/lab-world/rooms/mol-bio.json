@@ -1,0 +1,52 @@
+{
+  "id": "mol-bio",
+  "name": "Mol-bio room",
+  "floor": "floor-lab",
+  "at": [11, 15],
+  "rows": [
+    "TTHH.AAII",
+    ".........",
+    ".........",
+    ".XXX..WW.",
+    ".........",
+    "........."
+  ],
+  "objects": {
+    "T": {
+      "sprite": "thermocycler",
+      "name": "Thermocycler",
+      "text": [
+        "It moves small tubes between set temperatures, again and again. PCR runs in it: that is how you copy a piece of DNA."
+      ]
+    },
+    "H": {
+      "sprite": "heat-block",
+      "name": "Heat block",
+      "text": [
+        "It keeps tubes at one steady temperature. Many enzyme reactions wait here."
+      ]
+    },
+    "A": {
+      "sprite": "agarose-tank",
+      "name": "Agarose gel tank",
+      "text": [
+        "An electric field pulls DNA through a gel. Short pieces move further than long ones, so you can see which sizes you have."
+      ]
+    },
+    "I": {
+      "sprite": "plate-incubator",
+      "name": "Plate incubator",
+      "text": [
+        "Agar plates sit in the warmth here, usually overnight, until single cells have grown into colonies you can see."
+      ]
+    },
+    "X": {
+      "sprite": "bench-cloning",
+      "name": "Cloning bench",
+      "station": "cloning"
+    },
+    "W": {
+      "sprite": "bench-plain"
+    }
+  }
+}

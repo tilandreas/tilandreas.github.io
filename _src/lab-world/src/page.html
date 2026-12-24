@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab world – Sørensen lab</title>
+<meta name="description" content="Walk through a small protein lab, from gene to structure, and find out what happens at each bench.">
+<link rel="icon" href="../../assets/images/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<style>
+/* The colours and the font come from the site's stylesheet. The world is the loud element; everything around it stays quiet. */
+* { box-sizing: border-box; }
+body { background: var(--bg-pale); color: var(--ink); font-family: 'Outfit', system-ui, sans-serif; font-weight: 300; font-size: 17px; line-height: 1.5; }
+h2, h3, p, ul { margin: 0; }
+button { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+.top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px; padding: 14px 20px; background: var(--navy); }
+.top a { color: #ffffff; text-decoration: none; }
+.top .brand { font-weight: 500; font-size: 21px; letter-spacing: 0.04em; }
+.top .where { padding-bottom: 3px; border-bottom: 2px solid var(--gold); font-weight: 500; font-size: 13px; letter-spacing: 0.09em; text-transform: uppercase; }
+
+main { max-width: 1240px; margin: 0 auto; padding: 22px 16px 72px; display: flex; flex-direction: column; gap: 16px; }
+.lead { max-width: 62ch; }
+.lab { display: grid; gap: 14px; }
+.lab > * { min-width: 0; }
+.card { background: var(--bg-white); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.card h2 { font-weight: 600; font-size: 19px; line-height: 1.25; }
+.small { font-size: 14.5px; color: var(--ink-soft); }
+
+/* the world */
+.frame { background: var(--navy); border-radius: 10px; overflow: hidden; }
+#world { background: var(--navy); text-align: center; line-height: 0; }
+#world:focus-visible { outline-offset: -3px; }
+#view { image-rendering: pixelated; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.state { display: flex; flex-wrap: wrap; gap: 0 14px; padding: 6px 12px; min-height: 36px; align-items: center; color: #dbe7ea; font-size: 14px; }
+.state b { font-weight: 500; color: var(--gold); }
+
+/* the thumb controls: on touch screens and small windows, and out of the way while a text is open */
+.pad { display: none; justify-content: space-between; align-items: center; padding: 0 8px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+@media (max-width: 999px), (pointer: coarse) { .pad { display: flex; } }
+body.talking .pad { display: none; }
+.cross { display: grid; grid-template: repeat(3, 50px) / repeat(3, 50px); }
+.cross button, #act { border: 1px solid var(--navy); background: var(--bg-white); cursor: pointer; touch-action: none; }
+.cross button { border-radius: 8px; font-size: 18px; line-height: 1; padding: 0; }
+.cross button:active, .cross .on, #act:active { background: var(--navy); color: #ffffff; }
+.cross [data-d="up"] { grid-area: 1 / 2; } .cross [data-d="left"] { grid-area: 2 / 1; }
+.cross [data-d="right"] { grid-area: 2 / 3; } .cross [data-d="down"] { grid-area: 3 / 2; }
+#act { width: 84px; height: 84px; border-radius: 50%; background: var(--link); border-color: var(--link); color: #ffffff; font-weight: 500; }
+
+/* the panel */
+.talk { border-top: 4px solid var(--gold); }
+.talk p { max-width: 60ch; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.btn { display: inline-flex; align-items: center; min-height: 44px; padding: 9px 16px; border: 1px solid var(--navy); border-radius: 8px; background: var(--bg-white); font-weight: 400; font-size: 15.5px; color: var(--ink); text-decoration: none; cursor: pointer; }
+.btn:hover { background: var(--bg-pale); }
+.btn.primary { background: var(--link); border-color: var(--link); color: #ffffff; font-weight: 500; }
+.btn.primary:hover { background: var(--navy); }
+.steps { list-style: none; padding: 0; display: flex; flex-direction: column; }
+.steps li { border-top: 1px solid var(--line); }
+.steps button { width: 100%; min-height: 56px; padding: 8px 4px; border: 0; background: none; display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: center; text-align: left; line-height: 1.3; cursor: pointer; }
+.steps button:hover { background: var(--bg-pale); }
+.steps b { font-weight: 500; }
+.steps small { grid-column: 1; font-size: 14.5px; color: var(--ink-soft); }
+.steps i { grid-area: 1 / 2 / span 2; font-style: normal; font-size: 13.5px; color: var(--ink-soft); }
+.steps i.ready { color: var(--link); font-weight: 500; }
+details { border-top: 1px solid var(--line); padding-top: 14px; }
+summary { min-height: 36px; font-weight: 500; color: var(--link); cursor: pointer; }
+details p, details li { max-width: 70ch; font-size: 15.5px; }
+details h3 { margin: 12px 0 2px; font-weight: 600; font-size: 16px; }
+details ul { padding-left: 20px; }
+
+@media (min-width: 1000px) {
+  .lab { grid-template-columns: minmax(0, 1fr) 380px; align-items: start; }
+  .left { grid-column: 1; grid-row: 1 / span 2; display: grid; gap: 14px; }
+  .side { grid-column: 2; display: grid; gap: 14px; }
+}
+@media (max-width: 999px) {
+  main { padding-top: 14px; gap: 10px; }
+  .title { gap: 8px; }
+  .lead { font-size: 16px; line-height: 1.4; }
+  .card { padding: 12px 14px; }
+  .left, .side { display: grid; gap: 12px; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="../../index.html">Sørensen lab</a>
+  <a class="where" href="../../virtual-lab.html">Virtual lab</a>
+</header>
+
+<main>
+<div class="title"><h1>Lab world</h1></div>
+<p class="lead">Follow one protein from gene to structure. Walk between the rooms, or pick a station from the list.</p>
+<noscript><p>This page needs JavaScript. The <a href="../fplc-3d/">FPLC 3D trainer</a> and the other tools are on the <a href="../../virtual-lab.html">Virtual lab page</a>.</p></noscript>
+
+<div class="lab">
+  <div class="left">
+    <div class="frame" id="frame">
+      <div id="world" tabindex="0" role="application" aria-label="The lab, seen from above. Arrow keys walk, Enter talks to what is in front of you. Every station is also in the list Go to a station." aria-describedby="state"><canvas id="view" aria-hidden="true"></canvas></div>
+      <div class="state" id="state" aria-live="polite"><b id="room"></b><span id="front"></span></div>
+    </div>
+    <p id="noworld" hidden>Your browser cannot draw the lab. Nothing is lost: every station is in the list.</p>
+    <div class="pad" id="pad">
+      <div class="cross" role="group" aria-label="Walk">
+        <button type="button" data-d="up" aria-label="Walk up">▲</button><button type="button" data-d="left" aria-label="Walk left">◀</button><button type="button" data-d="right" aria-label="Walk right">▶</button><button type="button" data-d="down" aria-label="Walk down">▼</button>
+      </div>
+      <button type="button" id="act">Look</button>
+    </div>
+  </div>
+  <div class="side">
+    <section class="card talk" id="talk" aria-labelledby="who" hidden>
+      <h2 id="who"></h2>
+      <p id="says" aria-live="polite"></p>
+      <div class="row" id="moves"></div>
+    </section>
+    <section class="card" aria-labelledby="listhead">
+      <h2 id="listhead">Go to a station</h2>
+      <ul class="steps" id="list"></ul>
+      <p class="small" id="keys">On a keyboard: arrow keys or W A S D to walk, Enter or Space to look, Escape to close. With a mouse or a finger: tap where you want to go, or tap a bench.</p>
+    </section>
+  </div>
+</div>
+
+<details id="about">
+  <summary>About this lab and what it says</summary>
+  <h3>What it is</h3>
+  <p>An original world drawn for this site. It has no points, no levels and no timer. The rooms follow a generic protein lab, not a real floor plan, and the instruments are generic machines of their type.</p>
+  <h3>Where the facts come from</h3>
+  <p>The short texts in the rooms, and the purification station here, are general knowledge written without numbers. They do not come from a specific document and have not been checked against one. The FPLC 3D trainer has its own list of sources.</p>
+  <p>The four stations that are still being built will list their sources when they open, and mark every number that has none.</p>
+  <h3>What it does not do</h3>
+  <ul><li>It does not simulate the machines in the rooms. Only the purification station leads to a simulation.</li><li>It does not replace the safety training and the protocols of your own lab.</li></ul>
+  <h3>What it remembers</h3>
+  <p>Your lab coat and the stations you have finished are kept in this browser only. <button type="button" class="btn" id="forget">Start over</button></p>
+</details>
+</main>
+
+<script type="application/json" id="data">/*DATA*/</script>
+<script>/*WORLD*/</script>
+<script>/*APP*/</script>
+</body>
+</html>

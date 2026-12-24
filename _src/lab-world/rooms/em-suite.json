@@ -1,0 +1,54 @@
+{
+  "id": "em-suite",
+  "name": "EM suite",
+  "floor": "floor-lab",
+  "at": [1, 3],
+  "rows": [
+    "KK.XXX.BB.Q...",
+    "..........QMMM",
+    "..........Q...",
+    "..........QQQQ",
+    "D.............",
+    "D.............",
+    ".............."
+  ],
+  "objects": {
+    "K": {
+      "sprite": "glow-discharger",
+      "name": "Glow discharger",
+      "text": [
+        "It treats the surface of a grid so that water spreads over it instead of forming drops."
+      ]
+    },
+    "B": {
+      "sprite": "grid-boxes",
+      "name": "Grid boxes",
+      "text": [
+        "Finished grids are stored in small boxes like these, and the boxes are kept in liquid nitrogen."
+      ]
+    },
+    "D": {
+      "sprite": "dewar",
+      "name": "Dewar",
+      "text": [
+        "A vessel with an insulated wall for liquid nitrogen. It is cold enough to burn skin, and the gas can push the air out of a small room. Never handle it without training."
+      ]
+    },
+    "Q": {
+      "sprite": "glass",
+      "name": "Microscope, behind glass",
+      "text": [
+        "The electron microscope stands in its own room, away from people and vibration. You can look at it, but it is not part of this lab yet."
+      ],
+      "tile": true
+    },
+    "M": {
+      "sprite": "microscope"
+    },
+    "X": {
+      "sprite": "plunge-freezer",
+      "name": "Plunge-freezer",
+      "station": "cryo-em"
+    }
+  }
+}
