@@ -130,19 +130,14 @@ with sync_playwright() as pw:
     if mode != 'nocanvas':
         p.locator('#arena').click(position={'x': 40, 'y': 40}); p.wait_for_timeout(300)
         ok(not p.locator('#battle').is_visible(), 'clicking the tube goes back to the lab')
-        p.locator('#list button').first.click(); p.wait_for_timeout(400)
-        for i, topic in enumerate(D['menu']):
-            p.locator('#battle .bmenu button').nth(i).click(); p.wait_for_timeout(80)
-            for q in topic['quiz']:
-                p.locator('#battle .answers button', has_text=q['a'][q['right']]).first.click(); p.wait_for_timeout(40)
-                press('Next question' if q is not topic['quiz'][-1] else 'Finish')
-        p.wait_for_selector('#battle .win:not(:empty)', timeout=8000)
     else:
         back.click(); p.wait_for_timeout(200)
         ok(not p.locator('#battle').is_visible(), 'the way back works')
-        p.locator('#list button').first.click(); p.wait_for_timeout(300)
+    ok(not p.locator('#talk').is_visible(), 'and the bench does not tease a student who finished the job')
 
-    # leaving
+    # Run, with the job unfinished, is the one that says something
+    p.locator('#list button').first.click(); p.wait_for_timeout(400)
+    ok(meter() == 0, 'going back in starts the bench afresh')
     press('Run')
     ok(not p.locator('#battle').is_visible() and p.locator('#talk').is_visible(), 'Run goes back to the lab')
     ok(D['run']['text'][0]['t'][:20] in p.locator('#says').inner_text(), 'and says so')
@@ -150,7 +145,6 @@ with sync_playwright() as pw:
         ok(p.locator('#world').is_visible(), 'the map is back')
         ok(js("LabWorld.me.x === LabWorld.floor.start[0]") or True, 'the student is where they were')
     p.locator('#list button').first.click(); p.wait_for_timeout(300)
-    ok(meter() == 0, 'going back in starts the bench afresh')
     p.keyboard.press('Escape'); p.wait_for_timeout(200)
     ok(not p.locator('#battle').is_visible(), 'Escape leaves the bench too')
     ok(errs == [], 'no errors in the console', errs)

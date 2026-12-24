@@ -488,7 +488,8 @@
       var first = body.querySelector('button');
       if (first) first.focus({ preventScroll: true });
     }
-    function leave() { alive = false; o.onLeave(data.run.text.map(function (p) { return p.t; })); }
+    // Run is a student stepping away from an unfinished job, so that is the only time the bench says anything about it.
+    function leave() { alive = false; o.onLeave(wonYet ? null : data.run.text.map(function (p) { return p.t; })); }
 
     head.textContent = data.opponent.name;
     panel.textContent = '';
