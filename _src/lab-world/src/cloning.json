@@ -61,14 +61,15 @@
     ],
     "won": [
       {
-        "t": "The plasmid is complete: designed, assembled, and purified from the cells that copied it.",
+        "t": "You cap the tube. The plasmid is yours: designed, assembled, and purified from the cells that copied it.",
         "src": "general"
       },
       {
         "t": "From here it goes to a producer strain, or into the cells of a culture dish, and the protein it codes for is the next station's problem.",
         "src": "general"
       }
-    ]
+    ],
+    "banner": "Plasmid prepared!"
   },
   "menu": [
     {

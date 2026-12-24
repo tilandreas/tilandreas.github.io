@@ -72,6 +72,20 @@
         dot(cx + Math.cos(an) * (r + 7), cy + Math.sin(an) * (r + 7) * 0.92, C.agar, 2);
       }
     }
+    /* A sample tube: the lab's own object, thrown to collect the finished plasmid. */
+    function tube(cx, by, tilt) {
+      for (var j = 0; j < 15; j++) {
+        var w = j < 3 ? 5 : j < 10 ? 4 : 4 - Math.floor((j - 9) / 2);
+        var off = Math.round(tilt * (14 - j) / 14 * 3), x = cx + off, y = by - 14 + j;
+        for (var i = -w; i <= w; i++) {
+          var edge = i <= -w + 0 || i >= w - 0;
+          var body = j < 3 ? C.teal : caught && j > 6 ? C.gold : j > 6 ? C.link : C.glass;
+          dot(x + i, y, edge ? C.ink : body);
+        }
+        if (j === 4 || j === 5) dot(x - w + 1, y, C.white);
+      }
+      dot(cx + Math.round(tilt * 3) - 3, by - 15, C.ink, 7);
+    }
     function paint() {
       if (!pen || !view.w) return;
       pen.fillStyle = C.navy; pen.fillRect(0, 0, view.w, view.h);
@@ -80,7 +94,27 @@
       var right = Math.round(view.w * 0.74), left = Math.round(view.w * 0.26);
       platform(right, Math.round(view.h * 0.40) + 4, Math.min(38, view.w / 4.4));
       platform(left, view.h - 16, Math.min(38, view.w / 4));
-      plasmid(right, Math.round(view.h * 0.40) - 16 - glow, Math.min(21, Math.max(14, view.w / 9)));
+      var py = Math.round(view.h * 0.40) - 16 - glow, pr = Math.min(21, Math.max(14, view.w / 9));
+      var t = shot ? shot.t : 0, scale = shot ? (t < 0.62 ? 1 : t < 1 ? Math.max(0, 1 - (t - 0.62) / 0.38) : 0) : caught ? 0 : 1;
+      if (scale > 0.05) plasmid(right, py, pr * scale);
+      if (shot || caught) {
+        var rest = Math.round(view.h * 0.40) + 6;   // it comes to rest on the plasmid's own platform
+        var tx = right, ty = rest, tilt = 0;
+        if (shot && t < 0.62) {   // the throw: an arc from the student's hand to the plasmid
+          var u = t / 0.62, k = 1 - u;
+          tx = Math.round(k * k * left + 2 * k * u * ((left + right) / 2) + u * u * right);
+          ty = Math.round(k * k * (view.h - 26) + 2 * k * u * (py - 34) + u * u * py);
+          tilt = Math.sin(t * 26) * 0.9;
+        } else if (shot && t < 2.1) {   // it settles and rocks three times, as the plasmid goes in
+          ty = Math.min(py + 12 + (t - 1) * 52, rest);
+          tilt = t > 1.2 ? Math.sin((t - 1.2) * 9) * Math.max(0, 0.8 - (t - 1.2) * 0.35) : 0;
+        } else ty = rest;
+        tube(tx, ty, tilt);
+        if (shot && t > 0.5 && t < 0.72) for (var a = 0; a < 8; a++) {   // the snap as it closes
+          var rr = 10 + (t - 0.5) * 70;
+          dot(tx + Math.cos(a / 8 * 6.28) * rr, ty - 7 + Math.sin(a / 8 * 6.28) * rr * 0.8, C.white, 2);
+        }
+      }
       var s = sheet[o.person()];
       if (s) pen.drawImage(s, left - Math.round(s.width / 2), view.h - 16 - s.height + 4);
       if (sweep > 0) {   // the wipe when the scene opens
@@ -112,7 +146,19 @@
         requestAnimationFrame(step);
       })(t0);
     }
-    var alive = true;
+    var alive = true, caught = false, shot = null;
+    function capture(then) {
+      if (!pen || calm()) { caught = true; paint(); return then(); }
+      shot = { t: 0 };
+      var t0 = performance.now();
+      (function step(now) {
+        if (!alive) { shot = null; return; }
+        shot.t = (now - t0) / 1000;
+        if (shot.t > 0.62) caught = true;
+        paint();
+        if (shot.t < 2.3) requestAnimationFrame(step); else { shot = null; paint(); then(); }
+      })(t0);
+    }
 
     /* ---------- texts and their sources ---------- */
     var used = [];
@@ -380,7 +426,7 @@
 
     /* ---------- the bench itself ---------- */
     var head = el('h2', { id: 'battleHead' }), bar = el('div', { className: 'meter', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '3', 'aria-valuenow': '0', 'aria-label': 'Jobs done' }, [el('i', {})]);
-    var say = el('div', { className: 'say', 'aria-live': 'polite' }), menu = el('div', { className: 'bmenu' }), body = el('div', { className: 'bbody' }), refs = el('div', { className: 'refs' });
+    var banner = el('p', { className: 'win', role: 'status', hidden: true }), say = el('div', { className: 'say', 'aria-live': 'polite' }), menu = el('div', { className: 'bmenu' }), body = el('div', { className: 'bbody' }), refs = el('div', { className: 'refs' });
 
     function count() { return (done.design ? 1 : 0) + (done.strategy ? 1 : 0) + (done.prep ? 1 : 0); }
     function finish(which) {
@@ -389,7 +435,11 @@
       bar.setAttribute('aria-valuenow', count());
       bar.firstChild.style.width = (count() / 3 * 100) + '%';
       buttons();
-      if (count() === 3 && !wonYet) { wonYet = true; o.onWin(); tell(data.opponent.won); }
+      if (count() === 3 && !wonYet) {
+        wonYet = true; o.onWin();
+        banner.hidden = false; banner.textContent = '';
+        capture(function () { banner.textContent = data.opponent.banner; tell(data.opponent.won); });
+      }
     }
     function tell(list) { say.textContent = ''; paras(list).forEach(function (p) { say.append(p); }); }
     function sources() {
@@ -429,7 +479,7 @@
 
     head.textContent = data.opponent.name;
     panel.textContent = '';
-    panel.append(head, el('p', { className: 'small', textContent: data.opponent.sub }), bar, say, menu, body, refs);
+    panel.append(head, el('p', { className: 'small', textContent: data.opponent.sub }), bar, banner, say, menu, body, refs);
     buttons(); tell(data.opponent.meet); sources();
     bar.firstChild.style.width = '0%';
     enter(bob);
@@ -438,7 +488,7 @@
     return {
       fit: fit, paint: paint,
       close: function () { alive = false; window.removeEventListener('resize', fit); },
-      state: function () { return { done: done, tab: openTab, used: used, sub: sub }; },
+      state: function () { return { done: done, tab: openTab, used: used, sub: sub, caught: caught, throwing: !!shot }; },
       tab: tab
     };
   }

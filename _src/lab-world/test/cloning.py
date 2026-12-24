@@ -101,6 +101,12 @@ with sync_playwright() as pw:
     shot('4_prep')
     answer(2)
     ok(meter() == 3, 'all three done', meter())
+    if mode != 'nocanvas':
+        ok(js("LabWorld.scene().throwing") or js("LabWorld.scene().caught"), 'the tube is thrown at the plasmid')
+    p.wait_for_selector('#battle .win:not(:empty)', timeout=8000)
+    ok(p.locator('#battle .win').inner_text() == D['opponent']['banner'], 'and it says so', p.locator('#battle .win').inner_text())
+    ok(js("document.querySelector('#battle .win').getAttribute('role')") == 'status', 'where a screen reader will read it')
+    ok(js("LabWorld.scene().caught") is True, 'the plasmid is in the tube')
     ok(D['opponent']['won'][0]['t'][:30] in p.locator('#battle .say').inner_text(), 'the plasmid is finished')
     ok('Done' in p.locator('#list button').first.inner_text(), 'the station is ticked off in the list')
     shot('5_won'); targets()
