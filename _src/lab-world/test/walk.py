@@ -11,6 +11,7 @@ SHOTS = HERE.parent / 'shots'
 mode = sys.argv[1]; shots = len(sys.argv) > 2
 phone = mode in ('phone', 'nocanvas')
 fails, count = [], [0]
+BENCHES = ('cloning', 'expression')   # the stations that open a bench of their own instead of a panel of text
 
 
 def ok(cond, name, extra=''):
@@ -94,8 +95,8 @@ with sync_playwright() as pw:
         for sid in ('cloning', 'expression', 'purification', 'cryo-em', 'sds-page'):
             go(f"o.kind.station === '{sid}'")
             name = js(f"JSON.parse(document.getElementById('data').textContent).stations.find(s => s.id === '{sid}').name")
-            if sid == 'cloning':
-                ok(p.locator('#battle').is_visible(), 'on foot to the cloning bench'); shot('4_' + sid)
+            if sid in BENCHES:
+                ok(p.locator('#battle').is_visible(), 'on foot to the ' + sid + ' bench'); shot('4_' + sid)
                 p.locator('#battle').get_by_role('button', name='Run').click(); p.wait_for_timeout(700)   # the page scrolls back to the lab
                 ok(who() == name and not p.locator('#battle').is_visible(), 'and back out of it', who()); shut(); continue
             ok(who() == name, 'on foot to ' + sid, who()); shot('4_' + sid)
@@ -115,8 +116,8 @@ with sync_playwright() as pw:
     # every station from the list
     for i, sid in enumerate(('cloning', 'expression', 'purification', 'sds-page', 'cryo-em')):
         bt = p.locator('#list button').nth(i); bt.click(); p.wait_for_timeout(500 if phone else 60)
-        if sid == 'cloning':
-            ok(p.locator('#battle').is_visible(), 'from the list to the cloning bench')
+        if sid in BENCHES:
+            ok(p.locator('#battle').is_visible(), 'from the list to the ' + sid + ' bench')
             p.keyboard.press('Escape'); p.wait_for_timeout(100)
             ok(js("document.activeElement.dataset.s") == sid, 'and Escape goes back to the list'); continue
         ok(who() == bt.locator('b').inner_text(), 'from the list to ' + sid, who())

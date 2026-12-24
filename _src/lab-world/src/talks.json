@@ -2,11 +2,11 @@
   "welcomeTouch": "Welcome to the lab! Tap where you want to go, or use the arrows. To look at something, tap it, or stand next to it and press Look.",
   "welcomeKeys": "Welcome to the lab! Walk with the arrow keys, or click where you want to go. To look at something, click it, or stand next to it and press Enter.",
   "coatFirst": "Before you go in: put on a lab coat and gloves. They hang next to the door at the top of this room.",
-  "diamond": "A gold diamond marks a station. The first one that is open is purification, in the cold room: through the mol-bio room, across the corridor, on the right.",
+  "diamond": "A gold diamond marks a station. Three are open: cloning in the mol-bio room, protein expression in the growth room, and purification in the cold room.",
   "doorRefused": "Wait, coat and gloves first! They hang right next to this door. The coat keeps spills off your clothes. The gloves protect your hands from your samples, and your samples from your hands.",
   "coatOn": "You put on the lab coat and the gloves. The door to the lab is right beside you.",
   "coatAgain": "You are wearing yours. Take the gloves off before you touch a door handle, a phone or your notebook, so nothing from the bench ends up there.",
   "notebookStory": "One protein, from gene to structure. Clone the gene, let cells make the protein, purify it, check it on a gel, and freeze it on a grid.",
-  "notebookNone": "No station finished yet. Purification, in the cold room, is open.",
+  "notebookNone": "No station finished yet. Cloning, protein expression and purification are open.",
   "notebookDone": "Finished so far:"
 }

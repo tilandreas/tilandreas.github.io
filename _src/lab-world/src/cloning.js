@@ -1,48 +1,14 @@
 /* The cloning station: a facing-off scene with the finished plasmid, and the three jobs that build it.
-   The scene is drawn on a canvas and teaches nothing by itself; every word is in the panel below it. */
+   The bench machinery is in bench.js; this file is the scene, the diagrams and the three panels. */
 (function (root) {
   'use strict';
-  var T = 16;
 
-  function el(tag, props, kids) {
-    var e = document.createElement(tag);
-    for (var k in props) if (k in e) e[k] = props[k]; else e.setAttribute(k, props[k]);
-    (kids || []).forEach(function (c) { if (c) e.append(c); });
-    return e;
-  }
-  function svg(tag, props, kids) {
-    var e = document.createElementNS('http://www.w3.org/2000/svg', tag);
-    for (var k in props) e.setAttribute(k, props[k]);
-    (kids || []).forEach(function (c) { if (c) e.append(c); });
-    return e;
-  }
-
-  function open(o) {
-    var data = o.data, panel = o.panel, arena = o.arena, pen = null;
-    try { pen = arena.getContext('2d'); } catch (e) { pen = null; }
-    var palette = o.palette, sheet = o.sheet, calm = o.calm;
-    var C = {};   // the colours this station draws with, by the names the texts use
-    'A B C D E F G H I J K L M N O P Q R S T U V W X Y Z'.split(' ');
-    var look = o.look;   // name -> '#rrggbb'
-    C = look;
-
-    var done = { design: false, strategy: false, prep: false };
-    var openTab = null, sub = {}, wonYet = false, glow = 0;
+  function make(b) {
+    var data = b.data, pen = b.pen, view = b.view, C = b.C, done = b.done, sub = b.sub;
+    var el = b.el, svg = b.svg, para = b.para, paras = b.paras, calm = b.calm;
+    var glow = 0, caught = false, shot = null;
 
     /* ---------- the scene ---------- */
-    var view = { w: 0, h: 0, scale: 2 }, sweep = 0;
-    function fit() {
-      if (!pen) return;
-      var room = arena.parentNode.clientWidth;
-      if (!room) return;
-      view.scale = room >= 640 ? 3 : 2;
-      view.w = Math.floor(room / view.scale);
-      view.h = room >= 640 ? 118 : 104;
-      arena.width = view.w; arena.height = view.h;
-      arena.style.width = view.w * view.scale + 'px';
-      arena.style.height = view.h * view.scale + 'px';
-      paint();
-    }
     function dot(x, y, c, s) { pen.fillStyle = c; pen.fillRect(Math.round(x), Math.round(y), s || 1, s || 1); }
     function platform(cx, cy, rx) {
       for (var j = -4; j <= 4; j++) for (var i = -rx; i <= rx; i++) {
@@ -53,19 +19,15 @@
     /* The plasmid: a ring of the parts in the map, dim until the student has designed it. */
     function plasmid(cx, cy, r) {
       var parts = data.menu[0].map, total = parts.reduce(function (s, p) { return s + p.w; }, 0), at = -Math.PI / 2, gap = done.strategy ? 0 : 0.26;
-      parts.forEach(function (p, i) {
+      parts.forEach(function (p) {
         var span = (Math.PI * 2 - gap) * p.w / total, c = done.design ? (C[p.colour] || C.link) : C.steel;
-        for (var a = at; a < at + span; a += 0.02) {
-          var x = cx + Math.cos(a) * r, y = cy + Math.sin(a) * r * 0.92;
-          dot(x - 1, y - 1, C.ink, 3);
-        }
-        for (var b = at; b < at + span; b += 0.02) dot(cx + Math.cos(b) * r, cy + Math.sin(b) * r * 0.92, c, 2);
-        at += span + (i === parts.length - 1 ? 0 : 0);
+        for (var a = at; a < at + span; a += 0.02) dot(cx + Math.cos(a) * r - 1, cy + Math.sin(a) * r * 0.92 - 1, C.ink, 3);
+        for (var bb = at; bb < at + span; bb += 0.02) dot(cx + Math.cos(bb) * r, cy + Math.sin(bb) * r * 0.92, c, 2);
+        at += span;
       });
       if (gap) {   // the ends that still have to be joined
-        var ga = at, gb = at + gap;
-        dot(cx + Math.cos(ga) * r, cy + Math.sin(ga) * r * 0.92, C.crit, 2);
-        dot(cx + Math.cos(gb) * r, cy + Math.sin(gb) * r * 0.92, C.crit, 2);
+        dot(cx + Math.cos(at) * r, cy + Math.sin(at) * r * 0.92, C.crit, 2);
+        dot(cx + Math.cos(at + gap) * r, cy + Math.sin(at + gap) * r * 0.92, C.crit, 2);
       }
       if (done.prep) for (var k = 0; k < 7; k++) {   // colonies on the plate behind it, once it has been through cells
         var an = k / 7 * Math.PI * 2 + 0.4;
@@ -78,7 +40,7 @@
         var w = j < 3 ? 5 : j < 10 ? 4 : 4 - Math.floor((j - 9) / 2);
         var off = Math.round(tilt * (14 - j) / 14 * 3), x = cx + off, y = by - 14 + j;
         for (var i = -w; i <= w; i++) {
-          var edge = i <= -w + 0 || i >= w - 0;
+          var edge = i <= -w || i >= w;
           var body = j < 3 ? C.teal : caught && j > 6 ? C.gold : j > 6 ? C.link : C.glass;
           dot(x + i, y, edge ? C.ink : body);
         }
@@ -87,7 +49,6 @@
       dot(cx + Math.round(tilt * 3) - 3, by - 15, C.ink, 7);
     }
     function paint() {
-      if (!pen || !view.w) return;
       pen.fillStyle = C.navy; pen.fillRect(0, 0, view.w, view.h);
       pen.fillStyle = C.pale; pen.fillRect(0, view.h - 34, view.w, 34);
       pen.fillStyle = C.mist; pen.fillRect(0, view.h - 34, view.w, 1);
@@ -108,84 +69,36 @@
         } else if (shot && t < 2.1) {   // it settles and rocks three times, as the plasmid goes in
           ty = Math.min(py + 12 + (t - 1) * 52, rest);
           tilt = t > 1.2 ? Math.sin((t - 1.2) * 9) * Math.max(0, 0.8 - (t - 1.2) * 0.35) : 0;
-        } else ty = rest;
+        }
         tube(tx, ty, tilt);
         if (shot && t > 0.5 && t < 0.72) for (var a = 0; a < 8; a++) {   // the snap as it closes
           var rr = 10 + (t - 0.5) * 70;
           dot(tx + Math.cos(a / 8 * 6.28) * rr, ty - 7 + Math.sin(a / 8 * 6.28) * rr * 0.8, C.white, 2);
         }
       }
-      var s = sheet[o.person()];
+      var s = b.sheet[b.person()];
       if (s) pen.drawImage(s, left - Math.round(s.width / 2), view.h - 16 - s.height + 4);
-      if (sweep > 0) {   // the wipe when the scene opens
-        pen.fillStyle = C.ink;
-        for (var i = 0; i < view.h; i += 8) {
-          var w = Math.max(0, Math.min(view.w, view.w * (sweep - (i / view.h) * 0.3) * 1.4));
-          pen.fillRect(i % 16 ? view.w - w : 0, i, w, 8);
-        }
-      }
-    }
-    function enter(then) {
-      if (!pen) return then();
-      if (calm()) { sweep = 0; fit(); return then(); }
-      sweep = 1; fit();
-      var t0 = performance.now();
-      (function step(now) {
-        sweep = 1 - Math.min(1, (now - t0) / 420);
-        paint();
-        if (sweep > 0) requestAnimationFrame(step); else then();
-      })(t0);
     }
     function bob() {   // the plasmid drifts a little, unless the visitor asked for less motion
       if (calm() || !pen) return;
-      var t0 = performance.now();
-      (function step(now) {
-        if (!alive) return;
-        glow = Math.round(Math.sin((now - t0) / 700) * 1.5 + 1.5);
-        paint();
-        requestAnimationFrame(step);
-      })(t0);
+      b.loop(function (t) { glow = Math.round(Math.sin(t * 1.43) * 1.5 + 1.5); });
     }
-    var alive = true, caught = false, shot = null;
-    function capture(then) {
-      if (!pen || calm()) { caught = true; paint(); return then(); }
+    function win(then) {
+      if (!pen || calm()) { caught = true; b.paint(); return then(); }
       shot = { t: 0 };
-      var t0 = performance.now();
-      (function step(now) {
-        if (!alive) { shot = null; return; }
-        shot.t = (now - t0) / 1000;
-        if (shot.t > 0.62) caught = true;
-        paint();
-        if (shot.t < 2.3) requestAnimationFrame(step); else { shot = null; paint(); then(); }
-      })(t0);
+      b.loop(function (t) {
+        shot.t = t;
+        if (t > 0.62) caught = true;
+        if (t < 2.3) return true;
+        shot = null; then();
+        return false;
+      });
     }
-
-    /* ---------- texts and their sources ---------- */
-    var used = [];
-    function mark(src) {
-      if (src === 'general') return null;
-      if (src === 'example') return el('span', { className: 'tag', textContent: 'example' });
-      if (src === 'unverified') return el('span', { className: 'tag warn', textContent: 'not verified' });
-      if (src === 'lab') return el('span', { className: 'tag warn', textContent: "the lab's own figure" });
-      if (used.indexOf(src) < 0) used.push(src);
-      var n = used.indexOf(src) + 1;
-      return el('a', { className: 'tag', href: '#src-' + src, textContent: '[' + n + ']', 'aria-label': 'Source ' + n + ': ' + data.sources[src].text });
-    }
-    function para(p) { return el('p', { textContent: p.t }, [mark(p.src)]); }
-    function paras(list) { return list.map(para); }
 
     /* ---------- the diagrams ---------- */
     var W = 300, H = 86;
-    function frame(label) {
-      var s = svg('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'dia', role: 'img', 'aria-label': label });
-      return s;
-    }
+    function frame(label) { return svg('svg', { viewBox: '0 0 ' + W + ' ' + H, class: 'dia', role: 'img', 'aria-label': label }); }
     function strand(x, y, w, fill, h) { return svg('rect', { x: x, y: y, width: w, height: h || 7, rx: 1, fill: fill }); }
-    function piece(g, x, w, top, bottom, colour, lead, tail) {
-      // a double strand: top and bottom can stick out, which is what an overhang looks like
-      g.append(strand(x + Math.max(0, -top), 26, w + Math.min(0, top) + Math.min(0, tail || 0) + Math.max(0, 0), colour));
-      g.append(strand(x + Math.max(0, -bottom), 35, w, colour));
-    }
     function label(g, x, y, t, cls) { g.append(svg('text', { x: x, y: y, class: cls || 'dl' }, [document.createTextNode(t)])); }
 
     /* Vector on both sides, fragment in the middle. The two strands are drawn separately, so an
@@ -266,7 +179,7 @@
       function ring(cx, cy, r, c) { g.append(svg('circle', { cx: cx, cy: cy, r: r, fill: 'none', stroke: c || C.gold, 'stroke-width': 3 })); }
       if (kind === 'shock') {
         cell(96, 40, true); ring(40, 40, 8);
-        g.append(svg('path', { d: 'M 52 40 L 74 40', stroke: C.ink, 'stroke-width': 2, 'marker-end': '' }));
+        g.append(svg('path', { d: 'M 52 40 L 74 40', stroke: C.ink, 'stroke-width': 2 }));
         g.append(svg('path', { d: 'M 70 36 l 8 4 l -8 4 z', fill: C.ink }));
         ring(96, 40, 7, C.gold);
         label(g, 40, 64, 'plasmid'); label(g, 96, 64, 'competent cell'); label(g, 200, 26, 'ice → brief warm pulse → ice');
@@ -301,7 +214,7 @@
         label(g, 150, 8, 'cleared lysate'); label(g, 62, 34, 'DNA binds the silica'); label(g, 62, 46, 'in chaotropic salt'); label(g, 240, 40, 'wash, then elute');
       } else {
         ring(50, 38, 12);
-        [[150, 'E. coli or yeast'], [240, 'mammalian or insect cells']].forEach(function (q, i) {
+        [[150, 'E. coli or yeast'], [240, 'mammalian or insect cells']].forEach(function (q) {
           cell(q[0], 38, false); ring(q[0], 38, 6, C.gold);
           label(g, q[0], 64, q[1]);
         });
@@ -312,39 +225,6 @@
       return s;
     }
 
-    /* ---------- quizzes ---------- */
-    function quiz(topic, onDone) {
-      var qs = topic.quiz, at = 0, right = 0;
-      var box = el('div', { className: 'quiz' });
-      function draw() {
-        box.textContent = '';
-        if (at >= qs.length) {
-          box.append(el('p', { className: 'note good', textContent: right === qs.length ? 'All answered. ' + topic.name + ' is done.' : 'Answered. Go through the ones you missed and try again.' }));
-          if (right !== qs.length) box.append(el('button', { type: 'button', className: 'btn', textContent: 'Try the questions again', onclick: function () { at = 0; right = 0; draw(); } }));
-          else onDone();
-          return;
-        }
-        var q = qs[at];
-        box.append(el('h4', { className: 'qh', textContent: 'Question ' + (at + 1) + ' of ' + qs.length }), el('p', { textContent: q.q }));
-        var answers = el('div', { className: 'answers' });
-        q.a.forEach(function (text, i) {
-          answers.append(el('button', {
-            type: 'button', className: 'btn wide', textContent: text, onclick: function () {
-              var ok = i === q.right;
-              if (ok) right++;
-              answers.textContent = '';
-              box.append(el('p', { className: 'note ' + (ok ? 'good' : 'bad'), textContent: (ok ? 'Yes. ' : 'Not that one. ') + q.why }, [mark(q.src)]));
-              box.append(el('button', { type: 'button', className: 'btn primary', textContent: at + 1 < qs.length ? 'Next question' : 'Finish', onclick: function () { at++; draw(); } }));
-              box.querySelector('.note').scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
-            }
-          }));
-        });
-        box.append(answers);
-      }
-      draw();
-      return box;
-    }
-
     /* ---------- the three panels ---------- */
     function designPanel(topic) {
       var wrap = el('div', {});
@@ -353,19 +233,19 @@
       strip.append(el('div', { className: 'arrow', textContent: "5′ → 3′  transcription runs this way" }));
       var row = el('div', { className: 'blocks' }), out = el('div', { className: 'partbox' });
       topic.map.forEach(function (part) {
-        var b = el('button', { type: 'button', className: 'block', 'data-c': part.colour, 'aria-pressed': 'false', textContent: part.label });
-        b.style.flexGrow = part.w;
-        b.onclick = function () {
-          Array.prototype.forEach.call(row.children, function (c) { c.setAttribute('aria-pressed', c === b); });
+        var bt = el('button', { type: 'button', className: 'block', 'data-c': part.colour, 'aria-pressed': 'false', textContent: part.label });
+        bt.style.flexGrow = part.w;
+        bt.onclick = function () {
+          Array.prototype.forEach.call(row.children, function (c) { c.setAttribute('aria-pressed', c === bt); });
           out.textContent = '';
           out.append(el('h4', { textContent: part.name }));
           paras(part.text).forEach(function (p) { out.append(p); });
         };
-        row.append(b);
+        row.append(bt);
       });
       strip.append(row); wrap.append(strip, out);
       row.firstChild.click();
-      wrap.append(el('h3', { textContent: 'Check yourself' }), quiz(topic, function () { finish('design'); }));
+      wrap.append(el('h3', { textContent: 'Check yourself' }), b.quiz(topic, function () { b.finish('design'); }));
       return wrap;
     }
 
@@ -375,12 +255,12 @@
       var pick = el('div', { className: 'ways', role: 'group', 'aria-label': 'Three ways to join the fragment to the vector' });
       var stage = el('div', { className: 'stage' });
       topic.ways.forEach(function (way) {
-        var b = el('button', { type: 'button', className: 'btn wide', 'aria-pressed': 'false' }, [el('b', { textContent: way.name }), el('small', { textContent: way.line })]);
-        b.onclick = function () {
-          Array.prototype.forEach.call(pick.children, function (c) { c.setAttribute('aria-pressed', c === b); });
+        var bt = el('button', { type: 'button', className: 'btn wide', 'aria-pressed': 'false' }, [el('b', { textContent: way.name }), el('small', { textContent: way.line })]);
+        bt.onclick = function () {
+          Array.prototype.forEach.call(pick.children, function (c) { c.setAttribute('aria-pressed', c === bt); });
           show(way, 0);
         };
-        pick.append(b);
+        pick.append(bt);
       });
       function show(way, at) {
         var step = way.steps[at];
@@ -397,7 +277,7 @@
       }
       wrap.append(pick, stage);
       pick.firstChild.click();
-      wrap.append(el('h3', { textContent: 'Check yourself' }), quiz(topic, function () { finish('strategy'); }));
+      wrap.append(el('h3', { textContent: 'Check yourself' }), b.quiz(topic, function () { b.finish('strategy'); }));
       return wrap;
     }
 
@@ -406,9 +286,9 @@
       paras(topic.intro).forEach(function (p) { wrap.append(p); });
       var tabs = el('div', { className: 'ways', role: 'group', 'aria-label': 'The steps of a preparation' }), stage = el('div', { className: 'stage' });
       topic.steps.forEach(function (step, i) {
-        var b = el('button', { type: 'button', className: 'btn', 'aria-pressed': 'false', textContent: (i + 1) + '. ' + step.name });
-        b.onclick = function () {
-          Array.prototype.forEach.call(tabs.children, function (c) { c.setAttribute('aria-pressed', c === b); });
+        var bt = el('button', { type: 'button', className: 'btn', 'aria-pressed': 'false', textContent: (i + 1) + '. ' + step.name });
+        bt.onclick = function () {
+          Array.prototype.forEach.call(tabs.children, function (c) { c.setAttribute('aria-pressed', c === bt); });
           stage.textContent = '';
           stage.append(el('h4', { textContent: step.name }));
           if (pen) stage.append(prepView(step.view));
@@ -416,98 +296,25 @@
           sub[step.id] = true;
           if (i + 1 < topic.steps.length) stage.append(el('button', { type: 'button', className: 'btn primary', textContent: 'Next: ' + topic.steps[i + 1].name, onclick: function () { tabs.children[i + 1].click(); tabs.children[i + 1].focus(); } }));
         };
-        tabs.append(b);
+        tabs.append(bt);
       });
       wrap.append(tabs, stage);
       tabs.firstChild.click();
-      wrap.append(el('h3', { textContent: 'Check yourself' }), quiz(topic, function () { finish('prep'); }));
+      wrap.append(el('h3', { textContent: 'Check yourself' }), b.quiz(topic, function () { b.finish('prep'); }));
       return wrap;
     }
 
-    /* ---------- the bench itself ---------- */
-    var head = el('h2', { id: 'battleHead' }), bar = el('div', { className: 'meter', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '3', 'aria-valuenow': '0', 'aria-label': 'Jobs done' }, [el('i', {})]);
-    var banner = el('p', { className: 'win', role: 'status', hidden: true }), endRow = el('div', { className: 'row' }), say = el('div', { className: 'say', 'aria-live': 'polite' }), menu = el('div', { className: 'bmenu' }), body = el('div', { className: 'bbody' }), refs = el('div', { className: 'refs' });
-
-    function count() { return (done.design ? 1 : 0) + (done.strategy ? 1 : 0) + (done.prep ? 1 : 0); }
-    function finish(which) {
-      if (done[which]) return;
-      done[which] = true; paint(); sources();
-      bar.setAttribute('aria-valuenow', count());
-      bar.firstChild.style.width = (count() / 3 * 100) + '%';
-      buttons();
-      if (count() === 3 && !wonYet) {
-        wonYet = true; o.onWin();
-        // the student is deep in the questions: clear them away and put the plasmid back on screen for the throw
-        openTab = null; buttons(); body.textContent = '';
-        banner.hidden = true; banner.textContent = '';
-        (pen ? arena.parentNode : panel).scrollIntoView({ block: pen ? 'center' : 'nearest', behavior: calm() ? 'auto' : 'smooth' });
-        var go = function () {
-          capture(function () {
-            banner.textContent = data.opponent.banner; banner.hidden = false; tell(data.opponent.won);
-            if (pen) { arena.style.cursor = 'pointer'; arena.title = data.opponent.back; }
-            endRow.textContent = '';
-            var b = el('button', { type: 'button', className: 'btn primary big', textContent: data.opponent.back, onclick: function () { leave(); } });
-            endRow.append(b);
-            b.focus({ preventScroll: true });
-          });
-        };
-        if (calm() || !pen) go(); else setTimeout(go, 430);   // let the page finish scrolling first
-      }
-    }
-    function tell(list) { say.textContent = ''; paras(list).forEach(function (p) { say.append(p); }); }
-    function sources() {
-      refs.textContent = '';
-      if (!used.length) return;
-      refs.append(el('h3', { textContent: 'Where this comes from' }));
-      var ol = el('ol');
-      used.forEach(function (key) {
-        var s = data.sources[key];
-        ol.append(el('li', { id: 'src-' + key }, [document.createTextNode(s.text + ' '), el('a', { href: 'https://doi.org/' + s.doi, textContent: 'doi:' + s.doi, rel: 'noreferrer' })]));
-      });
-      refs.append(ol);
-      refs.append(el('p', { className: 'small', textContent: 'Text with no mark is standard textbook knowledge and not taken from a document. "The lab\u2019s own figure" means the lab supplied the number; "not verified" means a document was wanted and could not be opened from this page.' }));
-    }
-    function buttons() {
-      menu.textContent = '';
-      data.menu.forEach(function (topic) {
-        var b = el('button', { type: 'button', className: 'btn wide' + (openTab === topic.id ? ' primary' : ''), 'data-m': topic.id, 'aria-pressed': openTab === topic.id }, [
-          el('b', { textContent: topic.name }), el('small', { textContent: topic.short }), el('i', { className: done[topic.id] ? 'ready' : '', textContent: done[topic.id] ? 'Done ✓' : 'To do' })]);
-        b.onclick = function () { tab(topic.id); };
-        menu.append(b);
-      });
-      var r = el('button', { type: 'button', className: 'btn wide', 'data-m': 'run' }, [el('b', { textContent: data.run.name }), el('small', { textContent: data.run.short })]);
-      r.onclick = function () { leave(); };
-      menu.append(r);
-    }
-    function tab(id) {
-      openTab = id; buttons(); body.textContent = '';
-      var topic = data.menu.filter(function (m) { return m.id === id; })[0];
-      body.append(id === 'design' ? designPanel(topic) : id === 'strategy' ? strategyPanel(topic) : prepPanel(topic));
-      sources();
-      body.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
-      var first = body.querySelector('button');
-      if (first) first.focus({ preventScroll: true });
-    }
-    // Run is a student stepping away from an unfinished job, so that is the only time the bench says anything about it.
-    function leave() { alive = false; o.onLeave(wonYet ? null : data.run.text.map(function (p) { return p.t; })); }
-
-    head.textContent = data.opponent.name;
-    panel.textContent = '';
-    panel.append(head, el('p', { className: 'small', textContent: data.opponent.sub }), bar, banner, say, endRow, menu, body, refs);
-    buttons(); tell(data.opponent.meet); sources();
-    bar.firstChild.style.width = '0%';
-    enter(bob);
-    if (pen) arena.addEventListener('click', function () { if (caught && !shot) leave(); });   // the tube itself takes you back
-    window.addEventListener('resize', fit);
-
     return {
-      fit: fit, paint: paint,
-      close: function () { alive = false; window.removeEventListener('resize', fit); },
-      state: function () { return { done: done, tab: openTab, used: used, sub: sub, caught: caught, throwing: !!shot }; },
-      tab: tab
+      height: function (wide) { return wide ? 118 : 104; },
+      paint: paint,
+      start: bob,
+      win: win,
+      over: function () { return caught && !shot; },
+      state: function () { return { caught: caught, throwing: !!shot }; },
+      panel: function (topic) { return topic.id === 'design' ? designPanel(topic) : topic.id === 'strategy' ? strategyPanel(topic) : prepPanel(topic); }
     };
   }
 
-  var api = { open: open };
+  var api = { make: make };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.LabCloning = api;
 })(this);

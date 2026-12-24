@@ -79,6 +79,11 @@ body.scene .left, body.scene .side { grid-column: 1; grid-row: auto; }
 .map .arrow { font-size: 13.5px; color: var(--ink-soft); letter-spacing: 0.04em; }
 .blocks { display: flex; flex-wrap: wrap; gap: 3px; }
 .blocks .block { flex: 1 1 auto; min-width: 72px; min-height: 44px; padding: 6px 4px; border: 1px solid var(--navy); border-radius: 4px; background: var(--bg-white); font-size: 14px; cursor: pointer; }
+/* a wider block, for a symptom and the host it belongs to */
+.blocks .block.tall { flex: 1 1 150px; min-width: 150px; max-width: 260px; min-height: 52px; display: grid; gap: 1px; padding: 7px 9px; text-align: left; }
+.blocks .block.tall b { font-weight: 500; }
+.blocks .block.tall small { font-size: 13px; color: var(--ink-soft); }
+.blocks .block.tall[aria-pressed="true"] small { color: #cfdbe0; }
 .blocks .block[aria-pressed="true"] { background: var(--navy); color: #ffffff; font-weight: 500; }
 .partbox { max-width: 760px; display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-pale); }
 .ways { display: grid; gap: 8px; }
@@ -190,7 +195,8 @@ details ul { padding-left: 20px; }
   <p>An original world drawn for this site. It has no points, no levels and no timer. The rooms follow a generic protein lab, not a real floor plan, and the instruments are generic machines of their type.</p>
   <h3>Where the facts come from</h3>
   <p>The short texts in the rooms, and the purification station here, are general knowledge written without numbers. They do not come from a specific document and have not been checked against one. The FPLC 3D trainer has its own list of sources.</p>
-  <p>The four stations that are still being built will list their sources when they open, and mark every number that has none.</p>
+  <p>The cloning bench and the protein expression bench each list the documents they cite, under the questions, and mark every paragraph: a number that no document stands behind says so. The expression bench also uses this lab's own written protocols for its numbers, which is marked where it is used and named in the list.</p>
+  <p>The two stations that are still being built will do the same when they open.</p>
   <h3>What it does not do</h3>
   <ul><li>It does not simulate the machines in the rooms. Only the purification station leads to a model you can work with.</li><li>It does not replace the safety training and the protocols of your own lab.</li></ul>
   <h3>What it remembers</h3>
@@ -200,7 +206,9 @@ details ul { padding-left: 20px; }
 
 <script type="application/json" id="data">/*DATA*/</script>
 <script>/*WORLD*/</script>
+<script>/*BENCH*/</script>
 <script>/*CLONING*/</script>
+<script>/*EXPRESSION*/</script>
 <script>/*APP*/</script>
 </body>
 </html>
