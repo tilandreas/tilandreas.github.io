@@ -107,5 +107,4 @@ container stand.
 - Tested in headless desktop Chrome at phone and desktop size. Not yet tried on a real phone.
 - The module layout follows the manual's example configuration, not the lab's own instrument.
 - An earlier 2D "FPLC run trainer" (a manual run with valves and a chromatogram) exists outside this
-  repository. Its model was the basis
-  of the removed `src/engine.js`.
+  repository. Its model was the basis of the removed `src/engine.js`.
