@@ -125,3 +125,13 @@ container stand.
 - The module layout follows the manual's example configuration, not the lab's own instrument.
 - An earlier 2D "FPLC run trainer" (a manual run with valves and a chromatogram) exists outside this
   repository. Its model was the basis of the removed `src/engine.js`.
+
+# Skerry Flight
+
+- Page: `skerry-flight/`, a flight simulator that runs in the browser. It is reached by its direct link and is
+  not in the menu or on the Virtual lab page.
+- It is a public copy of the game, whose own repository is private. Change the game there, not here.
+- The copy differs from the original: the street addresses are taken out of `data/town.json` and the code, the
+  fonts are served from `fonts/`, and the `vendor` folder is called `lib`, because `.gitignore` skips every
+  folder named `vendor`. Do the same whenever a newer version is copied over.
+- Keep the map credits at the bottom of the game's menu: the data licences require them.
