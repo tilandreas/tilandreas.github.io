@@ -139,9 +139,12 @@ Sources:
   https://www.neb.com/en/tools-and-resources/usage-guidelines/double-digests
   https://www.neb.com/en/tools-and-resources/usage-guidelines/cloning-guide
 
-### 2. Protein expression — growth room
+### 2. Protein expression — growth room *(built: the bench in `src/expression.js`, as a facing-off scene with
+three jobs and a Run, like cloning. The lab supplied its own protocol document on 24 December 2026, which settled
+the open question of sources: the numbers come from that document and the principles from published papers, and a
+third host, HEK293, was added because the document covers it.)*
 
-Teaches: getting the cell to make the protein, in two hosts, and why a lab picks one.
+Teaches: getting the cell to make the protein, in three hosts, and why a lab picks one.
 
 Tour, *E. coli*: a T7 promoter under lac control, a DE3 host carrying T7 polymerase, growth to an
 optical density and then induction; what the induction does, and why lowering the temperature after it
@@ -151,16 +154,25 @@ grow; a galactose-inducible promoter, carbon source switched to induce; why a eu
 protein that needs eukaryotic membranes or modifications. Then: what a test expression looks like, and
 why you keep a sample from before induction.
 
-Quiz: 8 questions. Why drop-out medium selects; what the carbon switch does; why induce at low
-temperature; which host for a glycosylated or membrane protein; what the uninduced sample is for.
+Three jobs, as built: **Choose the host** (*E. coli*, yeast, HEK293, each walked through as cell, switch,
+course and fate), **Grow and induce** (transform, starter, expand, induce, harvest, lyse, check before the
+column), and **When it does not work** (nine cases from the lab's troubleshooting table, each with the gel,
+growth curve or dish that goes with it). Quiz: 8 questions, 3 + 3 + 2.
 
-Sources:
-- Novagen pET System Manual (TB055). The station's *E. coli* facts come from this manual. **The
-  canonical publisher's copy still has to be found** — the copies that turn up in search are university
-  mirrors, and this plan does not cite a mirror as the source. Open point below.
-- A published yeast protocol, for the drop-out media and the galactose induction. **To be found and listed
-  here before the station is written**; until then every yeast number is marked illustrative and no medium
-  composition is stated.
+Sources, as built. The pET manual was not needed in the end: the primary papers carry the same facts, and
+the protocol numbers come from the lab's own document.
+- Sørensen lab (2026) *Standard protein expression protocols*, 24 December 2026. Every number in the station
+  — media, temperatures, optical densities, speeds, volumes, timings — comes from this document and is marked
+  with it. It is the one source in the station without a DOI, and the page says so where it is listed.
+- *E. coli* and the T7 system: Studier & Moffatt 1986 (10.1016/0022-2836(86)90385-2), Dubendorff & Studier 1991
+  (10.1016/0022-2836(91)90856-2), Studier 1991 on T7 lysozyme (10.1016/0022-2836(91)90855-z), Studier 2005 on
+  auto-induction (10.1016/j.pep.2005.01.016), Miroux & Walker 1996 (10.1006/jmbi.1996.0399), Rosano & Ceccarelli
+  2014 (10.3389/fmicb.2014.00172).
+- Folding and solubility: Schein & Noteborn 1988 (10.1038/nbt0388-291), Baneyx & Mujacic 2004 (10.1038/nbt1029),
+  Kapust & Waugh 1999 (10.1110/ps.8.8.1668), Kane 1995 (10.1016/0958-1669(95)80082-4).
+- Yeast: West, Yocum & Ptashne 1984 (10.1128/mcb.4.11.2467-2478.1984), Gietz & Schiestl 2007 (10.1038/nprot.2007.13).
+- Mammalian cells: Wurm 2004 (10.1038/nbt1026), Boussif *et al.* 1995 (10.1073/pnas.92.16.7297), Durocher, Perret
+  & Kamen 2002 (10.1093/nar/30.2.e9), Backliwal *et al.* 2008 (10.1093/nar/gkn423).
 
 ### 3. Purification — cold room
 
@@ -273,7 +285,7 @@ from any published game, and `virtual-lab.html` links to it.
 | 2 | The world: map, walking, talking, the list, the station panel, the guide; purification wired to the FPLC trainer | merged, live |
 | 3 | The lab editor, and the link from `virtual-lab.html` | merged, live |
 | 4 | The supplied sprite style, and the cloning bench | merged, live |
-| 5 | Protein expression station | to do |
+| 5 | Protein expression station | built, awaiting the lab |
 | 6 | SDS-PAGE station | to do |
 | 7 | Cryo-EM station | to do |
 
@@ -282,28 +294,34 @@ without the lab's say-so.
 
 ## Open points
 
-1. **Sources still to find**, each before its station is written: a pre-cast gel system's manual, a
-   published yeast expression protocol, the publisher's copy of the pET manual, holey grid specifications
-   and a glow discharger's manual.
+1. **Sources still to find**, each before its station is written: a pre-cast gel system's manual, holey grid
+   specifications and a glow discharger's manual. The expression sources are settled; the pET manual and a
+   published yeast protocol are no longer needed, because the lab's own protocol document and the primary
+   papers cover that station.
 2. **How far cryo-EM goes.** Grid preparation only, as planned here, or also screening and a word on data
    collection.
 3. **The room layout** follows a generic institute floor. Photographs of the lab would let the rooms match
    the real one.
 4. **Not yet tried on a real phone** — the same open point as the FPLC trainer.
-5. **Lab-specific versions.** The methods are general for now. If the lab later wants its own gel system,
-   strains or yeast protocol in the stations, the texts and sources change, not the world.
+5. **Lab-specific versions.** The expression station now runs on the lab's own protocol document; cloning and
+   the rest are still general. If the lab wants its own gel system, strains or buffers in the other stations,
+   the texts and sources change, not the world.
+6. **The expression station's own protocol document.** It is cited as an internal document with no DOI and no
+   public address. If the lab ever publishes it, or wants a different version cited, only `src/expression.json`
+   changes.
 
 ## Handover
 
-Where things stand on 24 December 2026, at the end of the session that built the cloning bench.
+Where things stand on 24 December 2026, at the end of the session that built the protein expression bench.
 
-- **`main` is live** and carries the lab world with the first look, the FPLC trainer and the editor.
-- **The redrawn art, the lab's layout changes and the cloning bench are merged and live**, published on
-  24 December 2026 after the lab tried them on the private pages below.
+- **`main` is live** and carries the lab world with the first look, the cloning bench, the FPLC trainer and
+  the editor.
+- **The protein expression station is built and not yet merged.** It is on `claude/stoic-maxwell-v2a6ou`,
+  with the bench machinery split out into `src/bench.js`. All tests pass; nobody has looked at it on a phone.
 - The lab keeps two private pages of its own, updated by hand from this repository with the artifact tools:
-  the **lab world preview** (`325fa3a9-567d-423f-822b-4f810e4b8a4d`, built by `python3 build.py` plus the
-  inlining step the session used) and the **lab editor** (`c8593b31-2c9d-4de3-b6bc-e6fbf622607d`, built by
-  `python3 build.py --editor`). Update both after a change, so the lab can try it before it goes live.
+  the **lab world preview** (`325fa3a9-567d-423f-822b-4f810e4b8a4d`, built by `python3 build.py --preview`) and
+  the **lab editor** (`c8593b31-2c9d-4de3-b6bc-e6fbf622607d`, built by `python3 build.py --editor`). Update both
+  after a change, so the lab can try it before it goes live. Both were updated with the expression station.
 
 ### Starting a session on this
 
@@ -311,9 +329,10 @@ Read `.claude/CLAUDE.md`, then this file, then `README.md` in this folder. Then:
 
     cd _src/lab-world
     python3 build.py && python3 build.py --editor
-    node test/world.test.js && node test/cloning.test.js && node test/editor.test.js
+    node test/world.test.js && node test/cloning.test.js && node test/expression.test.js && node test/editor.test.js
     python3 test/walk.py desktop        # also phone, calm, nocanvas
     python3 test/cloning.py desktop     # also phone, nocanvas
+    python3 test/expression.py desktop  # also phone, nocanvas
     python3 test/editor.py desktop      # also phone
 
 The browser tests need Python with Playwright and a Chrome. They are the whole safety net: run them all
@@ -323,40 +342,32 @@ before handing anything back.
 
 Each is one session's work on its own. None depends on another, so they can be done in any order.
 
-**A. Publish part 4.** Merge `claude/magical-hamilton-9zrogq` into `main` once the lab says so, check the
+**A. Publish part 5.** Merge `claude/stoic-maxwell-v2a6ou` into `main` once the lab says so, check the
 published files against the built ones, and update both private pages. Half an hour, no new code.
 
-**B. Protein expression station.** The next station. Follow the cloning bench exactly: a `src/expression.json`
-of texts with a source key on every paragraph, a panel in the style of `src/cloning.js`, `scene` in
-`src/stations.json`, a `test/expression.test.js` modelled on `test/cloning.test.js`, and a browser test
-modelled on `test/cloning.py`. Content, from this plan's station 2: T7 under lac control, the DE3 host,
-growth to an optical density and induction, temperature after induction and soluble protein against
-inclusion bodies; and in yeast, drop-out media, a galactose-inducible promoter, and why a eukaryote is
-chosen. **Sources first:** the pET manual from the publisher, or published papers in its place
-(Studier & Moffatt on T7 expression is the obvious one), and a published yeast protocol. The PubMed tools
-can find and verify these; `www.neb.com` refuses automated readers, so do not plan on it.
-
-**C. SDS-PAGE station.** Same shape. Detergent and reducing agent, stack and resolve, ladder, staining,
+**B. SDS-PAGE station.** Same shape. Detergent and reducing agent, stack and resolve, ladder, staining,
 reading a gel, and the honest limit that one band is not a folded protein. **Sources first:** Laemmli's
 paper for the discontinuous system, and a published manual for whichever gel system the station describes.
 No percentage or voltage until a document carries it.
 
-**D. Cryo-EM station.** Same shape, and the last one. Grid and holey film, glow discharge, application,
+**C. Cryo-EM station.** Same shape, and the last one. Grid and holey film, glow discharge, application,
 blotting, plunging into liquid ethane, vitrification against crystalline ice, clipping and storage; stop at
 the grid. **Sources first:** the Vitrobot manual (its host is not in this environment's allowlist; ask for
 it, or cite published methods papers instead), grid specifications, and a glow discharger manual.
 
-**E. The editor's missing powers.** It moves furniture and edits texts. It cannot move walls or doors,
+**D. The editor's missing powers.** It moves furniture and edits texts. It cannot move walls or doors,
 rename rooms, or draw pixel art, and it does not reach a station's own bench texts. Any of these is a
 session of its own. Ask the lab which is actually wanted before building.
 
-**F. A real phone.** Everything is tested in headless Chrome at phone size. Nobody has yet opened either
+**E. A real phone.** Everything is tested in headless Chrome at phone size. Nobody has yet opened either
 page on a real phone. This needs the lab, not a session.
 
-### If a station's code starts repeating
+### The bench machinery
 
-`src/cloning.js` holds both the bench machinery (the scene, the menu, the meter, the quiz, the sources list)
-and the cloning content's own diagrams. The second station should reuse the machinery rather than copy it:
-split the shared half into `src/bench.js` as part of that session, once there is a second station to shape it
-against. Do not split it before then.
+Done, in the session that built the expression station: the shared half of `src/cloning.js` is now
+`src/bench.js` — the canvas and its wipe, the animation loop, the source marks, the quiz, the menu of jobs,
+the meter, the banner and the way back. A station module exports `make(bench)` and returns a scene: `height`,
+`paint`, `start`, `win`, `over`, `state` and `panel`. `src/cloning.js` and `src/expression.js` are each only
+their own scene, diagrams and panels. A third station should need no new machinery; if it does, add it to
+`bench.js` rather than to one station.
 

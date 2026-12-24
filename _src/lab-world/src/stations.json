@@ -13,12 +13,13 @@
   {
     "id": "expression",
     "name": "Protein expression",
-    "ready": false,
+    "ready": true,
     "short": "Get cells to make the protein.",
     "text": [
-      "The second step: give the vector to living cells and let them make the protein.",
-      "This station is still being built. It will cover two kinds of cell, the bacterium E. coli and yeast, and how to choose between them."
-    ]
+      "The second step: give the plasmid to living cells and let them make the protein for you.",
+      "The bench is set up for it. Step up and a flask of cells is waiting."
+    ],
+    "scene": "expression"
   },
   {
     "id": "purification",
