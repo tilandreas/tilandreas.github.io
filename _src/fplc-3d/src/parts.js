@@ -78,9 +78,23 @@
     { id: 'collector', seg: ['of'], lead: 'With the outlet valve on Frac, the liquid goes into the tubes of the fraction collector.' }
   ];
 
+  /* the look inside the column: three steps for each kind of column. legend: key in COLOUR of inside.js, name */
+  var INSIDE = {
+    affinity: { name: 'Affinity', title: 'Inside an affinity column', legend: [['target', 'Your protein, with its tag'], ['other', 'Other proteins'], ['biotin', 'Biotin']], steps: [
+      ['The sample goes on', 'The sample flows down between the beads of resin. Your protein has a tag, and the tag holds on to the beads. The other proteins have no tag, so they flow straight through. The UV monitor sees them leave: this is the flow-through.'],
+      ['Wash', 'Now only binding buffer flows. It rinses out the other proteins that are still between the beads. Your protein stays where it is. The UV curve goes back down when they are gone.'],
+      ['Elute', 'The elution buffer brings biotin. Biotin takes the place of the tag on the beads, so your protein lets go. It leaves together, in a small volume. That is the peak you collect.']
+    ] },
+    sec: { name: 'Size exclusion', title: 'Inside a size exclusion column', legend: [['large', 'Large proteins'], ['small', 'Small proteins']], steps: [
+      ['The sample goes on', 'A small volume of sample goes on as a thin band. Nothing holds on to these beads. They have pores instead, tiny holes that small proteins fit into.'],
+      ['They separate', 'Large proteins do not fit into the pores. They go around the beads, which is the short way. Small ones wander in and out of the beads, and that takes them longer.'],
+      ['They come out', 'The large proteins leave first and make the first peak. The small ones come later and make the second.']
+    ] }
+  };
+
   var SOURCES = [
     { title: 'ÄKTA pure User Manual (Cytiva, 29119969)', url: 'https://ueb1.sci.muni.cz/ofiz/wp-content/uploads/2023/09/16308_10061.pdf' },
     { title: 'StrepTrap XT, 1 mL and 5 mL, Instructions for Use (Cytiva, 29401328 AC)', url: 'https://cdn.cytivalifesciences.com/api/public/content/digi-32763-pdf' }
   ];
-  root.Words = { PARTS: PARTS, POSITIONS: POSITIONS, TOUR: TOUR, SOURCES: SOURCES };
+  root.Words = { PARTS: PARTS, POSITIONS: POSITIONS, TOUR: TOUR, INSIDE: INSIDE, SOURCES: SOURCES };
 })(typeof self !== 'undefined' ? self : this);

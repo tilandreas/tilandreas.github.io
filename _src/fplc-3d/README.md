@@ -5,7 +5,8 @@ in this folder. The folder name starts with an underscore, so GitHub Pages does 
 
 The trainer is a 3D model of an ÄKTA pure type chromatography system. Students tap a part and read what it
 does, what to know at the bench and what it is connected to. The four valves can be turned, and the liquid then
-takes another way through the tubing. There is also a tour along the flow path and a small quiz. One page, no
+takes another way through the tubing. They can look inside the column, where proteins move
+between the beads and the UV curve forms. There is also a tour along the flow path and a small quiz. One page, no
 server.
 
 Until December 2026 the trainer also had a set-up, a method editor, a simulated run and fraction pooling. They
@@ -18,7 +19,9 @@ are in the Git history: `git show 854b3cd:_src/fplc-3d/src/engine.js`, and the o
   access, so it also runs in Node.
 - `src/scene.js`: the 3D instrument, built from simple shapes with three.js. Module positions, ports, valve
   positions (`VALVES`, `CHANNELS`) and camera views (`VIEWS`) are tables at the top.
-- `src/app.js`: the page around the model: taps, the card, the valves, the tour and the quiz.
+- `src/inside.js`: the look inside the column: a small model of proteins between beads, for an affinity and a
+  size exclusion column, and the drawing of it. The model also runs in Node.
+- `src/app.js`: the page around the model: taps, the card, the valves, the look inside, the tour and the quiz.
 - `src/page.html`: markup and styles. The build places the scripts in it and fills in the few lines that
   differ between the lab site and a Claude artifact.
 - `build.py`: writes the page.
@@ -63,4 +66,5 @@ relative, so it also works from disk.
 
 The page's own "About this trainer and its sources" section says it. In short: module names, port names, valve
 positions and the numbers in the texts follow the ÄKTA pure user manual and the column instructions. The 3D
-shapes, colours, tubing routes and port positions on the valves are illustrative.
+shapes, colours, tubing routes and port positions on the valves are illustrative, and so is the look inside the
+column.

@@ -61,6 +61,17 @@ with sync_playwright() as pw:
     js("VLab.pick('column')"); shot('column'); js("VLab.pick('syringe')"); shot('syringe'); js("VLab.pick('spump')"); shot('samplepump'); js("VLab.pick('pumpA')"); shot('pump')
     press('Show the whole bench'); settle(); ok('Tap any part' in heading() and flowing() == set() and js("VLab.lab().lit()") == [], 'back to the whole bench')
 
+    # inside the column
+    js("VLab.pick('column')"); press('Look inside the column'); ok(heading() == 'Inside an affinity column' and p.locator('#inside').is_visible() and not p.locator('#gl').is_visible(), 'the column opens over the model')
+    if shots: p.wait_for_timeout(5500)
+    shot('inside_load'); p.wait_for_timeout(400); ok(js("VLab.app.inside.run.now()") > 0.2, 'the drawing moves')
+    press('Next: wash'); ok('Step 2 of 3' in panel.inner_text() and js("VLab.app.inside.run.out.length") > 0, 'the next step finishes the one before'); press('Next: elute')
+    if shots: p.wait_for_timeout(4500)
+    shot('inside_elute'); js("VLab.app.inside.run.finish()"); p.wait_for_timeout(150); shot('inside_end'); press('Play again'); ok('Step 1 of 3' in panel.inner_text(), 'it plays again')
+    press('Size exclusion'); ok(heading() == 'Inside a size exclusion column', 'the other kind of column'); press('Next: they separate'); js("VLab.app.inside.run.finish()"); shot('inside_sec'); press('Next: they come out'); js("VLab.app.inside.run.finish()"); shot('inside_sec_end')
+    press('Back to the model'); ok(heading() == 'Column' and p.locator('#gl').is_visible() and p.locator('#inside').is_hidden(), 'and back to the model')
+    js("VLab.pick('uv')"); press('See how a peak forms'); ok(heading() == 'Inside an affinity column', 'the UV monitor leads there too'); press('Back to the model'); press('Show the whole bench')
+
     # tour
     press('Follow the liquid'); ok('Stop 1 of 13' in panel.inner_text(), 'the tour starts at the bottle')
     for k in range(5): press('Next')
