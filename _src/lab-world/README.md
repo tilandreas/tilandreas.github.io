@@ -50,6 +50,7 @@ A page for moving, adding and removing furniture and editing the texts, with the
 the result. It is not on the site: it lives as a private Claude artifact.
 
     python3 build.py --editor         # writes dist/editor.html, one file to publish as the artifact
+    python3 build.py --preview        # writes dist/preview.html, the lab page as one file, for the preview artifact
     node test/editor.test.js          # the model: editor/model.js
     python3 test/editor.py phone      # also: desktop
 

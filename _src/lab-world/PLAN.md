@@ -319,9 +319,9 @@ Where things stand on 24 December 2026, at the end of the session that built the
 - **The protein expression station is built and not yet merged.** It is on `claude/stoic-maxwell-v2a6ou`,
   with the bench machinery split out into `src/bench.js`. All tests pass; nobody has looked at it on a phone.
 - The lab keeps two private pages of its own, updated by hand from this repository with the artifact tools:
-  the **lab world preview** (`325fa3a9-567d-423f-822b-4f810e4b8a4d`, built by `python3 build.py` plus the
-  inlining step the session used) and the **lab editor** (`c8593b31-2c9d-4de3-b6bc-e6fbf622607d`, built by
-  `python3 build.py --editor`). Update both after a change, so the lab can try it before it goes live.
+  the **lab world preview** (`325fa3a9-567d-423f-822b-4f810e4b8a4d`, built by `python3 build.py --preview`) and
+  the **lab editor** (`c8593b31-2c9d-4de3-b6bc-e6fbf622607d`, built by `python3 build.py --editor`). Update both
+  after a change, so the lab can try it before it goes live. Both were updated with the expression station.
 
 ### Starting a session on this
 
