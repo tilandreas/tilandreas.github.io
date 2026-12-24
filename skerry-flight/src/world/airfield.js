@@ -1,0 +1,57 @@
+/* EKKL Kalundborg (Kaldred). Building outlines and positions are the mapped ones; the
+   club house is taken to be the west end of the long building at Eskebjergvej 92. */
+import * as THREE from 'three';
+import { Solid, K } from './solid.js';
+import { patches } from './paint.js';
+import { fromRunway, RUNWAY, STRIPS } from './land.js';
+import { outdoors } from './glsl.js';
+import { car, flagpole, seeded } from './town.js';
+
+/* Where flights begin. Winch and glider positions use the grass north of the asphalt. */
+export const START = {
+  '27': { run: fromRunway(RUNWAY.L - 22, 0), hdg: RUNWAY.hdg + Math.PI, grass: fromRunway(770, -52), winch: [-642, -4], tow: fromRunway(700, -50) },
+  '09': { run: fromRunway(22, 0), hdg: RUNWAY.hdg, grass: fromRunway(-172, -54), winch: [575, -66], tow: fromRunway(-110, -52) }
+};
+export const PARK = { pos: [612, 0], hdg: 236 * Math.PI / 180 };
+export function sign(text, w, h, o = {}) { const c = document.createElement('canvas'); c.width = 1024; c.height = Math.round(1024 * h / w); const x = c.getContext('2d'); x.fillStyle = o.bg || '#16406f'; x.fillRect(0, 0, c.width, c.height); x.strokeStyle = o.fg || '#fff'; x.lineWidth = 10; if (o.border !== false) x.strokeRect(14, 14, c.width - 28, c.height - 28); x.fillStyle = o.fg || '#fff'; x.textAlign = 'center'; x.textBaseline = 'middle'; const L = text.split('\n'); let s = c.height / (L.length + .5) * .8; x.font = `bold ${s}px Arial, sans-serif`; const m = Math.max(...L.map(t => x.measureText(t).width)); if (m > c.width * .9) { s *= c.width * .9 / m; x.font = `bold ${s}px Arial, sans-serif`; } L.forEach((t, i) => x.fillText(t, c.width / 2, c.height * (i + 1) / (L.length + 1) + (L.length > 1 ? (i - (L.length - 1) / 2) * s * .1 : 0))); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return new THREE.Mesh(new THREE.PlaneGeometry(w, h), outdoors(new THREE.MeshLambertMaterial({ map: t }))); }
+
+export class Airfield {
+  constructor(land, painter, scene) {
+    const S = new Solid(), g = this.object = new THREE.Group(), r = seeded(92); scene.add(g); const H = (x, n) => land.height(x, -n), M = (x, n) => [x, -n];
+    /* a hall: ridge along its long side; k = 1 puts the doors on the north side */
+    const hall = (x, n, ang, hw, hl, o) => { const y = H(x, n) - .05, th = Math.atan2(Math.cos(ang), -Math.sin(ang)); S.base = y; S.push(x, y, -n, th); S.house({ hw, hl, wall: o.wall, rise: o.rise, wc: o.wc, wk: o.wk ?? K.steel, rc: o.rc, rk: o.rk ?? K.steel, eave: .25, verge: .2, trim: o.trim || 0x6d7478, base: .25 }); o.f && o.f(hw, hl, y); S.pop(); return y; };
+    const north = (d, f) => { S.push(d, 0, 0, Math.PI / 2); f(); S.pop(); }, sliding = (x, w, h, n, c) => { for (let i = 0; i < n; i++) { const X = x - w / 2 + w / n * (i + .5); S.box(X, .06, .06 + (i % 2) * .08, w / n + .05, h, .07, c, K.steel); S.face([[X - .5, h * .62, .19], [X + .5, h * .62, .19], [X + .5, h * .82, .19], [X - .5, h * .82, .19]], 0x2a3338, K.glass); } S.box(x, h + .06, .12, w + .8, .28, .3, 0x5a6063); };
+    const A = 11.4 * Math.PI / 180;
+    // Eskebjergvej 92: club house in the west end, hangar in the rest
+    const yA = hall(596.8, -27.8, A, 8.7, 23.1, { wall: 3.6, rise: 2.2, wc: 0xb9bcb8, rc: 0x7d5546, f: (hw, hl) => {
+      north(hw, () => { sliding(-6.5, 13, 3.15, 4, 0x97a2a6); sliding(-17, 7, 3.15, 2, 0x97a2a6); });
+      // the club house part gets its own brick face with windows and a door
+      S.box(0, 0, -hl + 7.6, hw * 2 + .12, 3.55, 15.2, 0xa9613f, K.brick, 0xa9613f, K.brick); north(hw + .06, () => { for (const x of [21.2, 18.6, 13.4, 10.8]) S.window(x, .95, 1.9, 1.35, 0xf5f4ef, 1); S.door(16.0, 1.6, 2.2, 0x1d4a7a); S.box(16, 2.6, .8, 3.2, .12, 1.7, 0x6b4a3c, K.felt); for (const x of [14.6, 17.4]) S.box(x, 0, 1.5, .12, 2.6, .12, 0xf2f1ec); });
+      S.push(0, 0, -hl - .02, Math.PI); for (const x of [-5.6, -2.2, 2.2, 5.6]) S.window(x, .5, 2.4, 1.9, 0xf5f4ef, 1); S.window(0, 3.55, 2.2, 1.0, 0xf5f4ef, 1); S.pop(); S.push(-hw - .06, 0, 0, -Math.PI / 2); for (const x of [-21, -17.5, -13, -10]) S.window(x, .95, 1.5, 1.25, 0xf5f4ef, 1); S.pop(); S.box(2.5, 5.2, -hl + 6, .7, 1.6, .7, 0x8a4a38, K.brick); } });
+    hall(640.6, -22.3, A, 12.1, 13.85, { wall: 4.3, rise: 2.1, wc: 0x6f8c86, rc: 0x596064, f: hw => north(hw, () => sliding(0, 21, 3.9, 6, 0x7f9b95)) });
+    hall(688.4, -2.7, 9 * Math.PI / 180, 5.2, 6.5, { wall: 3.2, rise: 1.2, wc: 0x8b3a30, wk: K.boards, rc: 0x54585c, f: hw => north(hw, () => sliding(0, 9.5, 2.9, 3, 0x8f4036)) });
+    hall(714.6, 6.2, 28.6 * Math.PI / 180, 5.7, 12.6, { wall: 3.5, rise: 1.3, wc: 0xdfe3e4, rc: 0xd9dde0, f: hw => north(hw, () => { sliding(-5.8, 10.5, 3.1, 3, 0xcfd6d8); sliding(5.8, 10.5, 3.1, 3, 0xcfd6d8); }) });
+    // The row of cabins behind the apron, and the small buildings by the road
+    [[667.2, -19.3], [678.4, -16.6], [688.4, -15.3], [702.6, -14.5]].forEach(([x, n], i) => hall(x, n, (11 + i * 2) * Math.PI / 180, 2.7, 3.15, { wall: 2.35, rise: 1.0, wc: [0x6b4a32, 0x7c3328, 0x3a3f3a, 0x8b7355][i], wk: K.boards, rc: 0x3a3b3d, rk: K.felt, trim: 0xe9e6de, f: hw => north(hw, () => { S.door(-1.4, .9, 2.0, 0xe9e6de); S.window(1.1, .95, 1.4, 1.1, 0xf3f1ea, 1); }) }));
+    hall(640, -54.2, 40 * Math.PI / 180, 4.0, 5.0, { wall: 2.6, rise: 2.4, wc: 0xe8e4d9, wk: K.plaster, rc: 0x9d4a35, rk: K.tile, trim: 0xf3f1ea, f: (hw, hl) => { north(hw, () => { S.door(0, .95, 2.1, 0x2f4a3c); S.window(-3, .9, 1.3, 1.25); S.window(3, .9, 1.3, 1.25); }); S.push(0, 0, hl); S.window(-1.6, .9, 1.3, 1.25); S.window(1.6, .9, 1.3, 1.25); S.window(0, 2.9, 1, 1); S.pop(); } });
+    [[663, -51.7, 2.1, 2.6, 0], [679, -43.6, 1.6, 6.2, 42], [688.3, -34.2, 2.6, 4.0, -45], [695.7, -25.8, 2.1, 2.0, -45], [632.2, -68, 2.2, 2.4, -35], [529, -44.2, 3.1, 6.0, 11]].forEach(([x, n, a, b, d], i) => hall(x, n, d * Math.PI / 180, a, b, { wall: 2.25, rise: .7, wc: [0x4d4a44, 0x6b4a32, 0x7c3328, 0x5a5f57][i % 4], wk: K.boards, rc: 0x3a3b3d, rk: K.felt, f: hw => north(hw, () => S.garageDoor(0, 2.2, 1.95, 0x8b8578)) }));
+    { const s = sign('KALUNDBORG FLYVEKLUB', 8.4, .95), y = H(585, -20), th = Math.atan2(Math.cos(A), -Math.sin(A)), nx = Math.cos(th), nz = -Math.sin(th); s.position.set(581.6 + nx * 9.05, y + 3.2, 30.9 + nz * 9.05); s.rotation.y = th + Math.PI / 2; g.add(s); const e = sign('EKKL\nKALUNDBORG   13 ft', 3.4, 1.2, { bg: '#f2c200', fg: '#111' }); e.position.set(548, H(548, 4) + 1.5, -4); e.rotation.y = Math.PI * .96; g.add(e); S.base = H(548, 4); for (const d of [-1.5, 1.5]) S.box(548 + d, S.base, -4.05, .1, 1.6, .1, 0x777777); }
+    // In front of the club house: terrace, tables, flag, cars; the fuel pump; trailers and the winch
+    const put = (x, n, a, f) => { S.base = H(x, n); S.push(x, S.base, -n, a); f(); S.pop(); };
+    for (const [x, n] of [[572, -14], [577, -12.5], [567.5, -19]]) put(x, n, .3, () => { S.box(0, .72, 0, 1.8, .06, .75, 0x7a6248, K.boards); for (const i of [-.62, .62]) { S.box(0, .42, i, 1.8, .05, .28, 0x7a6248, K.boards); } for (const i of [-.7, .7]) S.box(i, 0, 0, .08, .72, 1.3, 0x66523c); });
+    flagpole(S, 566, H(566, -10), 10, 11, [.8, -.25]); put(560, -31, 0, () => { S.tube(0, 0, 0, .6, .6, 1.5, 0xe8e8e4, 12); S.box(1.3, 0, 0, .7, 1.5, .5, 0xb83227); S.box(1.3, 1.0, .26, .5, .3, .02, 0xe9f2e0, K.light); });
+    [[604, -47], [609, -49], [614, -51.5], [600, -60], [606, -64], [590, -52], [646, -40]].forEach(([x, n]) => car(S, r, x, H(x, n), -n, (r() - .5) * .4 + 2.4));
+    [[528, -31], [533.5, -30.5], [539, -30], [544.5, -29.5]].forEach(([x, n]) => put(x, n, .05, () => { S.box(0, .5, 0, 1.15, 1.25, 8.6, 0xeef0f0, K.plain); S.face([[-.57, 1.75, -4.3], [.57, 1.75, -4.3], [.35, 1.35, -5.4], [-.35, 1.35, -5.4]], 0xeef0f0); for (const i of [-.62, .62]) S.push(i, .33, .6, 0, 0, Math.PI / 2).tube(0, -.1, 0, .33, .33, .2, 0x171717, 10).pop(); S.rod([0, .5, -4.3], [0, .45, -6], .05, 0x666666, 5); })); // glider trailers
+    this.winch = {}; for (const [k, p] of Object.entries(START)) { const [x, z] = p.winch, y = land.height(x, z), a = Math.atan2(p.grass[0] - x, p.grass[1] - z); S.base = y; S.push(x, y, z, a); S.box(0, .55, -.4, 2.2, .35, 5.2, 0x3c4246); S.box(0, .9, -2.0, 2.1, 1.7, 1.8, 0xd8a21c, 0); S.face([[-.95, 1.6, -1.09], [.95, 1.6, -1.09], [.95, 2.45, -1.09], [-.95, 2.45, -1.09]], 0x222a2e, K.glass); S.box(0, .9, .2, 1.9, 1.25, 1.9, 0x8f2a22); for (const i of [-.62, .62]) { S.push(i, 1.35, 1.6, 0, 0, Math.PI / 2); S.tube(0, -.22, 0, .52, .52, .44, 0x6d7275, 14); S.pop(); } S.box(0, 1.5, 2.5, 1.7, .12, .12, 0xd8a21c); for (const i of [-.95, .95]) for (const j of [-2, 1.2]) S.push(i, .45, j, 0, 0, Math.PI / 2).tube(0, -.13, 0, .45, .45, .26, 0x151515, 12).pop(); S.tube(.7, 2.6, -2, .09, .09, .25, 0xffa020, 8, K.light); S.pop(); this.winch[k] = [x, y + 1.35, z]; }
+    // Runway and strip markers
+    for (const [s0, s1, t0, t1] of STRIPS) for (let s = s0; s <= s1 + 1; s += (s1 - s0) / 8) for (const t of [t0, t1]) { const [x, z] = fromRunway(s, t), y = land.height(x, z); S.base = y; S.tube(x, y, z, .42, .08, .5, 0xf2f2ee, 8); }
+    S.addTo(g, painter, .9);
+    // Signal square with landing T and the double cross for gliding
+    const sq = (x, n, a, L) => L.map(([u, v]) => [x + Math.cos(a) * u - Math.sin(a) * v, -n + Math.sin(a) * u + Math.cos(a) * v]).flat(), SX = 556, SN = 22, P = []; const rect = (a, b, c, d) => [[a, c], [b, c], [b, d], [a, d]]; for (const q of [rect(-6, 6, -6, -5.6), rect(-6, 6, 5.6, 6), rect(-6, -5.6, -6, 6), rect(5.6, 6, -6, 6), rect(-3.6, -3.1, -3, 3), rect(-4.6, -2.1, -1.6, -1.1), rect(-4.6, -2.1, 1.1, 1.6), rect(1.2, 1.8, -2.2, 2.2), rect(1.8, 4.4, -.35, .35)]) P.push([sq(SX, SN, -RUNWAY.hdg + Math.PI / 2, q), []]);
+    const G = new THREE.Group(); const lawn = patches([[sq(SX, SN, -RUNWAY.hdg + Math.PI / 2, rect(-6.6, 6.6, -6.6, 6.6)), [3, 0, .2]]], 'lawn', 7.4), white = patches(P, 'paint', 8); G.add(lawn, white); const park = []; park.push([[...[556, 42], ...[606, 70], ...[622, 58], ...[572, 34]], [2, .4, .3]]); park.push([sq(581, -11.5, -A, rect(-9, 9, -4.5, 4.5)), [1, A, .4]]); G.add(patches(park, 'lawn', 7.2)); G.userData.box = [540, -40, 640, 80]; G.userData.maxPx = 2.6; painter.add(G);
+    this.socks = [[476, 14, 6], [-120, -36, 6]].map(([x, n, h]) => this.sock(x, land.height(x, -n), -n, h));
+  }
+  sock(x, y, z, h) { const g = new THREE.Group(), pole = new THREE.Mesh(new THREE.CylinderGeometry(.05, .08, h, 8), outdoors(new THREE.MeshLambertMaterial({ color: 0xf0f0ee }))); pole.position.y = h / 2; g.add(pole); g.position.set(x, y, z); this.object.add(g); let p = new THREE.Group(); p.position.y = h - .3; g.add(p); const parts = [p], L = .62; for (let i = 0; i < 5; i++) { const m = new THREE.Mesh(new THREE.CylinderGeometry(.40 - i * .045, .40 - (i + 1) * .045, L, 12, 1, true), outdoors(new THREE.MeshLambertMaterial({ color: i % 2 ? 0xf5f3ee : 0xf0641e, side: THREE.DoubleSide }))); m.geometry.rotateX(-Math.PI / 2); m.geometry.translate(0, 0, L / 2); p.add(m); const n = new THREE.Group(); n.position.z = L; p.add(n); p = n; parts.push(n); } return { g, parts }; }
+  /* windsocks: full at 15 kt, hanging in a calm */
+  update(wind, t) { const o = [0, 0, 0]; for (const s of this.socks) { const p = s.g.position; wind([p.x, p.y + 6, p.z], t, o); const v = Math.hypot(o[0], o[2]), up = Math.min(1, v / 7.7), a = Math.atan2(o[0], o[2]); s.parts[0].rotation.set((1 - up) * 1.25, a + Math.sin(t * 2.3 + p.x) * .05 * up, 0, 'YXZ'); for (let i = 1; i < 5; i++) s.parts[i].rotation.x = (1 - up) * .10 + Math.sin(t * 5 - i * 1.1) * .06 * up; } }
+}

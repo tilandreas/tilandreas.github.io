@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Skerry Flight</title>
+<meta name="description" content="A realistic 3D flight simulator that runs in the browser. Fly a Piper Super Cub or a Puchacz glider from Kalundborg airfield (EKKL) over real Danish terrain, with working cockpit dials, wind, thermals, winch launch and aerotow, and a debrief after every landing. Works with joystick and pedals, mouse, keyboard or touch.">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{"imports":{"three":"./lib/three.module.min.js"}}</script>
+</head>
+<body class="loading">
+<canvas id="view" tabindex="0" aria-label="View from the aircraft"></canvas>
+
+<main id="menu">
+  <header><h1>EKKL Kalundborg</h1><p id="load"><progress id="bar" max="7" value="0"></progress> <span id="loadtext">Unfolding the map…</span></p></header>
+  <div id="setup">
+    <fieldset id="craft"><legend>Aircraft</legend>
+      <label><input type="radio" name="craft" value="pa18" checked><span><b>Piper Super Cub</b> PA-18-150, tailwheel, 150 hp</span></label>
+      <label><input type="radio" name="craft" value="puchacz"><span><b>Puchacz</b> SZD-50-3 two-seat glider</span></label>
+    </fieldset>
+    <fieldset><legend>Start</legend><div id="starts"></div></fieldset>
+    <div class="row">
+      <label>Runway <select id="rwy"><option value="27">27</option><option value="09">09</option></select></label>
+      <label>Land on <select id="surface"><option value="asphalt">Asphalt</option><option value="grass">Grass</option></select></label>
+      <label>Circuit <select id="side"><option value="left">Left-hand</option><option value="right">Right-hand</option></select></label>
+      <label>On board <select id="crew"><option value="1">Solo</option><option value="2">Two up</option></select></label>
+    </div>
+    <fieldset id="weather"><legend>Weather</legend>
+      <label class="s">Wind from <output id="o-from"></output><input type="range" id="from" min="10" max="360" step="10"></label>
+      <label class="s">Wind speed <output id="o-speed"></output><input type="range" id="speed" min="0" max="30" step="1"></label>
+      <label class="s">Gusting to <output id="o-gust"></output><input type="range" id="gust" min="0" max="40" step="1"></label>
+      <label class="s">Turbulence <output id="o-turb"></output><input type="range" id="turb" min="0" max="3" step="1"></label>
+      <label class="s">Thermals <output id="o-therm"></output><input type="range" id="therm" min="0" max="3" step="1"></label>
+      <label class="s">Time of day <output id="o-hour"></output><input type="range" id="hour" min="4.5" max="21.5" step=".25"></label>
+      <p id="xwind"></p>
+    </fieldset>
+    <div id="go"><button id="fly">Fly</button><button id="b-controls" class="quiet">Controls</button><button id="b-options" class="quiet">Settings</button></div>
+    <p id="tour">Just look around: <button data-tour="field">the airfield</button> <button data-tour="town">Tømmerup</button> <button data-tour="city">Kalundborg</button></p>
+    <footer>Map data © OpenStreetMap contributors and Overture Maps Foundation (ODbL). Heights: Copernicus DEM, © DLR and Airbus, provided under Copernicus by the EU and ESA. Ground colour: modified Copernicus Sentinel data 2024–2026. Trees: Meta and WRI canopy heights (CC BY 4.0). Fields: EuroCrops (CC BY-SA 4.0). For practice and fun: it is not a certified training device.</footer>
+  </div>
+</main>
+
+<div id="hud">
+  <div id="task"><b></b><span></span></div>
+  <div id="warn" role="status"></div>
+  <div id="toast" role="status"></div>
+  <div id="strip"><dl></dl><svg id="ctl" viewBox="0 0 92 78" aria-hidden="true"><rect x="16" y="2" width="58" height="58" rx="4"/><path d="M45 2V60M16 31H74"/><circle id="c-stick" r="5"/><rect x="16" y="66" width="58" height="8" rx="4"/><rect id="c-rud" y="65" width="6" height="10" rx="2"/><rect x="2" y="2" width="8" height="58" rx="4"/><rect id="c-lever" x="1" width="10" height="6" rx="2"/><rect x="80" y="2" width="8" height="58" rx="4"/><rect id="c-trim" x="79" width="10" height="4" rx="2"/></svg></div>
+  <div id="cross"><i></i></div>
+  <nav id="bar2"><button id="h-view">View</button><button id="h-map">Map</button><button id="h-pause">Pause</button></nav>
+  <canvas id="map"></canvas>
+  <div id="touch"><div id="t-stick"><i></i></div><div id="t-rud"><i></i></div><div id="t-lever"><i></i></div><div id="t-btn"><button id="t-act">Release</button><button id="t-flap">Flaps</button><button id="t-brake">Brake</button></div></div>
+</div>
+
+<div id="card" role="dialog" aria-modal="true" aria-labelledby="ctitle"><h2 id="ctitle"></h2><div id="cbody"></div><div id="cbtn"></div></div>
+
+<script type="module" src="src/main.js"></script>
+</body>
+</html>

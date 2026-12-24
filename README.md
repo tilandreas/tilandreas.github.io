@@ -23,6 +23,7 @@ assets/
   fonts/              Outfit, with its licence
   images/             pictures and the favicon
   video/              the landing animation, in two formats
+skerry-flight/        a flight simulator, copied from its own repository; reached by direct link only
 CNAME                 the custom domain; GitHub Pages needs it here in the root
 Gemfile               the Jekyll version for previewing locally
 ```
