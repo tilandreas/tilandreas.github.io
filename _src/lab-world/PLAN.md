@@ -285,7 +285,7 @@ from any published game, and `virtual-lab.html` links to it.
 | 2 | The world: map, walking, talking, the list, the station panel, the guide; purification wired to the FPLC trainer | merged, live |
 | 3 | The lab editor, and the link from `virtual-lab.html` | merged, live |
 | 4 | The supplied sprite style, and the cloning bench | merged, live |
-| 5 | Protein expression station | built, awaiting the lab |
+| 5 | Protein expression station | merged, live |
 | 6 | SDS-PAGE station | to do |
 | 7 | Cryo-EM station | to do |
 
@@ -314,10 +314,10 @@ without the lab's say-so.
 
 Where things stand on 24 December 2026, at the end of the session that built the protein expression bench.
 
-- **`main` is live** and carries the lab world with the first look, the cloning bench, the FPLC trainer and
-  the editor.
-- **The protein expression station is built and not yet merged.** It is on `claude/stoic-maxwell-v2a6ou`,
-  with the bench machinery split out into `src/bench.js`. All tests pass; nobody has looked at it on a phone.
+- **`main` is live** and carries the lab world with the first look, the cloning bench, the protein expression
+  bench, the FPLC trainer and the editor.
+- **The protein expression station is merged and live**, published on 24 December 2026, with the bench
+  machinery split out into `src/bench.js`. All tests pass; nobody has looked at it on a phone.
 - The lab keeps two private pages of its own, updated by hand from this repository with the artifact tools:
   the **lab world preview** (`325fa3a9-567d-423f-822b-4f810e4b8a4d`, built by `python3 build.py --preview`) and
   the **lab editor** (`c8593b31-2c9d-4de3-b6bc-e6fbf622607d`, built by `python3 build.py --editor`). Update both
@@ -342,24 +342,21 @@ before handing anything back.
 
 Each is one session's work on its own. None depends on another, so they can be done in any order.
 
-**A. Publish part 5.** Merge `claude/stoic-maxwell-v2a6ou` into `main` once the lab says so, check the
-published files against the built ones, and update both private pages. Half an hour, no new code.
-
-**B. SDS-PAGE station.** Same shape. Detergent and reducing agent, stack and resolve, ladder, staining,
+**A. SDS-PAGE station.** Same shape. Detergent and reducing agent, stack and resolve, ladder, staining,
 reading a gel, and the honest limit that one band is not a folded protein. **Sources first:** Laemmli's
 paper for the discontinuous system, and a published manual for whichever gel system the station describes.
 No percentage or voltage until a document carries it.
 
-**C. Cryo-EM station.** Same shape, and the last one. Grid and holey film, glow discharge, application,
+**B. Cryo-EM station.** Same shape, and the last one. Grid and holey film, glow discharge, application,
 blotting, plunging into liquid ethane, vitrification against crystalline ice, clipping and storage; stop at
 the grid. **Sources first:** the Vitrobot manual (its host is not in this environment's allowlist; ask for
 it, or cite published methods papers instead), grid specifications, and a glow discharger manual.
 
-**D. The editor's missing powers.** It moves furniture and edits texts. It cannot move walls or doors,
+**C. The editor's missing powers.** It moves furniture and edits texts. It cannot move walls or doors,
 rename rooms, or draw pixel art, and it does not reach a station's own bench texts. Any of these is a
 session of its own. Ask the lab which is actually wanted before building.
 
-**E. A real phone.** Everything is tested in headless Chrome at phone size. Nobody has yet opened either
+**D. A real phone.** Everything is tested in headless Chrome at phone size. Nobody has yet opened either
 page on a real phone. This needs the lab, not a session.
 
 ### The bench machinery
