@@ -120,6 +120,7 @@
       if (src === 'general') return null;
       if (src === 'example') return el('span', { className: 'tag', textContent: 'example' });
       if (src === 'unverified') return el('span', { className: 'tag warn', textContent: 'not verified' });
+      if (src === 'lab') return el('span', { className: 'tag warn', textContent: "the lab's own figure" });
       if (used.indexOf(src) < 0) used.push(src);
       var n = used.indexOf(src) + 1;
       return el('a', { className: 'tag', href: '#src-' + src, textContent: '[' + n + ']', 'aria-label': 'Source ' + n + ': ' + data.sources[src].text });
@@ -401,7 +402,7 @@
         ol.append(el('li', { id: 'src-' + key }, [document.createTextNode(s.text + ' '), el('a', { href: 'https://doi.org/' + s.doi, textContent: 'doi:' + s.doi, rel: 'noreferrer' })]));
       });
       refs.append(ol);
-      refs.append(el('p', { className: 'small', textContent: 'Text with no mark is standard textbook knowledge and not taken from a document. A mark that says "not verified" means a document was wanted and could not be opened from this page.' }));
+      refs.append(el('p', { className: 'small', textContent: 'Text with no mark is standard textbook knowledge and not taken from a document. "The lab\u2019s own figure" means the lab supplied the number; "not verified" means a document was wanted and could not be opened from this page.' }));
     }
     function buttons() {
       menu.textContent = '';

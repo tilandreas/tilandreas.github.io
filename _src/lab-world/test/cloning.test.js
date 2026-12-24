@@ -6,7 +6,7 @@ const C = data.cloning, look = data.look, src = fs.readFileSync(path.join(__dirn
 let n = 0, bad = 0;
 function ok(cond, name) { n++; if (!cond) { bad++; console.log('FAIL', name); } }
 
-const TAGS = ['general', 'example', 'unverified'];
+const TAGS = ['general', 'example', 'unverified', 'lab'];
 const seen = new Set();
 const paras = [];
 (function walk(v, where) {
@@ -23,7 +23,7 @@ for (const [p, where] of paras) {
   ok(TAGS.includes(p.src) || C.sources[p.src], 'the text is tagged with a source or a reason: ' + where + ' (' + p.src + ')');
   if (C.sources[p.src]) seen.add(p.src);
   const digits = p.t.replace(/[0-9]′/g, '').replace(/[⁰¹²³⁴⁵⁶⁷⁸⁹]/g, '');
-  ok(!/\d/.test(digits) || C.sources[p.src] || p.src === 'example', 'a number carries a document or is marked as an example: ' + where);
+  ok(!/\d/.test(digits) || C.sources[p.src] || p.src === 'example' || p.src === 'lab', 'a number carries a document, or says it is the lab\u2019s own or an example: ' + where);
 }
 for (const key of Object.keys(C.sources)) {
   ok(seen.has(key), 'the source is actually used: ' + key);
@@ -31,7 +31,8 @@ for (const key of Object.keys(C.sources)) {
   ok(/\(\d{4}\)/.test(C.sources[key].text), 'the source names its year: ' + key);
 }
 ok([...seen].length === Object.keys(C.sources).length, 'every source is cited');
-ok(paras.some(([p]) => p.src === 'unverified'), 'what could not be checked says so');
+for (const tag of new Set(paras.map(([p]) => p.src))) ok(C.sources[tag] || src.includes("src === '" + tag + "'") || tag === 'general', 'the page knows how to mark: ' + tag);
+ok(paras.some(([p]) => p.src === 'lab'), "what the lab supplied is marked as the lab's own");
 
 // the shape the code expects
 const ids = C.menu.map(m => m.id);
