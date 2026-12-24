@@ -65,7 +65,11 @@ main { max-width: 1480px; margin: 0 auto; padding: 22px 16px 60px; display: flex
 .view { padding: 0; overflow: hidden; gap: 0; }
 .stage3d { position: relative; width: 100%; height: clamp(260px, 56vh, 620px); height: clamp(260px, 56svh, 620px); background: #eef2f4; }
 @media (min-width: 1000px) { .stage3d { height: clamp(420px, 80vh, 900px); } }
-.no3d .stage3d { height: 150px; }
+.no3d:not(.inside-on) .stage3d { height: 150px; }
+#inside { position: absolute; inset: 0; background: var(--paper); }
+#insideCv { position: absolute; inset: 0; width: 100%; height: 100%; }
+#insideKey { position: relative; }
+.inside-on #gl, .inside-on #labels3d, .inside-on .v-top, .inside-on .v-hint, .inside-on .v-fail { visibility: hidden; }
 #gl { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; outline-offset: -3px; }
 #gl:active { cursor: grabbing; }
 #labels3d { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -93,6 +97,7 @@ details > summary { cursor: pointer; font-size: 15px; color: var(--teal); paddin
 
 .panel .kicker { font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .panel .why { border-left: 4px solid var(--gold); padding: 2px 0 2px 12px; }
+.panel .small { font-size: 14.5px; color: var(--ink-2); }
 .panel .why b { font-weight: 500; }
 .valve { display: flex; flex-direction: column; gap: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); padding: 12px; }
 .valve .way { font-size: 14.5px; color: var(--ink-2); margin-top: 6px; }
@@ -137,13 +142,17 @@ footer { padding: 20px; background: var(--deep); color: #9fb6bc; font-size: 14px
     </div>
     <p class="v-hint" id="vHint">Drag to turn. Pinch or scroll to zoom. Tap a part.</p>
     <button type="button" class="toast" id="toast" role="status" hidden></button>
+    <div id="inside" hidden>
+      <canvas id="insideCv" role="img"></canvas>
+      <ul class="liquids" id="insideKey"></ul>
+    </div>
     <div class="v-fail" id="vFail" hidden><p>The 3D view could not start: this browser has no WebGL, or the 3D library did not load. You can still read about every part: pick it from the list.</p></div>
   </div>
 </section>
 
 <section class="card panel" id="panel" aria-label="About the part"></section>
 
-<section class="card viewmeta" aria-label="Colours of the liquids, and a list of the parts">
+<section class="card viewmeta" id="viewMeta" aria-label="Colours of the liquids, and a list of the parts">
   <ul class="liquids" id="liquids"></ul>
   <details class="pickrow" id="pickRow">
     <summary>Pick a part from a list instead of tapping</summary>
@@ -158,6 +167,7 @@ footer { padding: 20px; background: var(--deep); color: #9fb6bc; font-size: 14px
     <p>The instrument is drawn from simple shapes and follows the example configuration in the manual, so yours may have other modules in other places. Follow your own lab's protocol and the column instructions at the bench.</p>
     <p><b>From the manufacturer's documents:</b> the modules, the names of the ports, what each valve position connects, and the numbers in the texts.</p>
     <p><b>Illustrative:</b> sizes, colours, tubing routes, where the ports sit on each valve, the sample, and where the sample pump, the fraction collector and the waste container stand.</p>
+    <p><b>The look inside the column</b> is a drawing of the idea, made for this page. Beads, pores and proteins are not to scale, and the UV curve only counts the proteins that leave the drawing.</p>
     <p><b>Simplified:</b> the model shows the way of the liquid, not a run. When you turn a valve, the liquid changes at once, and only the pump that the position is meant for is shown running.</p>
     <p><b>Sources</b></p>
     <ul id="srcList"></ul>
@@ -178,6 +188,9 @@ footer { padding: 20px; background: var(--deep); color: #9fb6bc; font-size: 14px
 </script>
 <script>
 /*PARTS*/
+</script>
+<script>
+/*INSIDE*/
 </script>
 <script>
 /*APP*/

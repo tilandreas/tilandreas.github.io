@@ -71,8 +71,8 @@ per tool, with a link and a short description.
 - Sources: `_src/fplc-3d/`. Read its `README.md` before changing anything.
 
 A 3D model of an ÄKTA pure type chromatography system. Students tap a part to read what it does and what it is
-connected to, turn the four valves and see the liquid take another way, follow the liquid on a tour, or take a
-small quiz. The set-up, method, run and results stages were removed on purpose in December 2026; they are in the
+connected to, turn the four valves and see the liquid take another way, look inside the column (affinity or size
+exclusion, in three steps, with the UV curve forming below), follow the liquid on a tour, or take a small quiz. The set-up, method, run and results stages were removed on purpose in December 2026; they are in the
 Git history at `854b3cd`.
 
 Commands, run from `_src/fplc-3d/`:
@@ -116,7 +116,7 @@ colour variables come after `site.css` and win over it: here `--teal` is `#0b748
   https://cdn.cytivalifesciences.com/api/public/content/digi-32763-pdf
 
 Illustrative, not from any document: the 3D shapes, colours, tubing routes, the positions of the ports on the
-valve heads, the sample, the 90-tube rack, and where the sample pump, the fraction collector and the waste
+valve heads, the sample, the 90-tube rack, the look inside the column, and where the sample pump, the fraction collector and the waste
 container stand.
 
 ### Open points

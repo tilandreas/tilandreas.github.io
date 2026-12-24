@@ -1,8 +1,9 @@
 /* FPLC 3D trainer: the page around the model. Tap a part to read about it, turn the valves and watch the liquid
-   take another way, follow the liquid from bottle to tube, or look for parts in a quiz. */
+   take another way, look inside the column, follow the liquid from bottle to tube, or look for parts in a quiz. */
 (function () {
   'use strict';
-  var L3 = window.Lab3D, Flow = window.Flow, PARTS = window.Words.PARTS, POSITIONS = window.Words.POSITIONS, TOUR = window.Words.TOUR;
+  var L3 = window.Lab3D, Flow = window.Flow, PARTS = window.Words.PARTS, POSITIONS = window.Words.POSITIONS, TOUR = window.Words.TOUR,
+    Inside = window.Inside, INSIDE = window.Words.INSIDE;
   function $(id) { return document.getElementById(id); }
   function el(tag, attrs, kids) {
     var e = document.createElement(tag), k;
@@ -24,7 +25,7 @@
     ['column', 'Column'], ['samplePump', 'Sample pump'], ['collector', 'Fraction collector'], ['waste', 'Waste']];
   var QUIZ = ['inletv', 'pumpA', 'pumpB', 'pmon', 'mixer', 'inj', 'colv', 'column', 'uv', 'cond', 'restrictor', 'outv', 'collector', 'spump', 'airsensor', 'waste', 'panel', 'rinse'];
 
-  var app = { sel: null, pos: null, tour: null, quiz: null, names: true };
+  var app = { sel: null, pos: null, tour: null, quiz: null, inside: null, names: true };
   var lab = null;
   function startPos() { var r = {}, k; for (k in Flow.START) r[k] = Flow.START[k]; return r; }
   function calm() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
@@ -70,8 +71,24 @@
     if (app.quiz && !app.quiz.done) { if (id) answer(id); return; }
     if (id) pick(id); else if (app.sel) { app.sel = null; render(); }
   }
-  function pick(id) { app.quiz = null; app.sel = id; render(); setView(PARTS[id].view); reveal(); }
-  function home() { app.sel = null; app.tour = null; app.quiz = null; render(); setView('all'); }
+  function pick(id) { app.quiz = null; app.inside = null; app.sel = id; render(); setView(PARTS[id].view); reveal(); }
+  function home() { app.inside = null; app.sel = null; app.tour = null; app.quiz = null; render(); setView('all'); }
+
+  /* the look inside the column covers the model; it starts again at its first step */
+  function openInside(kind) { toast(''); app.sel = 'column'; app.inside = { kind: kind, i: 0, run: Inside.make(kind), key: '' }; insideStep(0); reveal(); }
+  function insideStep(i) { var c = app.inside; c.i = i; c.run.begin(i); if (calm()) c.run.finish(); render(); focusCard(); }
+  function closeInside() { app.inside = null; render(); setView('column'); focusCard(); }
+  function drawInside(dt) {
+    var c = app.inside, cv = $('insideCv'), w = cv.clientWidth, h = cv.clientHeight, r = Math.min(2, window.devicePixelRatio || 1);
+    if (!w || !h) return;
+    c.run.advance(dt);
+    var key = [w, h, r, c.run.now()].join();
+    if (key === c.key) return;                                          // nothing has moved
+    c.key = key;
+    if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
+    var g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0);
+    Inside.draw(g, w, h, c.run, $('insideKey').offsetHeight + 4);
+  }
 
   function tourGo(i) {
     if (i >= TOUR.length) { app.pos = startPos(); home(); return; }
@@ -123,8 +140,24 @@
     box.appendChild(p(pt.text));
     if (pt.bench) box.appendChild(el('p', { 'class': 'why' }, [el('b', { text: 'At the bench: ' }), pt.bench]));
     if (POSITIONS[id]) box.appendChild(valveCard(id));
+    if (id === 'column') box.appendChild(row([btn('Look inside the column', function () { openInside('affinity'); }, 'primary')]));
+    if (id === 'uv') box.appendChild(row([btn('See how a peak forms', function () { openInside('affinity'); }, 'primary')]));
     [neighbours('Comes from', near.before), neighbours('Goes to', near.after)].forEach(function (n) { if (n) box.appendChild(n); });
     box.appendChild(row([btn('Show the whole bench', home)]));
+  }
+  function insideCard(box) {
+    var c = app.inside, I = INSIDE[c.kind], step = I.steps[c.i], last = c.i === I.steps.length - 1;
+    box.appendChild(el('h2', { text: I.title, tabindex: '-1' }));
+    box.appendChild(el('div', { 'class': 'opts', role: 'group', 'aria-label': 'Kind of column' }, Object.keys(INSIDE).map(function (k) {
+      return el('button', { type: 'button', 'class': 'btn', 'aria-pressed': k === c.kind ? 'true' : 'false', text: INSIDE[k].name, onclick: function () { openInside(k); } });
+    })));
+    box.appendChild(el('h3', { text: 'Step ' + (c.i + 1) + ' of ' + I.steps.length + ': ' + step[0] }));
+    box.appendChild(p(step[1]));
+    box.appendChild(row([last ? btn('Play again', function () { openInside(c.kind); }, 'primary') : btn('Next: ' + I.steps[c.i + 1][0].toLowerCase(), function () { insideStep(c.i + 1); }, 'primary'), link('Back to the model', closeInside)]));
+    box.appendChild(p('A drawing to show the idea. Beads and proteins are not to scale.', 'small'));
+    var key = $('insideKey'); key.textContent = '';
+    I.legend.forEach(function (x) { key.appendChild(el('li', null, [el('i', { style: 'background:' + Inside.COLOUR[x[0]] }), x[1]])); });
+    $('insideCv').setAttribute('aria-label', I.title + ', step ' + (c.i + 1) + ': ' + step[1]);
   }
   function tourCard(box) {
     var i = app.tour.i, stop = TOUR[i], last = i === TOUR.length - 1;
@@ -158,12 +191,13 @@
   function render() {
     var box = $('panel'), quiz = !!app.quiz && !app.quiz.done;
     box.textContent = '';
-    if (app.tour) tourCard(box); else if (app.quiz) quizCard(box); else if (app.sel) partCard(box, app.sel); else startCard(box);
+    document.body.classList.toggle('inside-on', !!app.inside); $('inside').hidden = !app.inside;
+    if (app.inside) insideCard(box); else if (app.tour) tourCard(box); else if (app.quiz) quizCard(box); else if (app.sel) partCard(box, app.sel); else startCard(box);
     lab.select(app.tour ? TOUR[app.tour.i].id : app.sel);
     lab.hint(app.quiz && app.quiz.show ? [app.quiz.show] : []);
     lab.labels({ parts: app.names && !quiz, ports: quiz ? 'none' : 'auto' });
     $('namesBtn').setAttribute('aria-pressed', app.names && !quiz ? 'true' : 'false'); $('namesBtn').disabled = quiz;
-    $('pickRow').hidden = !!app.tour;
+    $('viewMeta').hidden = !!app.inside; $('pickRow').hidden = !!app.tour;
     paint();
   }
 
@@ -200,10 +234,10 @@
 
     render();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { lab.invalidate(); });
-    requestAnimationFrame(function frame(now) { var dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; lab.resize(); lab.frame(now, dt); requestAnimationFrame(frame); });
+    requestAnimationFrame(function frame(now) { var dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; if (app.inside) drawInside(dt); else { lab.resize(); lab.frame(now, dt); } requestAnimationFrame(frame); });
   }
 
-  window.VLab = { app: app, pick: onPick, lab: function () { return lab; }, way: flowNow };   // for the console and the tests
+  window.VLab = { app: app, pick: onPick, lab: function () { return lab; }, way: flowNow, inside: openInside };   // for the console and the tests
   /* three.js normally comes with the page. If that copy did not load, try a second source before giving up on the 3D view. */
   if (window.THREE) start();
   else {

@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>FPLC 3D trainer – Sørensen lab</title>
-<meta name="description" content="A 3D model of an FPLC system for protein purification: tap a part to see what it does, turn the valves and follow the liquid.">
+<meta name="description" content="A 3D model of an FPLC system for protein purification: tap a part to see what it does, look inside the column, turn the valves and follow the liquid.">
 <link rel="icon" href="../../assets/images/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../assets/css/site.css">
 <style>
@@ -68,7 +68,11 @@ main { max-width: 1480px; margin: 0 auto; padding: 22px 16px 60px; display: flex
 .view { padding: 0; overflow: hidden; gap: 0; }
 .stage3d { position: relative; width: 100%; height: clamp(260px, 56vh, 620px); height: clamp(260px, 56svh, 620px); background: #eef2f4; }
 @media (min-width: 1000px) { .stage3d { height: clamp(420px, 80vh, 900px); } }
-.no3d .stage3d { height: 150px; }
+.no3d:not(.inside-on) .stage3d { height: 150px; }
+#inside { position: absolute; inset: 0; background: var(--paper); }
+#insideCv { position: absolute; inset: 0; width: 100%; height: 100%; }
+#insideKey { position: relative; }
+.inside-on #gl, .inside-on #labels3d, .inside-on .v-top, .inside-on .v-hint, .inside-on .v-fail { visibility: hidden; }
 #gl { display: block; width: 100%; height: 100%; touch-action: none; cursor: grab; outline-offset: -3px; }
 #gl:active { cursor: grabbing; }
 #labels3d { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
@@ -96,6 +100,7 @@ details > summary { cursor: pointer; font-size: 15px; color: var(--teal); paddin
 
 .panel .kicker { font-size: 14px; color: var(--ink-2); font-variant-numeric: tabular-nums; }
 .panel .why { border-left: 4px solid var(--gold); padding: 2px 0 2px 12px; }
+.panel .small { font-size: 14.5px; color: var(--ink-2); }
 .panel .why b { font-weight: 500; }
 .valve { display: flex; flex-direction: column; gap: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); padding: 12px; }
 .valve .way { font-size: 14.5px; color: var(--ink-2); margin-top: 6px; }
@@ -140,13 +145,17 @@ footer { padding: 20px; background: var(--deep); color: #9fb6bc; font-size: 14px
     </div>
     <p class="v-hint" id="vHint">Drag to turn. Pinch or scroll to zoom. Tap a part.</p>
     <button type="button" class="toast" id="toast" role="status" hidden></button>
+    <div id="inside" hidden>
+      <canvas id="insideCv" role="img"></canvas>
+      <ul class="liquids" id="insideKey"></ul>
+    </div>
     <div class="v-fail" id="vFail" hidden><p>The 3D view could not start: this browser has no WebGL, or the 3D library did not load. You can still read about every part: pick it from the list.</p></div>
   </div>
 </section>
 
 <section class="card panel" id="panel" aria-label="About the part"></section>
 
-<section class="card viewmeta" aria-label="Colours of the liquids, and a list of the parts">
+<section class="card viewmeta" id="viewMeta" aria-label="Colours of the liquids, and a list of the parts">
   <ul class="liquids" id="liquids"></ul>
   <details class="pickrow" id="pickRow">
     <summary>Pick a part from a list instead of tapping</summary>
@@ -161,6 +170,7 @@ footer { padding: 20px; background: var(--deep); color: #9fb6bc; font-size: 14px
     <p>The instrument is drawn from simple shapes and follows the example configuration in the manual, so yours may have other modules in other places. Follow your own lab's protocol and the column instructions at the bench.</p>
     <p><b>From the manufacturer's documents:</b> the modules, the names of the ports, what each valve position connects, and the numbers in the texts.</p>
     <p><b>Illustrative:</b> sizes, colours, tubing routes, where the ports sit on each valve, the sample, and where the sample pump, the fraction collector and the waste container stand.</p>
+    <p><b>The look inside the column</b> is a drawing of the idea, made for this page. Beads, pores and proteins are not to scale, and the UV curve only counts the proteins that leave the drawing.</p>
     <p><b>Simplified:</b> the model shows the way of the liquid, not a run. When you turn a valve, the liquid changes at once, and only the pump that the position is meant for is shown running.</p>
     <p><b>Sources</b></p>
     <ul id="srcList"></ul>
@@ -1065,20 +1075,157 @@ footer { padding: 20px; background: var(--deep); color: #9fb6bc; font-size: 14px
     { id: 'collector', seg: ['of'], lead: 'With the outlet valve on Frac, the liquid goes into the tubes of the fraction collector.' }
   ];
 
+  /* the look inside the column: three steps for each kind of column. legend: key in COLOUR of inside.js, name */
+  var INSIDE = {
+    affinity: { name: 'Affinity', title: 'Inside an affinity column', legend: [['target', 'Your protein, with its tag'], ['other', 'Other proteins'], ['biotin', 'Biotin']], steps: [
+      ['The sample goes on', 'The sample flows down between the beads of resin. Your protein has a tag, and the tag holds on to the beads. The other proteins have no tag, so they flow straight through. The UV monitor sees them leave: this is the flow-through.'],
+      ['Wash', 'Now only binding buffer flows. It rinses out the other proteins that are still between the beads. Your protein stays where it is. The UV curve goes back down when they are gone.'],
+      ['Elute', 'The elution buffer brings biotin. Biotin takes the place of the tag on the beads, so your protein lets go. It leaves together, in a small volume. That is the peak you collect.']
+    ] },
+    sec: { name: 'Size exclusion', title: 'Inside a size exclusion column', legend: [['large', 'Large proteins'], ['small', 'Small proteins']], steps: [
+      ['The sample goes on', 'A small volume of sample goes on as a thin band. Nothing holds on to these beads. They have pores instead, tiny holes that small proteins fit into.'],
+      ['They separate', 'Large proteins do not fit into the pores. They go around the beads, which is the short way. Small ones wander in and out of the beads, and that takes them longer.'],
+      ['They come out', 'The large proteins leave first and make the first peak. The small ones come later and make the second.']
+    ] }
+  };
+
   var SOURCES = [
     { title: 'ÄKTA pure User Manual (Cytiva, 29119969)', url: 'https://ueb1.sci.muni.cz/ofiz/wp-content/uploads/2023/09/16308_10061.pdf' },
     { title: 'StrepTrap XT, 1 mL and 5 mL, Instructions for Use (Cytiva, 29401328 AC)', url: 'https://cdn.cytivalifesciences.com/api/public/content/digi-32763-pdf' }
   ];
-  root.Words = { PARTS: PARTS, POSITIONS: POSITIONS, TOUR: TOUR, SOURCES: SOURCES };
+  root.Words = { PARTS: PARTS, POSITIONS: POSITIONS, TOUR: TOUR, INSIDE: INSIDE, SOURCES: SOURCES };
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>
+/* FPLC 3D trainer: a look inside the column. A small model of proteins between beads, and the drawing of it.
+   Illustrative: nothing is to scale, and the numbers only make the picture readable. No page access: draw() gets
+   a canvas context, and the model runs in Node. The same run comes out every time. */
+(function (root) {
+  'use strict';
+  var W = 120, H = 96, R = 8, FLOW = 14, DT = 1 / 60;
+  var BEADS = [];
+  [14, 31, 48, 65, 82].forEach(function (y, i) { for (var x = i % 2 ? 0 : 12; x <= W; x += 24) BEADS.push({ x: x, y: y }); });
+
+  /* who goes in, how many and in which step, spread over the first seconds of it; how long each step runs */
+  var KINDS = {
+    affinity: { time: [9, 5, 12], feed: [{ is: 'target', step: 0, n: 24, over: 5, r: 1.8 }, { is: 'other', step: 0, n: 44, over: 5, r: 1.8 }, { is: 'biotin', step: 2, n: 110, over: 8, r: 0.8 }] },
+    sec: { time: [2.5, 4.3, 10.2], feed: [{ is: 'large', step: 0, n: 18, over: 0.9, r: 2.2 }, { is: 'small', step: 0, n: 26, over: 0.9, r: 1.1 }] }
+  };
+
+  function make(kind) {
+    var K = KINDS[kind], seed = 7, now = 0, step = -1, left = 0;
+    var S = { kind: kind, parts: [], out: [], total: K.time.reduce(function (a, b) { return a + b; }, 0) };
+    function rnd() { seed = (seed * 16807) % 2147483647; return seed / 2147483647; }
+
+    S.begin = function (i) {
+      while (left > 0) tick();                                          // finish the step before
+      step = i; left = Math.round(K.time[i] / DT);
+      K.feed.forEach(function (f) {
+        if (f.step !== i) return;
+        for (var k = 0; k < f.n; k++) S.parts.push({ is: f.is, r: f.r, x: 4 + rnd() * (W - 8), y: -f.r, at: now + (k + rnd()) / f.n * f.over, side: rnd() < 0.5 ? -1 : 1, state: 'waiting' });
+      });
+    };
+    function tick() {
+      left--; now += DT;
+      S.parts = S.parts.filter(function (p) { move(p); if (p.y > H + p.r) { S.out.push({ t: now, is: p.is }); return false; } return true; });
+    }
+    function move(p) {
+      if (p.state === 'waiting') { if (now < p.at) return; p.state = 'free'; }
+      if (p.state === 'bound') return;
+      if (p.state === 'in') {                                           // a small molecule wanders through a bead
+        p.x += (rnd() - 0.5) * 1.3; p.y += FLOW * 0.3 * DT + (rnd() - 0.5) * 0.9;
+        var ix = p.x - p.bead.x, iy = p.y - p.bead.y, id = Math.hypot(ix, iy);
+        if (id > R - p.r) { if (iy > R * 0.5) { p.state = 'free'; p.last = p.bead; } else { p.x = p.bead.x + ix / id * (R - p.r); p.y = p.bead.y + iy / id * (R - p.r); } }
+        p.x = Math.max(p.r, Math.min(W - p.r, p.x)); return;
+      }
+      p.y += FLOW * DT; p.x += (rnd() - 0.5) * 0.25;
+      for (var i = 0; i < BEADS.length; i++) {
+        var b = BEADS[i], dx = p.x - b.x, dy = p.y - b.y, d = Math.hypot(dx, dy) || 0.01, min = R + p.r;
+        if (d >= min) continue;
+        if (p.is === 'small') { if (b !== p.last && dy < R * 0.4 && rnd() < 0.12) { p.state = 'in'; p.bead = b; p.x = b.x + dx / d * (R - p.r); p.y = b.y + dy / d * (R - p.r); return; } if (b === p.last && d < R) continue; }
+        var nx = dx / d, ny = dy / d, s = Math.abs(nx) < 0.05 ? p.side : nx < 0 ? -1 : 1;
+        if (ny < 0.95) { p.x = b.x + nx * min + s * Math.abs(ny) * FLOW * DT * 0.7; p.y = b.y + ny * min + Math.abs(nx) * FLOW * DT * 0.7; }
+        if (p.is === 'target' && !p.freed && rnd() < 0.1 && room(b, p)) { p.state = 'bound'; p.bead = b; return; }
+        if (p.is === 'biotin') swap(b, p);
+        if (p.state === 'bound') return;
+      }
+      p.x = Math.max(p.r, Math.min(W - p.r, p.x));
+    }
+    function room(b, p) { return p.x > p.r + 0.5 && p.x < W - p.r - 0.5 && !S.parts.some(function (q) { return q !== p && q.bead === b && q.state === 'bound' && Math.hypot(q.x - p.x, q.y - p.y) < 4; }); }
+    /* biotin takes the place of a tagged protein near by; the protein cannot bind again */
+    function swap(b, p) {
+      for (var i = 0; i < S.parts.length; i++) {
+        var q = S.parts[i];
+        if (q.is !== 'target' || q.state !== 'bound' || q.bead !== b || Math.hypot(q.x - p.x, q.y - p.y) > 6) continue;
+        var a = Math.atan2(q.y - b.y, q.x - b.x);
+        q.state = 'free'; q.freed = true; q.bead = null; p.state = 'bound'; p.bead = b; p.x = b.x + Math.cos(a) * (R + p.r); p.y = b.y + Math.sin(a) * (R + p.r); return;
+      }
+    }
+    var spare = 0;
+    S.advance = function (dt) { spare += dt; while (spare >= DT) { spare -= DT; if (left > 0) tick(); } };
+    S.finish = function () { while (left > 0) tick(); };
+    S.running = function () { return left > 0; };
+    S.now = function () { return now; };
+    /* what the UV monitor sees at time t: biotin does not count */
+    S.uv = function (t) { var u = 0; S.out.forEach(function (o) { if (o.is !== 'biotin') u += Math.exp(-Math.pow((t - o.t) / 0.75, 2) / 2); }); return u; };
+    return S;
+  }
+
+  var COLOUR = { target: '#257de0', large: '#257de0', other: '#d6803a', small: '#d6803a', biotin: '#00966f' };
+  var PEAK = { target: 'your protein', other: 'flow-through', large: 'large proteins', small: 'small proteins' };
+  var INK = '#16242e', SOFT = '#4b5d68';
+  function draw(g, w, h, S, top) {
+    /* top: the height the page keeps free for the legend */
+    var plotH = Math.max(74, h * 0.24), k = Math.min((w - 28) / W, (h - top - plotH - 24) / H), x0 = (w - W * k) / 2, y0 = top, i;
+    g.clearRect(0, 0, w, h);
+    g.save(); g.translate(x0, y0); g.scale(k, k);
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, W, H);
+    g.beginPath(); g.rect(0, 0, W, H); g.clip();
+    BEADS.forEach(function (b, n) {
+      g.beginPath(); g.arc(b.x, b.y, R, 0, 6.2832); g.fillStyle = '#dbe5e9'; g.fill(); g.lineWidth = 0.4; g.strokeStyle = '#9aabb4';
+      if (S.kind === 'sec') {                                           // pores: a broken edge and holes
+        g.setLineDash([2.2, 1.6]); g.stroke(); g.setLineDash([]); g.fillStyle = '#ffffff';
+        for (i = 0; i < 9; i++) { var a = i * 2.4 + n, q = 1.9 * Math.sqrt(i); g.beginPath(); g.arc(b.x + q * Math.cos(a), b.y + q * Math.sin(a), 1.2, 0, 6.2832); g.fill(); }
+      } else g.stroke();
+    });
+    S.parts.forEach(function (p) {
+      if (p.state === 'waiting') return;
+      g.fillStyle = COLOUR[p.is];
+      if (p.is === 'biotin') { g.beginPath(); g.moveTo(p.x, p.y - 1.1); g.lineTo(p.x + 1.1, p.y); g.lineTo(p.x, p.y + 1.1); g.lineTo(p.x - 1.1, p.y); g.fill(); return; }
+      if (p.is === 'target') {                                          // the tag: a short tail, towards the bead when bound
+        var t = p.bead ? Math.atan2(p.bead.y - p.y, p.bead.x - p.x) : -1.57;
+        g.strokeStyle = INK; g.lineWidth = 0.7; g.beginPath(); g.moveTo(p.x, p.y); g.lineTo(p.x + Math.cos(t) * 3.1, p.y + Math.sin(t) * 3.1); g.stroke();
+      }
+      g.beginPath(); g.arc(p.x, p.y, p.r, 0, 6.2832); g.fill();
+    });
+    g.restore();
+    g.fillStyle = '#30444f'; g.fillRect(x0 - 5, y0, 5, H * k); g.fillRect(x0 + W * k, y0, 5, H * k);
+
+    /* the UV curve below: what leaves the column, from left to right */
+    var px = x0, pw = W * k, py = h - 22, ph = plotH - 24, now = S.now(), n = Math.round(160 * now / S.total), max = 1, v = [];
+    for (i = 0; i <= n; i++) { v.push(S.uv(i / 160 * S.total)); max = Math.max(max, v[i]); }
+    g.strokeStyle = '#c3ced4'; g.lineWidth = 1; g.beginPath(); g.moveTo(px, py + 0.5); g.lineTo(px + pw, py + 0.5); g.stroke();
+    g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); v.forEach(function (u, j) { g[j ? 'lineTo' : 'moveTo'](px + j / 160 * pw, py - u / Math.max(17, max * 1.15) * ph); }); g.stroke();
+    g.fillStyle = SOFT; g.font = '13px Outfit, system-ui, sans-serif'; g.textAlign = 'left'; g.fillText('UV after the column, against volume', px, py - ph - 4);
+    /* the name of a peak, once most of it is out */
+    g.textAlign = 'center';
+    KINDS[S.kind].feed.forEach(function (f) {
+      var t = S.out.filter(function (o) { return o.is === f.is; }).map(function (o) { return o.t; });
+      if (PEAK[f.is] && t.length > f.n / 2) g.fillText(PEAK[f.is], px + t[Math.floor(f.n / 2)] / S.total * pw, py + 16);
+    });
+  }
+  root.Inside = { make: make, draw: draw, KINDS: KINDS, COLOUR: COLOUR };
 })(typeof self !== 'undefined' ? self : this);
 
 </script>
 <script>
 /* FPLC 3D trainer: the page around the model. Tap a part to read about it, turn the valves and watch the liquid
-   take another way, follow the liquid from bottle to tube, or look for parts in a quiz. */
+   take another way, look inside the column, follow the liquid from bottle to tube, or look for parts in a quiz. */
 (function () {
   'use strict';
-  var L3 = window.Lab3D, Flow = window.Flow, PARTS = window.Words.PARTS, POSITIONS = window.Words.POSITIONS, TOUR = window.Words.TOUR;
+  var L3 = window.Lab3D, Flow = window.Flow, PARTS = window.Words.PARTS, POSITIONS = window.Words.POSITIONS, TOUR = window.Words.TOUR,
+    Inside = window.Inside, INSIDE = window.Words.INSIDE;
   function $(id) { return document.getElementById(id); }
   function el(tag, attrs, kids) {
     var e = document.createElement(tag), k;
@@ -1100,7 +1247,7 @@ footer { padding: 20px; background: var(--deep); color: #9fb6bc; font-size: 14px
     ['column', 'Column'], ['samplePump', 'Sample pump'], ['collector', 'Fraction collector'], ['waste', 'Waste']];
   var QUIZ = ['inletv', 'pumpA', 'pumpB', 'pmon', 'mixer', 'inj', 'colv', 'column', 'uv', 'cond', 'restrictor', 'outv', 'collector', 'spump', 'airsensor', 'waste', 'panel', 'rinse'];
 
-  var app = { sel: null, pos: null, tour: null, quiz: null, names: true };
+  var app = { sel: null, pos: null, tour: null, quiz: null, inside: null, names: true };
   var lab = null;
   function startPos() { var r = {}, k; for (k in Flow.START) r[k] = Flow.START[k]; return r; }
   function calm() { return window.matchMedia('(prefers-reduced-motion: reduce)').matches; }
@@ -1146,8 +1293,24 @@ footer { padding: 20px; background: var(--deep); color: #9fb6bc; font-size: 14px
     if (app.quiz && !app.quiz.done) { if (id) answer(id); return; }
     if (id) pick(id); else if (app.sel) { app.sel = null; render(); }
   }
-  function pick(id) { app.quiz = null; app.sel = id; render(); setView(PARTS[id].view); reveal(); }
-  function home() { app.sel = null; app.tour = null; app.quiz = null; render(); setView('all'); }
+  function pick(id) { app.quiz = null; app.inside = null; app.sel = id; render(); setView(PARTS[id].view); reveal(); }
+  function home() { app.inside = null; app.sel = null; app.tour = null; app.quiz = null; render(); setView('all'); }
+
+  /* the look inside the column covers the model; it starts again at its first step */
+  function openInside(kind) { toast(''); app.sel = 'column'; app.inside = { kind: kind, i: 0, run: Inside.make(kind), key: '' }; insideStep(0); reveal(); }
+  function insideStep(i) { var c = app.inside; c.i = i; c.run.begin(i); if (calm()) c.run.finish(); render(); focusCard(); }
+  function closeInside() { app.inside = null; render(); setView('column'); focusCard(); }
+  function drawInside(dt) {
+    var c = app.inside, cv = $('insideCv'), w = cv.clientWidth, h = cv.clientHeight, r = Math.min(2, window.devicePixelRatio || 1);
+    if (!w || !h) return;
+    c.run.advance(dt);
+    var key = [w, h, r, c.run.now()].join();
+    if (key === c.key) return;                                          // nothing has moved
+    c.key = key;
+    if (cv.width !== Math.round(w * r) || cv.height !== Math.round(h * r)) { cv.width = Math.round(w * r); cv.height = Math.round(h * r); }
+    var g = cv.getContext('2d'); g.setTransform(r, 0, 0, r, 0, 0);
+    Inside.draw(g, w, h, c.run, $('insideKey').offsetHeight + 4);
+  }
 
   function tourGo(i) {
     if (i >= TOUR.length) { app.pos = startPos(); home(); return; }
@@ -1199,8 +1362,24 @@ footer { padding: 20px; background: var(--deep); color: #9fb6bc; font-size: 14px
     box.appendChild(p(pt.text));
     if (pt.bench) box.appendChild(el('p', { 'class': 'why' }, [el('b', { text: 'At the bench: ' }), pt.bench]));
     if (POSITIONS[id]) box.appendChild(valveCard(id));
+    if (id === 'column') box.appendChild(row([btn('Look inside the column', function () { openInside('affinity'); }, 'primary')]));
+    if (id === 'uv') box.appendChild(row([btn('See how a peak forms', function () { openInside('affinity'); }, 'primary')]));
     [neighbours('Comes from', near.before), neighbours('Goes to', near.after)].forEach(function (n) { if (n) box.appendChild(n); });
     box.appendChild(row([btn('Show the whole bench', home)]));
+  }
+  function insideCard(box) {
+    var c = app.inside, I = INSIDE[c.kind], step = I.steps[c.i], last = c.i === I.steps.length - 1;
+    box.appendChild(el('h2', { text: I.title, tabindex: '-1' }));
+    box.appendChild(el('div', { 'class': 'opts', role: 'group', 'aria-label': 'Kind of column' }, Object.keys(INSIDE).map(function (k) {
+      return el('button', { type: 'button', 'class': 'btn', 'aria-pressed': k === c.kind ? 'true' : 'false', text: INSIDE[k].name, onclick: function () { openInside(k); } });
+    })));
+    box.appendChild(el('h3', { text: 'Step ' + (c.i + 1) + ' of ' + I.steps.length + ': ' + step[0] }));
+    box.appendChild(p(step[1]));
+    box.appendChild(row([last ? btn('Play again', function () { openInside(c.kind); }, 'primary') : btn('Next: ' + I.steps[c.i + 1][0].toLowerCase(), function () { insideStep(c.i + 1); }, 'primary'), link('Back to the model', closeInside)]));
+    box.appendChild(p('A drawing to show the idea. Beads and proteins are not to scale.', 'small'));
+    var key = $('insideKey'); key.textContent = '';
+    I.legend.forEach(function (x) { key.appendChild(el('li', null, [el('i', { style: 'background:' + Inside.COLOUR[x[0]] }), x[1]])); });
+    $('insideCv').setAttribute('aria-label', I.title + ', step ' + (c.i + 1) + ': ' + step[1]);
   }
   function tourCard(box) {
     var i = app.tour.i, stop = TOUR[i], last = i === TOUR.length - 1;
@@ -1234,12 +1413,13 @@ footer { padding: 20px; background: var(--deep); color: #9fb6bc; font-size: 14px
   function render() {
     var box = $('panel'), quiz = !!app.quiz && !app.quiz.done;
     box.textContent = '';
-    if (app.tour) tourCard(box); else if (app.quiz) quizCard(box); else if (app.sel) partCard(box, app.sel); else startCard(box);
+    document.body.classList.toggle('inside-on', !!app.inside); $('inside').hidden = !app.inside;
+    if (app.inside) insideCard(box); else if (app.tour) tourCard(box); else if (app.quiz) quizCard(box); else if (app.sel) partCard(box, app.sel); else startCard(box);
     lab.select(app.tour ? TOUR[app.tour.i].id : app.sel);
     lab.hint(app.quiz && app.quiz.show ? [app.quiz.show] : []);
     lab.labels({ parts: app.names && !quiz, ports: quiz ? 'none' : 'auto' });
     $('namesBtn').setAttribute('aria-pressed', app.names && !quiz ? 'true' : 'false'); $('namesBtn').disabled = quiz;
-    $('pickRow').hidden = !!app.tour;
+    $('viewMeta').hidden = !!app.inside; $('pickRow').hidden = !!app.tour;
     paint();
   }
 
@@ -1276,10 +1456,10 @@ footer { padding: 20px; background: var(--deep); color: #9fb6bc; font-size: 14px
 
     render();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function () { lab.invalidate(); });
-    requestAnimationFrame(function frame(now) { var dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; lab.resize(); lab.frame(now, dt); requestAnimationFrame(frame); });
+    requestAnimationFrame(function frame(now) { var dt = last ? Math.min(0.1, (now - last) / 1000) : 0; last = now; if (app.inside) drawInside(dt); else { lab.resize(); lab.frame(now, dt); } requestAnimationFrame(frame); });
   }
 
-  window.VLab = { app: app, pick: onPick, lab: function () { return lab; }, way: flowNow };   // for the console and the tests
+  window.VLab = { app: app, pick: onPick, lab: function () { return lab; }, way: flowNow, inside: openInside };   // for the console and the tests
   /* three.js normally comes with the page. If that copy did not load, try a second source before giving up on the 3D view. */
   if (window.THREE) start();
   else {
