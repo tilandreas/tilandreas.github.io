@@ -102,7 +102,12 @@ with sync_playwright() as pw:
     answer(2)
     ok(meter() == 3, 'all three done', meter())
     if mode != 'nocanvas':
-        ok(js("LabWorld.scene().throwing") or js("LabWorld.scene().caught"), 'the tube is thrown at the plasmid')
+        p.wait_for_function("LabWorld.scene().throwing || LabWorld.scene().caught", timeout=5000)
+        ok(True, 'the tube is thrown at the plasmid')
+    ok(p.locator('#battle .quiz').count() == 0, 'the questions step aside for the throw')
+    if mode != 'nocanvas':
+        box = p.locator('#arena').bounding_box()
+        ok(box is not None and box['y'] >= -10 and box['y'] + box['height'] <= p.viewport_size['height'] + 10, 'the plasmid is back on screen for it', box)
     p.wait_for_selector('#battle .win:not(:empty)', timeout=8000)
     ok(p.locator('#battle .win').inner_text() == D['opponent']['banner'], 'and it says so', p.locator('#battle .win').inner_text())
     ok(js("document.querySelector('#battle .win').getAttribute('role')") == 'status', 'where a screen reader will read it')
@@ -117,6 +122,25 @@ with sync_playwright() as pw:
     dois = js("[...document.querySelectorAll('#battle .refs a')].map(a => a.href)")
     ok(all(d.startswith('https://doi.org/10.') for d in dois) and len(dois) == refs.count(), 'each one links to its paper', dois[:2])
     ok(len(set(dois)) == len(dois), 'no source is listed twice')
+
+    # the tube itself leads back
+    back = p.locator('#battle').get_by_role('button', name=D['opponent']['back'], exact=True)
+    ok(back.count() == 1, 'a way back to the lab is offered', back.count())
+    ok(js("document.activeElement.textContent") == D['opponent']['back'], 'and the keyboard is on it')
+    if mode != 'nocanvas':
+        p.locator('#arena').click(position={'x': 40, 'y': 40}); p.wait_for_timeout(300)
+        ok(not p.locator('#battle').is_visible(), 'clicking the tube goes back to the lab')
+        p.locator('#list button').first.click(); p.wait_for_timeout(400)
+        for i, topic in enumerate(D['menu']):
+            p.locator('#battle .bmenu button').nth(i).click(); p.wait_for_timeout(80)
+            for q in topic['quiz']:
+                p.locator('#battle .answers button', has_text=q['a'][q['right']]).first.click(); p.wait_for_timeout(40)
+                press('Next question' if q is not topic['quiz'][-1] else 'Finish')
+        p.wait_for_selector('#battle .win:not(:empty)', timeout=8000)
+    else:
+        back.click(); p.wait_for_timeout(200)
+        ok(not p.locator('#battle').is_visible(), 'the way back works')
+        p.locator('#list button').first.click(); p.wait_for_timeout(300)
 
     # leaving
     press('Run')

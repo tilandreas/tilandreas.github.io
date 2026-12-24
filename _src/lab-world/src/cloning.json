@@ -69,7 +69,8 @@
         "src": "general"
       }
     ],
-    "banner": "Plasmid prepared!"
+    "banner": "Plasmid prepared!",
+    "back": "Back to the lab"
   },
   "menu": [
     {

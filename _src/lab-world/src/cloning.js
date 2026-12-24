@@ -426,7 +426,7 @@
 
     /* ---------- the bench itself ---------- */
     var head = el('h2', { id: 'battleHead' }), bar = el('div', { className: 'meter', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': '3', 'aria-valuenow': '0', 'aria-label': 'Jobs done' }, [el('i', {})]);
-    var banner = el('p', { className: 'win', role: 'status', hidden: true }), say = el('div', { className: 'say', 'aria-live': 'polite' }), menu = el('div', { className: 'bmenu' }), body = el('div', { className: 'bbody' }), refs = el('div', { className: 'refs' });
+    var banner = el('p', { className: 'win', role: 'status', hidden: true }), endRow = el('div', { className: 'row' }), say = el('div', { className: 'say', 'aria-live': 'polite' }), menu = el('div', { className: 'bmenu' }), body = el('div', { className: 'bbody' }), refs = el('div', { className: 'refs' });
 
     function count() { return (done.design ? 1 : 0) + (done.strategy ? 1 : 0) + (done.prep ? 1 : 0); }
     function finish(which) {
@@ -437,8 +437,21 @@
       buttons();
       if (count() === 3 && !wonYet) {
         wonYet = true; o.onWin();
-        banner.hidden = false; banner.textContent = '';
-        capture(function () { banner.textContent = data.opponent.banner; tell(data.opponent.won); });
+        // the student is deep in the questions: clear them away and put the plasmid back on screen for the throw
+        openTab = null; buttons(); body.textContent = '';
+        banner.hidden = true; banner.textContent = '';
+        (pen ? arena.parentNode : panel).scrollIntoView({ block: pen ? 'center' : 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+        var go = function () {
+          capture(function () {
+            banner.textContent = data.opponent.banner; banner.hidden = false; tell(data.opponent.won);
+            if (pen) { arena.style.cursor = 'pointer'; arena.title = data.opponent.back; }
+            endRow.textContent = '';
+            var b = el('button', { type: 'button', className: 'btn primary big', textContent: data.opponent.back, onclick: function () { leave(); } });
+            endRow.append(b);
+            b.focus({ preventScroll: true });
+          });
+        };
+        if (calm() || !pen) go(); else setTimeout(go, 430);   // let the page finish scrolling first
       }
     }
     function tell(list) { say.textContent = ''; paras(list).forEach(function (p) { say.append(p); }); }
@@ -479,10 +492,11 @@
 
     head.textContent = data.opponent.name;
     panel.textContent = '';
-    panel.append(head, el('p', { className: 'small', textContent: data.opponent.sub }), bar, banner, say, menu, body, refs);
+    panel.append(head, el('p', { className: 'small', textContent: data.opponent.sub }), bar, banner, say, endRow, menu, body, refs);
     buttons(); tell(data.opponent.meet); sources();
     bar.firstChild.style.width = '0%';
     enter(bob);
+    if (pen) arena.addEventListener('click', function () { if (caught && !shot) leave(); });   // the tube itself takes you back
     window.addEventListener('resize', fit);
 
     return {
