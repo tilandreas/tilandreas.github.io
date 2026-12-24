@@ -1,0 +1,173 @@
+/* Sørensen lab: styles shared by every page. The landing page adds landing.css on top. */
+
+/* ---------- Fonts ---------- */
+@font-face {
+  font-family: 'Outfit';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(../fonts/outfit-latin-ext.woff2) format('woff2');
+  unicode-range: U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329, U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F, U+A720-A7FF;
+}
+@font-face {
+  font-family: 'Outfit';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url(../fonts/outfit-latin.woff2) format('woff2');
+  unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+/* ---------- Colours ---------- */
+:root {
+  --ink: #16242e;
+  --ink-soft: #51606b;
+  --navy: #0c2f38;
+  --teal: #0b5a6e;
+  --link: #0b7485;
+  --gold: #e3b341;
+  --line: #cbd5da;
+  --footer-text: #9fb6bc;
+  --bg-white: #ffffff;
+  --bg-pale: #f4f7f8;
+  --bg-mist: #e7edf0;
+}
+
+/* ---------- Base ---------- */
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
+body { margin: 0; }
+a { color: var(--link); }
+a:hover { color: var(--navy); }
+a:focus-visible, button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
+
+/* ---------- Page frame: <div class="page"> holds header, main and footer ---------- */
+.page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg-white);
+  color: var(--ink);
+  font-family: 'Outfit', system-ui, sans-serif;
+  font-weight: 300;
+  font-size: 17px;
+  line-height: 1.6;
+}
+.page-pale { background: var(--bg-pale); }
+.page-mist { background: var(--bg-mist); }
+
+.page main { flex: 1 0 auto; padding: clamp(56px, 8vw, 96px) 24px; }
+.wrap { max-width: 1088px; margin: 0 auto; display: flex; flex-direction: column; }
+
+/* ---------- Header ---------- */
+.site-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px 32px;
+  padding: 18px 28px;
+  background: var(--navy);
+  color: #ffffff;
+}
+.site-header a { color: #ffffff; text-decoration: none; }
+.site-header .site-name { font-weight: 500; font-size: 21px; letter-spacing: 0.04em; }
+.site-header nav { display: flex; flex-wrap: wrap; gap: 8px 30px; }
+.site-header nav a {
+  padding-bottom: 4px;
+  border-bottom: 2px solid transparent;
+  font-weight: 500;
+  font-size: 13px;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+}
+.site-header nav a[aria-current="page"] { border-bottom-color: var(--gold); }
+/* the top bar stays in view on wide screens; on a phone it scrolls away, where it would take too much room */
+@media (min-width: 720px) { .site-header { position: sticky; top: 0; z-index: 10; } }
+
+/* ---------- Footer ---------- */
+.site-footer { padding: 22px 28px; background: var(--navy); font-size: 14px; color: var(--footer-text); }
+
+/* ---------- Shared pieces ---------- */
+/* large heading with the gold bar under it */
+.title { display: flex; flex-direction: column; gap: 14px; }
+.title h1, .title h2 {
+  margin: 0;
+  font-weight: 700;
+  font-size: clamp(29px, 4vw, 40px);
+  line-height: 1.1;
+  letter-spacing: 0.01em;
+  text-transform: uppercase;
+}
+.title::after { content: ""; width: 58px; height: 5px; background: var(--gold); }
+
+/* picture and text side by side, stacked on a phone */
+.feature { display: flex; flex-wrap: wrap; align-items: center; gap: 28px 64px; }
+.feature-text { flex: 999 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
+.feature-text h2 { margin: 0; font-weight: 600; font-size: 22px; line-height: 1.2; color: var(--navy); }
+.feature-text p { margin: 0; max-width: 36em; }
+.feature-image {
+  width: 240px;
+  height: 240px;
+  border-radius: 50%;
+  object-fit: cover;
+  box-shadow: 0 0 0 11px rgba(11, 90, 110, 0.08), 0 19px 45px rgba(12, 47, 56, 0.22);
+}
+
+.button {
+  display: inline-flex;
+  align-items: center;
+  gap: 14px;
+  padding: 13px 27px;
+  border: 2px solid var(--navy);
+  border-radius: 999px;
+  font-weight: 400;
+  font-size: 17px;
+  color: var(--navy);
+  text-decoration: none;
+}
+
+/* ---------- Mission ---------- */
+.mission main { padding-block: clamp(56px, 8vw, 104px); }
+.mission .wrap { align-items: flex-start; gap: 40px; }
+.lead { margin: 0; max-width: 34em; font-weight: 400; font-size: clamp(18px, 1.7vw, 21px); line-height: 1.6; }
+
+/* ---------- Research ---------- */
+.research main .wrap { gap: 56px; }
+
+/* ---------- Resources ---------- */
+.resources main .wrap { align-items: flex-start; gap: 36px; }
+.resource-list { width: 100%; max-width: 832px; display: flex; flex-direction: column; border-bottom: 1px solid var(--line); }
+.resource { padding: 18px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+
+/* ---------- About us ---------- */
+.about main .wrap { gap: 48px; }
+.person { gap: 24px 56px; }
+.person .feature-text { gap: 8px; }
+.person-photo {
+  width: 192px;
+  aspect-ratio: 1 / 1;
+  border-radius: 50%;
+  background: var(--teal);
+  color: #ffffff;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-weight: 500;
+  font-size: 15px;
+}
+.feature-text .person-role { max-width: none; font-weight: 500; color: var(--ink-soft); }
+
+.contact { background: var(--navy); color: #dbe7ea; padding: clamp(48px, 7vw, 80px) 24px 32px; }
+.contact .wrap { gap: 40px; }
+.contact h2, .contact h3 { color: #ffffff; }
+.contact-columns { display: flex; flex-wrap: wrap; gap: 28px 32px; }
+.contact-columns > div { flex: 1 1 220px; display: flex; flex-direction: column; gap: 6px; }
+.contact h3 { margin: 0; font-weight: 600; font-size: 16px; }
+.contact .copyright {
+  margin: 0;
+  padding-top: 24px;
+  border-top: 1px solid rgba(255, 255, 255, 0.16);
+  font-size: 14px;
+  color: var(--footer-text);
+}

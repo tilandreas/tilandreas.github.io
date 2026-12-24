@@ -5,41 +5,26 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Sørensen lab</title>
 <meta name="description" content="We aim to understand the atomic machinery of life and use those blueprints to engineer better proteins and therapies.">
-<link rel="icon" href="favicon.svg" type="image/svg+xml">
-<link rel="preload" href="outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="site.css">
-<style>
-body{margin:0}
-a{color:#0b7485}a:hover{color:#0c2f38}
-.landing::after{content:"";position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse 62% 50% at 50% 50%,rgba(17,6,1,.6) 0%,rgba(17,6,1,.34) 55%,rgba(17,6,1,.14) 100%)}
-.motion{animation:motion-in .6s ease both}
-@keyframes motion-in{from{opacity:0}}
-.slide{transition:max-height .5s ease,opacity .45s ease,margin-top .5s ease,visibility .5s}
-.opt{background:rgba(17,6,1,.38);transition:background-color .15s,color .15s}
-.opt:hover,.opt:focus-visible{background:#ffffff!important;color:#1c0f08!important}
-.welcome:focus-visible{outline:3px solid #e3b341;outline-offset:6px}
-@media (prefers-reduced-motion:reduce){.slide,.opt{transition:none}.motion{animation:none}}
-.landing{cursor:pointer}
-.landing.is-open{cursor:default}
-.slide{max-height:0;opacity:0;margin-top:0;visibility:hidden}
-.landing.is-open .slide{max-height:320px;opacity:1;margin-top:44px;visibility:visible}
-</style>
+<link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="assets/css/site.css">
+<link rel="stylesheet" href="assets/css/landing.css">
 <noscript><style>.landing{cursor:default}.slide{max-height:none;opacity:1;margin-top:44px;visibility:visible}</style></noscript>
 </head>
 <body>
-<section id="top" class="landing" style="position: relative; display: flex; flex-direction: column; align-items: center; justify-content: center; min-height: 100vh; min-height: 100dvh; box-sizing: border-box; padding: 48px 24px; overflow: hidden; background: #110601; color: #ffffff; font-family: 'Outfit', system-ui, sans-serif; text-align: center">
-<img draggable="false" fetchpriority="high" src="landing.jpg" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover">
-<template id="landing-motion"><img class="motion" draggable="false" data-src="landing.gif" alt="" style="position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover"></template>
-<h1 style="position: relative; z-index: 1; margin: 0">
-<button type="button" class="welcome" aria-expanded="false" aria-controls="options" style="display: flex; flex-direction: column; align-items: center; gap: 14px; margin: 0; padding: 12px 20px; border: 0; background: none; color: #ffffff; font-family: inherit; text-shadow: 0 2px 18px rgba(17, 6, 1, 0.6); cursor: inherit"><br><span style="font-weight: 700; font-size: clamp(40px, 9vw, 96px); line-height: 1.02; letter-spacing: 0.02em; text-transform: uppercase">Sørensen lab</span></button>
+<section id="top" class="landing">
+<img class="backdrop" draggable="false" fetchpriority="high" src="assets/images/landing.jpg" alt="">
+<template id="landing-motion"><img class="backdrop motion" draggable="false" data-src="assets/images/landing.gif" alt=""></template>
+<h1>
+<button type="button" class="welcome" aria-expanded="false" aria-controls="options"><br><span>Sørensen lab</span></button>
 </h1>
-<nav id="options" class="slide" aria-label="Pages" style="position: relative; z-index: 1; display: flex; flex-wrap: wrap; justify-content: center; gap: 16px 20px; overflow: hidden">
-<a href="mission.html" class="opt" style="padding: 13px 30px; border: 2px solid #ffffff; border-radius: 999px; font-weight: 500; font-size: 17px; letter-spacing: 0.08em; text-transform: uppercase; color: #ffffff; text-decoration: none">Mission</a>
-<a href="research.html" class="opt" style="padding: 13px 30px; border: 2px solid #ffffff; border-radius: 999px; font-weight: 500; font-size: 17px; letter-spacing: 0.08em; text-transform: uppercase; color: #ffffff; text-decoration: none">Research</a>
-<a href="resources.html" class="opt" style="padding: 13px 30px; border: 2px solid #ffffff; border-radius: 999px; font-weight: 500; font-size: 17px; letter-spacing: 0.08em; text-transform: uppercase; color: #ffffff; text-decoration: none">Resources</a>
-<a href="about.html" class="opt" style="padding: 13px 30px; border: 2px solid #ffffff; border-radius: 999px; font-weight: 500; font-size: 17px; letter-spacing: 0.08em; text-transform: uppercase; color: #ffffff; text-decoration: none">About us</a>
+<nav id="options" class="slide" aria-label="Pages">
+<a href="mission.html" class="opt">Mission</a>
+<a href="research.html" class="opt">Research</a>
+<a href="resources.html" class="opt">Resources</a>
+<a href="about.html" class="opt">About us</a>
 </nav>
 </section>
-<script src="landing.js" defer></script>
+<script src="assets/js/landing.js" defer></script>
 </body>
 </html>
