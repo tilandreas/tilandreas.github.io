@@ -272,7 +272,7 @@ from any published game, and `virtual-lab.html` links to it.
 | 1 | This plan | merged |
 | 2 | The world: map, walking, talking, the list, the station panel, the guide; purification wired to the FPLC trainer | merged, live |
 | 3 | The lab editor, and the link from `virtual-lab.html` | merged, live |
-| 4 | The supplied sprite style, and the cloning bench | on `claude/magical-hamilton-9zrogq`, **not published** |
+| 4 | The supplied sprite style, and the cloning bench | merged, live |
 | 5 | Protein expression station | to do |
 | 6 | SDS-PAGE station | to do |
 | 7 | Cryo-EM station | to do |
@@ -298,9 +298,8 @@ without the lab's say-so.
 Where things stand on 24 December 2026, at the end of the session that built the cloning bench.
 
 - **`main` is live** and carries the lab world with the first look, the FPLC trainer and the editor.
-- **Branch `claude/magical-hamilton-9zrogq` is ahead of `main` and has not been published.** It holds the
-  redrawn art, the lab's own layout changes, and the cloning bench. The lab has seen it and asked to hold:
-  "more to update" first. Ask before merging.
+- **The redrawn art, the lab's layout changes and the cloning bench are merged and live**, published on
+  24 December 2026 after the lab tried them on the private pages below.
 - The lab keeps two private pages of its own, updated by hand from this repository with the artifact tools:
   the **lab world preview** (`325fa3a9-567d-423f-822b-4f810e4b8a4d`, built by `python3 build.py` plus the
   inlining step the session used) and the **lab editor** (`c8593b31-2c9d-4de3-b6bc-e6fbf622607d`, built by
