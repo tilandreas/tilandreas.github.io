@@ -38,7 +38,7 @@ else:
     # On the lab site everything comes from the site itself: the font through the shared stylesheet, three.js from this folder.
     parts = {
         '<!--HEAD-->': '<title>FPLC 3D trainer – Sørensen lab</title>\n<meta name="description" content="%s">\n'
-                       '<link rel="icon" href="../../favicon.svg" type="image/svg+xml">\n<link rel="stylesheet" href="../../site.css">' % ABOUT,
+                       '<link rel="icon" href="../../assets/images/favicon.svg" type="image/svg+xml">\n<link rel="stylesheet" href="../../assets/css/site.css">' % ABOUT,
         '<!--BRAND-->': '<a class="brand" href="../../index.html">Sørensen lab</a>',
         '<!--THREE-->': '<script src="three.min.js"></script>',
         '<!--THREE-NOTE-->': ', served from this site',

@@ -1,22 +1,34 @@
 # Sørensen lab website
 
 Static site for soerensenlab.com, served by GitHub Pages from the `main` branch (custom domain in `CNAME`).
+`README.md` has the full file layout, how to preview the site, and steps for common changes.
 
-- Every page is a plain HTML file in the repository root with its styles inline. `site.css` holds only what
-  all pages share: the Outfit font files, the focus outline, and a sticky header on wide screens.
-- Look: deep teal `#0c2f38`, teal `#0b7485`, gold `#e3b341`, paper `#f4f7f8`, ink `#16242e`, line
-  `#cbd5da`. Font Outfit, served from this repository. Page titles are uppercase with a short gold rule
-  under them.
-- There is no `.nojekyll` file, so GitHub Pages runs its default Jekyll build. Files and folders whose names
-  start with `_` or `.` are not published. That is why sources live under `_src/` and these notes under
-  `.claude/`.
+- GitHub Pages runs Jekyll with the settings in `_config.yml` on every push to `main`. The pages in the
+  root (`index.html`, `research.html`, `virtual-lab.html`, `about.html`) hold only their front matter and
+  their own content. Their file names are their web addresses.
+- `_layouts/base.html` is the `<head>` of every page. `_layouts/page.html` adds the header, the title and
+  the footer, and is the default layout; `index.html` uses `base`. The menu is `_data/navigation.yml`, and
+  the contact footer of About us is `_includes/contact.html`.
+- Styles are classes in `assets/css/site.css`, not inline; `assets/css/landing.css` is for `index.html`
+  only. Scripts, fonts, images and the landing video are in the other folders under `assets/`.
+- Look: the colours are CSS variables at the top of `site.css`: `--navy` `#0c2f38`, `--teal` `#0b5a6e`,
+  `--link` `#0b7485`, `--gold` `#e3b341`, `--ink` `#16242e`, `--ink-soft` `#51606b`, `--line` `#cbd5da`,
+  `--footer-text` `#9fb6bc`, and the backgrounds `--bg-white` `#ffffff`, `--bg-pale` `#f4f7f8` and
+  `--bg-mist` `#e7edf0`. Font Outfit, served from this repository. Page titles are uppercase with a short
+  gold rule under them.
+- Files and folders whose names start with `_` or `.` are not published, and `_config.yml` has no
+  `include:` that changes this. That is why sources live under `_src/` and these notes under `.claude/`.
+- A file without front matter is copied to the site as it is. The built pages under `virtual-lab/` depend
+  on this: they are whole documents, so they must never start with a `---` block, or Jekyll would wrap them
+  in `_layouts/page.html`.
 - Merging into `main` publishes. Put anything that changes the visible site on a branch and open a pull
   request.
 
 # Virtual lab
 
 Practice tools that let students try a technique before they stand at the bench. Each tool is one static
-page under `virtual-lab/`, with its sources under `_src/`.
+page under `virtual-lab/`, with its sources under `_src/`. The menu's Virtual lab page is `virtual-lab.html`
+in the root, which is separate from that folder.
 
 ## FPLC 3D trainer
 
@@ -41,6 +53,11 @@ request, and look at the page in a browser as well (add `shots` to a `walk.py` c
 
 Never edit `virtual-lab/fplc-3d/index.html` by hand. Change `_src/fplc-3d/src/`, rebuild, and commit the
 sources and the built files together.
+
+The page brings its own header and styles. From the site it uses `assets/css/site.css` (for the font) and
+`assets/images/favicon.svg`; `build.py` holds both paths, so change them there if those files move. Its own
+colour variables come after `site.css` and win over it: here `--teal` is `#0b7485`, which the site calls
+`--link`, and `--deep` is the site's `--navy`.
 
 ### Rules for this trainer
 
@@ -84,6 +101,7 @@ sample pump, the fraction collector and the waste container stand.
 
 - Tested in headless desktop Chrome at phone and desktop size. Not yet tried on a real phone.
 - The module layout follows the manual's example configuration, not the lab's own instrument.
-- Nothing on the site links to the trainer yet. `resources.html` has empty rows for such links.
+- Nothing on the site links to the trainer yet. `virtual-lab.html` has three empty rows for such
+  links.
 - An earlier 2D "FPLC run trainer" (a manual run with valves and a chromatogram) exists outside this
   repository. Its model is the basis of `src/engine.js`.
