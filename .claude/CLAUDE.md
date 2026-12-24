@@ -31,6 +31,19 @@ page under `virtual-lab/`, with its sources under `_src/`. The menu's Virtual la
 in the root, which is separate from that folder. It lists the tools: one `<div class="resource">`
 per tool, with a link and a short description.
 
+## Lab world
+
+- Page: `virtual-lab/lab/`, written by the build. Sources: `_src/lab-world/`; read its `README.md`, and
+  `PLAN.md` for the rules, the build order and the sources still to find.
+- A floor plan seen from above, in pixel art, that a student walks through. Five stations follow one protein
+  from gene to structure. Purification is open and leads to the FPLC 3D trainer; the other four say "coming".
+- Commands, from `_src/lab-world/`: `python3 build.py`, `node test/world.test.js`, and
+  `python3 test/walk.py` with `phone`, `desktop`, `calm` and `nocanvas`.
+- The methods are general, not the lab's own protocols. Facts come from published documents; a number
+  without one is marked illustrative. Every station can be reached on foot and from the list, and every word
+  is real HTML, never only in the picture. All art is original.
+- Nothing on the site links to it yet. Not yet tried on a real phone.
+
 ## FPLC 3D trainer
 
 - Page: `virtual-lab/fplc-3d/` (`index.html` and `three.min.js`, both written by the build).

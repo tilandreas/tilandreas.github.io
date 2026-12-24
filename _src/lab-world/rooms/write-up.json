@@ -1,0 +1,51 @@
+{
+  "id": "write-up",
+  "name": "Write-up room",
+  "floor": "floor-wood",
+  "at": [11, 22],
+  "rows": [
+    "BB.C..DD.",
+    "......G..",
+    ".........",
+    ".NN...MM.",
+    ".........",
+    "P.......P"
+  ],
+  "objects": {
+    "B": {
+      "sprite": "bookshelf",
+      "name": "Bookshelf",
+      "text": [
+        "Manuals and old lab notebooks. When you are not sure how a machine works, this is the first place to look."
+      ]
+    },
+    "D": {
+      "sprite": "bookshelf"
+    },
+    "C": {
+      "sprite": "coat-rack",
+      "name": "Lab coat and gloves",
+      "role": "coat"
+    },
+    "G": {
+      "sprite": "guide-down-0",
+      "name": "The guide",
+      "role": "guide"
+    },
+    "N": {
+      "sprite": "desk-notebook",
+      "name": "Your notebook",
+      "role": "notebook"
+    },
+    "M": {
+      "sprite": "desk-computer",
+      "name": "Computer",
+      "text": [
+        "You plan experiments and look at your data here. Write down what you did on the same day, while you still remember it."
+      ]
+    },
+    "P": {
+      "sprite": "plant"
+    }
+  }
+}

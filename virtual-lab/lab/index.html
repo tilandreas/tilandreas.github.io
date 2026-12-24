@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Lab world – Sørensen lab</title>
+<meta name="description" content="Walk through a small protein lab, from gene to structure, and find out what happens at each bench.">
+<link rel="icon" href="../../assets/images/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<style>
+/* The colours and the font come from the site's stylesheet. The world is the loud element; everything around it stays quiet. */
+* { box-sizing: border-box; }
+body { background: var(--bg-pale); color: var(--ink); font-family: 'Outfit', system-ui, sans-serif; font-weight: 300; font-size: 17px; line-height: 1.5; }
+h2, h3, p, ul { margin: 0; }
+button { font: inherit; color: inherit; }
+[hidden] { display: none !important; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+
+.top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px; padding: 14px 20px; background: var(--navy); }
+.top a { color: #ffffff; text-decoration: none; }
+.top .brand { font-weight: 500; font-size: 21px; letter-spacing: 0.04em; }
+.top .where { padding-bottom: 3px; border-bottom: 2px solid var(--gold); font-weight: 500; font-size: 13px; letter-spacing: 0.09em; text-transform: uppercase; }
+
+main { max-width: 1240px; margin: 0 auto; padding: 22px 16px 72px; display: flex; flex-direction: column; gap: 16px; }
+.lead { max-width: 62ch; }
+.lab { display: grid; gap: 14px; }
+.lab > * { min-width: 0; }
+.card { background: var(--bg-white); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
+.card h2 { font-weight: 600; font-size: 19px; line-height: 1.25; }
+.small { font-size: 14.5px; color: var(--ink-soft); }
+
+/* the world */
+.frame { background: var(--navy); border-radius: 10px; overflow: hidden; }
+#world { background: var(--navy); text-align: center; line-height: 0; }
+#world:focus-visible { outline-offset: -3px; }
+#view { image-rendering: pixelated; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
+.state { display: flex; flex-wrap: wrap; gap: 0 14px; padding: 6px 12px; min-height: 36px; align-items: center; color: #dbe7ea; font-size: 14px; }
+.state b { font-weight: 500; color: var(--gold); }
+
+/* the thumb controls: on touch screens and small windows, and out of the way while a text is open */
+.pad { display: none; justify-content: space-between; align-items: center; padding: 0 8px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+@media (max-width: 999px), (pointer: coarse) { .pad { display: flex; } }
+body.talking .pad { display: none; }
+.cross { display: grid; grid-template: repeat(3, 50px) / repeat(3, 50px); }
+.cross button, #act { border: 1px solid var(--navy); background: var(--bg-white); cursor: pointer; touch-action: none; }
+.cross button { border-radius: 8px; font-size: 18px; line-height: 1; padding: 0; }
+.cross button:active, .cross .on, #act:active { background: var(--navy); color: #ffffff; }
+.cross [data-d="up"] { grid-area: 1 / 2; } .cross [data-d="left"] { grid-area: 2 / 1; }
+.cross [data-d="right"] { grid-area: 2 / 3; } .cross [data-d="down"] { grid-area: 3 / 2; }
+#act { width: 84px; height: 84px; border-radius: 50%; background: var(--link); border-color: var(--link); color: #ffffff; font-weight: 500; }
+
+/* the panel */
+.talk { border-top: 4px solid var(--gold); }
+.talk p { max-width: 60ch; }
+.row { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+.btn { display: inline-flex; align-items: center; min-height: 44px; padding: 9px 16px; border: 1px solid var(--navy); border-radius: 8px; background: var(--bg-white); font-weight: 400; font-size: 15.5px; color: var(--ink); text-decoration: none; cursor: pointer; }
+.btn:hover { background: var(--bg-pale); }
+.btn.primary { background: var(--link); border-color: var(--link); color: #ffffff; font-weight: 500; }
+.btn.primary:hover { background: var(--navy); }
+.steps { list-style: none; padding: 0; display: flex; flex-direction: column; }
+.steps li { border-top: 1px solid var(--line); }
+.steps button { width: 100%; min-height: 56px; padding: 8px 4px; border: 0; background: none; display: grid; grid-template-columns: 1fr auto; gap: 0 12px; align-items: center; text-align: left; line-height: 1.3; cursor: pointer; }
+.steps button:hover { background: var(--bg-pale); }
+.steps b { font-weight: 500; }
+.steps small { grid-column: 1; font-size: 14.5px; color: var(--ink-soft); }
+.steps i { grid-area: 1 / 2 / span 2; font-style: normal; font-size: 13.5px; color: var(--ink-soft); }
+.steps i.ready { color: var(--link); font-weight: 500; }
+details { border-top: 1px solid var(--line); padding-top: 14px; }
+summary { min-height: 36px; font-weight: 500; color: var(--link); cursor: pointer; }
+details p, details li { max-width: 70ch; font-size: 15.5px; }
+details h3 { margin: 12px 0 2px; font-weight: 600; font-size: 16px; }
+details ul { padding-left: 20px; }
+
+@media (min-width: 1000px) {
+  .lab { grid-template-columns: minmax(0, 1fr) 380px; align-items: start; }
+  .left { grid-column: 1; grid-row: 1 / span 2; display: grid; gap: 14px; }
+  .side { grid-column: 2; display: grid; gap: 14px; }
+}
+@media (max-width: 999px) {
+  main { padding-top: 14px; gap: 10px; }
+  .title { gap: 8px; }
+  .lead { font-size: 16px; line-height: 1.4; }
+  .card { padding: 12px 14px; }
+  .left, .side { display: grid; gap: 12px; }
+}
+</style>
+</head>
+<body>
+<header class="top">
+  <a class="brand" href="../../index.html">Sørensen lab</a>
+  <a class="where" href="../../virtual-lab.html">Virtual lab</a>
+</header>
+
+<main>
+<div class="title"><h1>Lab world</h1></div>
+<p class="lead">Follow one protein from gene to structure. Walk between the rooms, or pick a station from the list.</p>
+<noscript><p>This page needs JavaScript. The <a href="../fplc-3d/">FPLC 3D trainer</a> and the other tools are on the <a href="../../virtual-lab.html">Virtual lab page</a>.</p></noscript>
+
+<div class="lab">
+  <div class="left">
+    <div class="frame" id="frame">
+      <div id="world" tabindex="0" role="application" aria-label="The lab, seen from above. Arrow keys walk, Enter talks to what is in front of you. Every station is also in the list Go to a station." aria-describedby="state"><canvas id="view" aria-hidden="true"></canvas></div>
+      <div class="state" id="state" aria-live="polite"><b id="room"></b><span id="front"></span></div>
+    </div>
+    <p id="noworld" hidden>Your browser cannot draw the lab. Nothing is lost: every station is in the list.</p>
+    <div class="pad" id="pad">
+      <div class="cross" role="group" aria-label="Walk">
+        <button type="button" data-d="up" aria-label="Walk up">▲</button><button type="button" data-d="left" aria-label="Walk left">◀</button><button type="button" data-d="right" aria-label="Walk right">▶</button><button type="button" data-d="down" aria-label="Walk down">▼</button>
+      </div>
+      <button type="button" id="act">Look</button>
+    </div>
+  </div>
+  <div class="side">
+    <section class="card talk" id="talk" aria-labelledby="who" hidden>
+      <h2 id="who"></h2>
+      <p id="says" aria-live="polite"></p>
+      <div class="row" id="moves"></div>
+    </section>
+    <section class="card" aria-labelledby="listhead">
+      <h2 id="listhead">Go to a station</h2>
+      <ul class="steps" id="list"></ul>
+      <p class="small" id="keys">On a keyboard: arrow keys or W A S D to walk, Enter or Space to look, Escape to close. With a mouse or a finger: tap where you want to go, or tap a bench.</p>
+    </section>
+  </div>
+</div>
+
+<details id="about">
+  <summary>About this lab and what it says</summary>
+  <h3>What it is</h3>
+  <p>An original world drawn for this site. It has no points, no levels and no timer. The rooms follow a generic protein lab, not a real floor plan, and the instruments are generic machines of their type.</p>
+  <h3>Where the facts come from</h3>
+  <p>The short texts in the rooms, and the purification station here, are general knowledge written without numbers. They do not come from a specific document and have not been checked against one. The FPLC 3D trainer has its own list of sources.</p>
+  <p>The four stations that are still being built will list their sources when they open, and mark every number that has none.</p>
+  <h3>What it does not do</h3>
+  <ul><li>It does not simulate the machines in the rooms. Only the purification station leads to a simulation.</li><li>It does not replace the safety training and the protocols of your own lab.</li></ul>
+  <h3>What it remembers</h3>
+  <p>Your lab coat and the stations you have finished are kept in this browser only. <button type="button" class="btn" id="forget">Start over</button></p>
+</details>
+</main>
+
+<script type="application/json" id="data">{"palette":{"n":"#0c2f38","t":"#0b5a6e","k":"#0b7485","g":"#e3b341","i":"#16242e","s":"#51606b","l":"#cbd5da","p":"#f4f7f8","m":"#e7edf0","w":"#ffffff","S":"#9fb6bc","G":"#a9d6dc","a":"#e9cf9a","f":"#e07a3f","h":"#6b4630","c":"#d9a07a"},"sprites":{"chromatography":[".......kkk....kkk....kkk........................",".......kkk....kkk....kkk........................","......SSSSS..SSSSS..SSSSS.......................","......SGGGS..SGGGS..SGGGS.......................","......SGGGS..SGGGS..SGGGS.......................","......SkkkS..SpppS..SkkkS.......................","......SkkkS..SpppS..SkkkS.......................","......SkkkS..SpppS..SkkkS.......................","...sssSSSSSssSSSSSssSSSSSssssss.................","...sSSSSSSSSSSSSSSSSSSSSSSSSSSs.................","...ssssssssssssssssssssssssssss.................",".kk.swwwwwwwwwwwwwwwwwwwwwwwws..................",".kk.swwwwwwwwwwwwwwwwwwwwwwwws..................",".kk.slllllllllllllllllllllllls..................",".kk.sllllllllllllllllllllllllskkkkkkkkkl........",".kk.sllllnllllllnllllllnllllls........ll........",".kk.slllnnnllllnnnllllnnnlllls........ll........",".kk.sllnngnnllnngnnllnngnnllls........ll........",".kk.slllnnnllllnnnllllnnnlllls........ll........",".kk.sllllnllllllnllllllnllllls........ll........",".kk.slllllllllllllllllllllllls........ll........",".kk.slllllllllllllllllllllllls........ll........",".kk.slllllllllllllllllnnnnnnls......SSllSSS.....",".kk.sllllnllllllnlllllnnnnnnls.....SSSllSSSS....",".kk.slllnnnllllnnnllllnGGGGnls....SSnnllnnnSS...",".kk.sllnngnnllnngnnlllnnnnnnls...SSnwnnnnnwnSS..",".kk.slllnnnllllnnnllllnnnnnnls...SSnknnnnnknSS..",".kk.sllllnllllllnlllllngggnnls...SSnnnnlnnnnSS..",".kk.slllllllllllllllllnnnnnnls..SSnwnnlllnnwnSS.",".kk.slllllllllllllllllnnnnnnls...SSknnnlnnnkSS..","..kkkkkkkkllllllllllllnnnnnnls...SSnnnnnnnnnSS..","sssssllllllllllllllllllllllllssssSSnnwnnnwnnSSss","spppsllllllllllllllllllllllllsppppSSnknnnknSSpps","spppsssssssssssssssssssssssssspppppSSSSnSSSSppps","spppppppppppppppppppppppppppppppppppSSSSSSSpppps","sssssssssssssssssssssssssssssssssssssssSssssssss","nttttttttttttttttttttttttttttttttttttttttttttttn","nttttttttttttttttttttttttttttttttttttttttttttttn","nttttttttttttttttttttttttttttttttttttttttttttttn","nttttttttttttttttttttttttttttttttttttttttttttttn","nttttttttttttttttttttttttttttttttttttttttttttttn","nttttttttttttttttttttttttttttttttttttttttttttttn","nttttttttttttttttttttttttttttttttttttttttttttttn","nttttttttttttttttttttttttttttttttttttttttttttttn","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",".iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii."],"cold-shelf":["ssssssssssssssssssssssssssssssss","sSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSs","sSnnkkknnnkkknnnkkknnnnnkkknnnSs","sSnnkkknnnkkknnnkkknnnnnkkknnnSs","sSnSSSSSnSSSSSnSSSSSnnnSSSSSnnSs","sSnSGGGSnSGGGSnSGGGSnnnSGGGSnnSs","sSnSGGGSnSGGGSnSGGGSnnnSGGGSnnSs","sSnSaaaSnSpppSnSpppSnnnSkkkSnnSs","sSnSaaaSnSpppSnSpppSnnnSkkkSnnSs","sSnSaaaSnSpppSnSpppSnnnSkkkSnnSs","sSnSSSSSnSSSSSnSSSSSnnnSSSSSnnSs","sSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSs","sSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSs","sSnnkkknnnkkknnnkkknnnnnkkknnnSs","sSnnkkknnnkkknnnkkknnnnnkkknnnSs","sSnSSSSSnSSSSSnSSSSSnnnSSSSSnnSs","sSnSGGGSnSGGGSnSGGGSnnnSGGGSnnSs","sSnSGGGSnSGGGSnSGGGSnnnSGGGSnnSs","sSnSkkkSnSaaaSnSpppSnnnSpppSnnSs","sSnSkkkSnSaaaSnSpppSnnnSpppSnnSs","sSnSkkkSnSaaaSnSpppSnnnSpppSnnSs","sSnSSSSSnSSSSSnSSSSSnnnSSSSSnnSs","sSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSs","sSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSs","sSnnkkknnnkkknnnkkknnnnnkkknnnSs","sSnnkkknnnkkknnnkkknnnnnkkknnnSs","sSnSSSSSnSSSSSnSSSSSnnnSSSSSnnSs","sSnSGGGSnSGGGSnSGGGSnnnSGGGSnnSs","sSnSGGGSnSGGGSnSGGGSnnnSGGGSnnSs","sSnSpppSnSkkkSnSaaaSnnnSpppSnnSs","sSnSpppSnSkkkSnSaaaSnnnSpppSnnSs","sSnSpppSnSkkkSnSaaaSnnnSpppSnnSs","sSnSSSSSnSSSSSnSSSSSnnnSSSSSnnSs","sSSSSSSSSSSSSSSSSSSSSSSSSSSSSSSs","ssssssssssssssssssssssssssssssss",".iiiiiiiiiiiiiiiiiiiiiiiiiiiiii."],"ice-bench":["................................","................................","................................","................................","........ss...ss.................","........gg...ff.................","........gg...ff.................","....nwwwggwwwffwwn..............","....nwwGggwwwffwwn.....kkk......","....nwwwwwwGwwwwwn.....kkk......","....nwwwwwwwwwwwwn....SSSSS.....","....nkkkkkkkkkkkkn....SGGGS.....","ssssnkkkkkkkkkkkknssssSGGGSsssss","spppnkkkkkkkkkkkknppppSpppSpppps","spppnkkkkkkkkkkkknppppSpppSpppps","spppnkkkkkkkkkkkknppppSpppSpppps","spppnkkkkkkkkkkkknppppSSSSSpppps","spppnnnnnnnnnnnnnnppppppppppppps","spppppppppppppppppppppppppppppps","spppppppppppppppppppppppppppppps","spppppppppppppppppppppppppppppps","slllllllllllllllllllllllllllllls","ssssssssssssssssssssssssssssssss","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn","ntttttttttttttttnttttttttttttttn","nttttttSSSttttttnttttttSSStttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",".iiiiiiiiiiiiiiiiiiiiiiiiiiiiii."],"glow-discharger":["................................","....................G...........",".................GGGGGGG........","................GGwGGGGGG.......","................GwGGGGGGG.......","................GwGGGGGGG.......","...............GGGGGGGGGGG......","................GGGGGGGGG.......","................GGgggggGG.......","....ssssssssssssssssssssssss....","....slllllllllssssssssssssss....","....slllllllllllllllGlllllls....","ssssslllllllllllkklllllllllsssss","spppslllllllllllkklllllllllsppps","spppslnnnnnnlllllllllllllllsppps","spppslnfffnnlllllllllllllllsppps","spppslnnnnnnlllllllllllllllsppps","spppsllllllllllllllllllllllsppps","spppssssssssssssssssssssssssppps","spppppppppppppppppppppppppppppps","spppppppppppppppppppppppppppppps","slllllllllllllllllllllllllllllls","ssssssssssssssssssssssssssssssss","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn","ntttttttttttttttnttttttttttttttn","nttttttSSSttttttnttttttSSStttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",".iiiiiiiiiiiiiiiiiiiiiiiiiiiiii."],"plunge-freezer":["................................................","................................................","........ssssssssssssssssssss....................","........sSSSSSSSSSSSSSSSSSSs....................","........sSSSSSSSSSSSSSSSSSSs....................","........sSSSSSSSSSSSSSSSSSSs....................","........sSSSSSSSSSSSSSSSSSSs....................","........sllllllllsllllllllls....................","........sllllllllsllllllllls....iiiiiiiiiiii....","........slllkkkkkskkkkkkllls....innnnnnnnnni....","........slllkGGGGsGGGGGkllls....innnnnnnnnni....","........slllkGGGGsGGGGGkllls....innGGGGGnnni....","........slllkSSSGsGGSSSkllls....innnnnnnnnni....","........slllkSwSGsGGSwSkllls....innGGGGGGnni....","........slllkSwSGsGGSwSkllls....innnnnnnnnni....","........slllkSSSGsGGSSSkllls....inngggnnnnni....","........slllkGGGGsGGGGGkllls....innnnnnnnnni....","........slllkGGGGsGGGGGkllls....innnnnnnnnni....","........slllkGGGGsGGGGGkllls....issssssssssi....","........slllkkkkkgkkkkkkllls....issssssssssi....","........sllllllllgllllllllls....issssssssssi....","........sllllllllsllllllllls....issssssssssi....","........slllllllllSlllllllls....iiiiiiiiiiii....","........slllllllSSSSSlllllls........ssss........","........sllllllSSSGSSSllllls........ssss........","........sllllllSSGGGSSllllls........ssss........","........slllllSSGGGGGSSlllls........ssss........","........sllllllSSGGGSSllllls........ssss........","........sllllllSSSGSSSllllls........ssss........","ssssssssslllllllSSSSSllllllsssssssssssssssssssss","spppppppslllllllllSllllllllsppppppppppppppppppps","spppppppssssssssssssssssssssppppppppppppppppppps","spppppppppppppppppppppppppppppppppppppppppppppps","ssssssssssssssssssssssssssssssssssssssssssssssss","nttttttttttttttttttttttttttttttttttttttttttttttn","nttttttttttttttttttttttttttttttttttttttttttttttn","nttttttttttttttttttttttttttttttttttttttttttttttn","nttttttttttttttttttttttttttttttttttttttttttttttn","nttttttttttttttttttttttttttttttttttttttttttttttn","nttttttttttttttttttttttttttttttttttttttttttttttn","nttttttttttttttttttttttttttttttttttttttttttttttn","nttttttttttttttttttttttttttttttttttttttttttttttn","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",".iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii."],"grid-boxes":["................................","................................","................................","................................","................................","................................","................................","................................","..................g.............","................ggggg...........","........g.......gngng...........","......ggggg....ggggggg...g......","ssssssgngngsssssgngngssgggggssss","sppppgggggggppppgggggppgngngppps","spppppgngngpppppppgpppgggggggpps","spppppgggggppppppppppppgngngppps","sppssssssssppppppppppppgggggppps","sppppppppppppppppppppppppgppppps","spppppppppppppppppppppppppppppps","spppppppppppppppppppppppppppppps","spppppppppppppppppppppppppppppps","slllllllllllllllllllllllllllllls","ssssssssssssssssssssssssssssssss","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn","ntttttttttttttttnttttttttttttttn","nttttttSSSttttttnttttttSSStttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",".iiiiiiiiiiiiiiiiiiiiiiiiiiiiii."],"dewar":["....nnnnnnnn....","....nnnnnnnn....","....nnnnnnnn....",".....ssssss.....",".....ssssss.....",".....ssssss.....","...SSSSSSSSSS...","...SSSSSSSSSS...",".ssssssssssssss.",".sSSSSSSSSSSSSs.",".sSwwSSSSSSSSSs.",".sSwwSSSSSSSSSs.",".sSwwSSSSSSSSSs.",".sSwwSSSSSSSSSs.",".sSwwSSSSSSSSSs.",".sSwkkkkkkkkSSs.",".sSwkkkkkkkkSSs.",".sSwkkwwwwkkSSs.",".sSwkkwwwwkkSSs.",".sSwkkkkkkkkSSs.",".sSwkkkkkkkkSSs.",".sSwwSSSSSSSSSs.",".sSwwSSSSSSSSSs.",".sSwwSSSSSSSSSs.",".sSwwSSSSSSSSSs.",".sSSSSSSSSSSSSs.",".sSSSSSSSSSSSSs.",".ssssssssssssss.","..iiiiiiiiiiii..","..iiiiiiiiiiii.."],"microscope":["..............ssssssssssssssssssss..............","..............slSwwSSSSSSSSSSSSSls..............","..............slSwwSSSSSSSSSSSSSls..............","..............slSwwSSSSSSSSSSSSSls..............","..............slSwwSSSSSSSSSSSSSls..............","..............slSwwSSSSSSSSSSSSSls..............","..............sllwwlllllllllllllls..............","..............sllwwlllllllllllllls..............","............ssssswwsssssssssssssssss............","............sSSSSwwSSSSSSSSSSSSSSSSs............","............sSSSSwwSSSSSSSSSSSSSSSSs............","............sSSSSwwSSSSSSSSSSSSSSSSs............","............ssssswwsssssssssssssssss............","..............sllwwlllllllllllllls..............","..............sllwwlllllllllllllls..............","..............sttwwtttttttttttttts..............","..............sttwwtttttttttttttts..............","..............sttwwtttttttttttttts..............","..............sttwwtttttttttttttts..............","..............sllwwlllllllllllllls..............","..............sllwwlllllllllllllls..............","............ssssswwsssssssssssssssss............","............sSSSSwwSSSSSSSSSSSSSSSSsiiiiiiii....","........nnnnnSSSSwwSSSSSSSSSSSSSSSSsissssssi....","........nkkknSSSSwwSSSSSSSSSSSSSSSSsissssssi....","........nkkknSSSSwwSSSSSSSSSSSSSSSSsissssssi....","........nnnnnsssswwsssssssssssssssssiiiiiiii....","..............sllwwlllllllllllllls..............","..............sllwwlllllllllllllls..............","..............sggwwggggggggggggggs..............","..............sggwwggggggggggggggs..............","..............sggwwggggggggggggggs..............","..............sllwwlllllllllllllls..............","..............sllwwlllllllllllllls..............","..............slnwwnnnnnnnnnnnnnls..............","..............slnwwnnnnnnnnnnnnnls..............","..............slnwwGGGGGnnnnnnnnls..............","..............slnwwGGGGGnnnnnnnnls..............","..............slnwwnnnnnnnnnnnnnls..............","..............slnwwnnnnnnnnnnnnnls..............","..............slnwwnnnnnnnnnnnnnls..............","..............slnnnnnnnnnnnnnnnnls..............","..............slllllllllllllllllls..............","..........ssssssssssssssssssssssssssss..........","..........ssssssssssssssssssssssssssss..........","..........ssssssssssssssssssssssssssss.........."],"floor-lab":["mmmmmmmmmmmmmmml","mmmmmmmmmmmmmmml","mmmmmmmmmmmmmmml","mmmmmmmmmmmmmmml","mmmmmmmmmmmmmmml","mmmmmmmmmmmmmmml","mmmmmmmmmmmmmmml","mmmmmmmmmmmmmmml","mmmmmmmmmmmmmmml","mmmmmmmmmmmmmmml","mmmmmmmmmmmmmmml","mmmmmmmmmmmmmmml","mmmmmmmmmmmmmmml","mmmmmmmmmmmmmmml","mmmmmmmmmmmmmmml","llllllllllllllll"],"floor-corridor":["llllllllllllllll","llllllllllllllll","lllllllllllllmll","llllllllllllllll","lllmllllllllllll","llllllllllllllll","llllllllllllllll","llllllllllllllll","llllllllllllllll","lllllllllllmllll","llllllllllllllll","llllllllllllllll","llllllmlllllllll","llllllllllllllll","llllllllllllllll","SSSSSSSSSSSSSSSS"],"floor-cold":["GGGGGGGGmmmmmmmm","GGGGGGGGmmmmmmmm","GGGGGGGGmmmmmmmm","GGGGGGGGmmmmmmmm","GGGGGGGGmmmmmmmm","GGGGGGGGmmmmmmmm","GGGGGGGGmmmmmmmm","GGGGGGGGmmmmmmmm","mmmmmmmmGGGGGGGG","mmmmmmmmGGGGGGGG","mmmmmmmmGGGGGGGG","mmmmmmmmGGGGGGGG","mmmmmmmmGGGGGGGG","mmmmmmmmGGGGGGGG","mmmmmmmmGGGGGGGG","mmmmmmmmGGGGGGGG"],"floor-wood":["aaaaacaaaaaaaaaa","aaaaacaaaaaaaaaa","aaaaacaaaaaaaaaa","cccccccccccccccc","aaaaaaaaaaaacaaa","aaaaaaaaaaaacaaa","aaaaaaaaaaaacaaa","cccccccccccccccc","aaacaaaaaaaaaaaa","aaacaaaaaaaaaaaa","aaacaaaaaaaaaaaa","cccccccccccccccc","aaaaaaaaaacaaaaa","aaaaaaaaaacaaaaa","aaaaaaaaaacaaaaa","cccccccccccccccc"],"floor-door":["sSSSSSSSSSSSSSSs","sSSSSSSSSSSSSSSs","sSSSSSSSSSSSSSSs","sSSllllllllllSSs","sSSSSSSSSSSSSSSs","sSSSSSSSSSSSSSSs","sSSSSSSSSSSSSSSs","sSSllllllllllSSs","sSSSSSSSSSSSSSSs","sSSSSSSSSSSSSSSs","sSSSSSSSSSSSSSSs","sSSllllllllllSSs","sSSSSSSSSSSSSSSs","sSSSSSSSSSSSSSSs","sSSSSSSSSSSSSSSs","sSSSSSSSSSSSSSSs"],"wall-top":["nnnnnnnnnnnnnnnn","nnnnnnnnnnnnnnnn","nnnnnnnnnnnnnnnn","nnnnnnnnnnnnnnnn","nnnnnnnnnnnnnnnn","nnnnnnnnnnnnnnnn","nnnnnnnnnnnnnnnn","nnnnnnnnnnnnnnnn","nnnnnnnnnnnnnnnn","nnnnnnnnnnnnnnnn","nnnnnnnnnnnnnnnn","nnnnnnnnnnnnnnnn","nnnnnnnnnnnnnnnn","nnnnnnnnnnnnnnnn","nnnnnnnnnnnnnnnn","nnnnnnnnnnnnnnnn"],"wall-face":["nnnnnnnnnnnnnnnn","nnnnnnnnnnnnnnnn","nnnnnnnnnnnnnnnn","nnnnnnnnnnnnnnnn","nnnnnnnnnnnnnnnn","tttttttttttttttt","pppppppppppppppp","pppppppppppppppp","pppppppppppppppp","pppppppppppppppp","pppppppppppppppp","pppppppppppppppp","llllllllllllllll","SSSSSSSSSSSSSSSS","SSSSSSSSSSSSSSSS","ssssssssssssssss"],"glass":["SSSSSSSSSSSSSSSS","SSSSSSSSSSSSSSSS","GGGGGGGGGGGGGGGG","GGGGGGGGGGGGGGGG","GGGGGGGGGGGGGGGG","GGGGGGGGGGGGGGGG","GGGGGGGGGGGGGGGG","GGGGGGGGGwGGGGGG","GGGGGGGGwGGGGGGG","GGGGGGGwGGGGGGGG","GGGGGGwGGGwGGGGG","GGGGGwGGGwGGGGGG","GGGGwGGGwGGGGGGG","GGGGGGGGGGGGGGGG","GGGGGGGGGGGGGGGG","GGGGGGGGGGGGGGGG","GGGGGGGGGGGGGGGG","SSSSSSSSSSSSSSSS","SSSSSSSSSSSSSSSS","ssssssssssssssss"],"marker":["....n....","...ngn...","..ngggn..",".ngggggn.","ngggggggn",".ngggggn.","..ngggn..","...ngn...","....n...."],"casting-stand":["................................","................................","................................","................................","....sssssssssss..sssssssssss....","....sSSSSSSSSSs..sSSSSSSSSSs....","....sSwGwGwGwSs..sSwGwGwGwSs....","....sSwGwGwGwSs..sSwGwGwGwSs....","....sSGGGGGGGSs..sSGGGGGGGSs....","....sSGGGGGGGSs..sSGGGGGGGSs....","....sSGGGGGGGSs..sSGGGGGGGSs....","....sSGGGGGGGSs..sSGGGGGGGSs....","sssssSGGGGGGGSssssSGGGGGGGSsssss","spppsSGGGGGGGSsppsSGGGGGGGSsppps","spppsSGGGGGGGSsppsSGGGGGGGSsppps","spppsSGGGGGGGSsppsSGGGGGGGSsppps","sppsssssssssssssssssssssssssspps","sppsssssssssssssssssssssssssspps","sppsssssssssssssssssssssssssspps","spppppppppppppppppppppppppppppps","spppppppppppppppppppppppppppppps","slllllllllllllllllllllllllllllls","ssssssssssssssssssssssssssssssss","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn","ntttttttttttttttnttttttttttttttn","nttttttSSSttttttnttttttSSStttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",".iiiiiiiiiiiiiiiiiiiiiiiiiiiiii."],"gel-tank":[".........ff..........ii.........",".........ff..........ii.........","......nnnffnnnnnnnnnniinnn......","......nnnnnnnnnnnnnnnnnnnn......","......nnnnnnnnnnnnnnnnnnnn......","......kGGGGGGGGGGGGGGGGGGk......","......kGGGGGGGGGGGGGGGGGGk......","......kGGkkkkkkkkkkkkkkGGk......","......kGGkkppppppppppkkGGk......","......kGGkkpttpppppppkkGGk......","......kGGkkppppptttppkkGGk......","......kGGkkppppppppppkkGGk......","sssssskGGkkpttpppppppkkGGkssssss","spppppkGGkkppppppppppkkGGkppppps","spppppkGGkkppppppppppkkGGkppppps","spppppkGGkkkkkkkkkkkkkkGGkppppps","spppppkGGkkkkkkkkkkkkkkGGkppppps","spppppkGGGGGGGGGGGGGGGGGGkppppps","spppppkkkkkkkkkkkkkkkkkkkkppppps","spppppppppppppppppppppppppppppps","spppppppppppppppppppppppppppppps","slllllllllllllllllllllllllllllls","ssssssssssssssssssssssssssssssss","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn","ntttttttttttttttnttttttttttttttn","nttttttSSSttttttnttttttSSStttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",".iiiiiiiiiiiiiiiiiiiiiiiiiiiiii."],"power-supply":["................................","................................","................................","................................","......iiiiiiiiiiiiiiiiiiii......","......issssssssssssssssssi......","......isnnnnnnnnnnssfffssi......","......isnnnnnnnnnnssfffssi......","......isnffnffnffnssfffssi......","......isnnnnnnnnnnsssssssi......","......isnnnnnnnnnnsssssssi......","......isssssssssssssiiissi......","ssssssisssssssssssssiiississssss","spppppisgggsskkkssssiiissippppps","spppppisgggsskkksssssssssippppps","spppppissssssssssssssssssippppps","spppppissssssssssssssssssippppps","spppppiiiiiiiiiiiiiiiiiiiippppps","spppppppppppppppppppppppppppppps","spppppppppppppppppppppppppppppps","spppppppppppppppppppppppppppppps","slllllllllllllllllllllllllllllls","ssssssssssssssssssssssssssssssss","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn","ntttttttttttttttnttttttttttttttn","nttttttSSSttttttnttttttSSStttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",".iiiiiiiiiiiiiiiiiiiiiiiiiiiiii."],"gel-imager":["......ssssssssssssssssssss......","......sSSSSSSSSSSSSSSSSSSs......","......sSSSSSSSSSSSSSSSSSSs......","......sSSSSSSSSSSSSSSSSSSs......",".ssssssssssssssssssssssssssssss.",".slllllllllllllllllllllllllllls.",".slllllllllllllllllllllllllllls.",".slllllllllllllllllllllllllllls.",".slllssssssssssssssssssssssllls.",".slllsnnnnnnnnnnnnnnnnnnnnsllls.",".slllsnppppppppppppppppppnsllls.",".slllsnptttppppppppppppppnsllls.",".slllsnpppppptttpppppppppnsllls.",".slllsnptttppppppppppppppnsllls.",".slllsnppppppppppppppppppnsllls.",".slllsnptttpptttpptttptttnsllls.",".slllsnppppppppppppppppppnsllls.",".slllsnptttppppppppppppppnsllls.",".slllsnpppppptttpppppppppnsllls.",".slllsnppppppppppppppppppnsllls.",".slllsnnnnnnnnnnnnnnnnnnnnsllls.",".slllssssssssssssssssssssssllls.",".slllllllllllllllllllllllllllls.",".slllllllllllllllllllllllllllls.",".slllllllllllllllllllllllllllls.",".sllllsssssssssssssssssssslllls.",".sllllsSSSSSSSSSSSSSSSSSSslllls.",".sllllsSSSSSSSnnnnSSSSSSSslllls.",".sllllsSSSSSSSSSSSSSSSSSSslllls.",".sllllsSSSSSSSSSSSSSSSSSSslllls.",".sllllsssssssssssssssssssslllls.",".slllllllllllllllllllllllllllls.",".slllllllllllllllllllllllllllls.",".slllllllllllllllllllllllllllls.",".siiiiiiiiiiiiiiiiiiiiiiiiiiiis.","................................"],"bench-gel":["................................................","................................................","................................................","................................................","................................................","................................................",".....................ss.ss.ssss.................",".....................kk.kk.kkkk......kkk........","...SSSSSSSSSSSSSS...skkskkskkkks.....kkk........","...SppppppppppppS...skklkklkkkks....SSSSS.......","...SpttppttppttpS...skklkklkkkks....SGGGS.......","...SppppppppppppS...slllllllllls....SGGGS.......","sssSppppppppppppSssssllllllllllsssssSkkkSsssssss","sppSpttppppppttpSpppsllllllllllsppppSkkkSpppppps","sppSpppppttpppppSpppsllllllllllsppppSkkkSpppppps","sppSppppppppppppSpppsllllllllllsppppSSSSSpppppps","sppSSSSSSSSSSSSSSpppssssssssssssppppppppppppppps","spppppppppppppppppppppppppppppppppppppppppppppps","spppppppppppppppppppppppppppppppppppppppppppppps","spppppppppppppppppppppppppppppppppppppppppppppps","spppppppppppppppppppppppppppppppppppppppppppppps","slllllllllllllllllllllllllllllllllllllllllllllls","ssssssssssssssssssssssssssssssssssssssssssssssss","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn","ntttttttttttttttntttttttttttttttnttttttttttttttn","nttttttSSSttttttnttttttSSSttttttnttttttSSStttttn","ntttttttttttttttntttttttttttttttnttttttttttttttn","ntttttttttttttttntttttttttttttttnttttttttttttttn","ntttttttttttttttntttttttttttttttnttttttttttttttn","ntttttttttttttttntttttttttttttttnttttttttttttttn","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",".iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii."],"shaking-incubator":[".ssssssssssssssssssssssssssssss.",".slllllllllllllllllllllllllllls.",".slllnnnnnnnnnlllllllllllllllls.",".slllnfffffnnnlllllllllllllllls.",".slllnnnnnnnnnlllllllllllllllls.",".slllnnnnnnnnnlllllllllllllllls.",".slllllllllllllllllllllllllllls.",".sSSSSSSSSSSSSSSSSSSSSSSSSSSSSs.",".sSSSSSSSSSSSSSSSSSSSSSSSSSSSSs.",".sSSssssssssssssssssssssssssSSs.",".sSSsnnnnnnnnnnnnnnnnnnnnnnsSSs.",".sSSsnnnnnnnnnnnnnnnnnnnnnnsSSs.",".sSSsnnnnnnnnnnnnnnnnnnnnnnsSSs.",".sSSsnnnnnnnnnnnnnnnnnnnnnnsSSs.",".sSSsnnnnGGGnnnnnnnnGGGnnnnsSSs.",".sSSsnnnnGGGnnnnnnnnGGGnnnnsSSs.",".sSSsnnnnGGGnnnnnnnnGGGnnnnsSSs.",".sSSsnnnSSSSSnnnnnnSSSSSnnnsSSs.",".sSSsnnGGGGGGGnnnnGGGGGGGnnsSSs.",".sSSsnSGGGGGGGSnnSGGGGGGGSnsSSs.",".sSSsnaaaaaaaaannaaaaaaaaansSSs.",".sSSsnaaaaaaaaannaaaaaaaaansSSs.",".sSSsnaaaaaaaaannaaaaaaaaansSSs.",".sSSsSSSSSSSSSSSSSSSSSSSSSSsSSs.",".sSSsSSSSSSSSSSSSSSSSSSSSSSsSSs.",".sSSssssssssssssssssssssssssSSs.",".sSSSSSSSSSSSSSSSSSSSSSSSSSSSSs.",".sSSSSSSSSSSSSSSSSSSSSSSSSSSSSs.",".sSSSSSSSSSSSSSSSSSSSSSSSSSSSSs.",".sSSSSSSSSSssssssssssSSSSSSSSSs.",".sSSSSSSSSSssssssssssSSSSSSSSSs.",".sSSSSSSSSSSSSSSSSSSSSSSSSSSSSs.",".sSSSSSSSSSSSSSSSSSSSSSSSSSSSSs.",".sSSSSSSSSSSSSSSSSSSSSSSSSSSSSs.",".siiiiiiiiiiiiiiiiiiiiiiiiiiiis.","................................"],"flasks":["................................","................................","................................","................................","................................","................................","................................","................................","...............GGG..............","......GGG......GGG......GGG.....","......GGG......GGG......GGG.....","......GGG.....SSSSS.....GGG.....","sssssSSSSSsssGGGGGGGsssSSSSSssss","spppGGGGGGGpSGGGGGGGSpGGGGGGGpps","sppSGGGGGGGSgggggggggSGGGGGGGSps","sppaaaaaaaaagggggggggaaaaaaaaaps","sppaaaaaaaaagggggggggaaaaaaaaaps","sppaaaaaaaaapppppppppaaaaaaaaaps","spppppppppppppppppppppppppppppps","spppppppppppppppppppppppppppppps","spppppppppppppppppppppppppppppps","slllllllllllllllllllllllllllllls","ssssssssssssssssssssssssssssssss","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn","ntttttttttttttttnttttttttttttttn","nttttttSSSttttttnttttttSSStttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",".iiiiiiiiiiiiiiiiiiiiiiiiiiiiii."],"spectrophotometer":["................................","................................","................................","................................","................................","....ssssssssssssssssGGGsssss....","....snnnnnnnnnnlllllGGGlllls....","....snnnnnnnggnlllssGGGsssls....","....snnnnnggnnnlllssaaasssls....","....snnnggnnnnnlllssaaasssls....","....snggnnnnnnnlllssaaasssls....","....snnnnnnnnnnlllssssssssls....","sssssnnnnnnnnnnlllsssssssslsssss","spppsllllllllllllllllllllllsppps","spppsllllllllllllllllllllllsppps","spppslkkllkklllllllllllllllsppps","spppslkkllkklllllllllllllllsppps","spppsllllllllllllllllllllllsppps","spppssssssssssssssssssssssssppps","spppppppppppppppppppppppppppppps","spppppppppppppppppppppppppppppps","slllllllllllllllllllllllllllllls","ssssssssssssssssssssssssssssssss","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn","ntttttttttttttttnttttttttttttttn","nttttttSSSttttttnttttttSSStttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",".iiiiiiiiiiiiiiiiiiiiiiiiiiiiii."],"plates":["................................","................................","................................","................................","................................","................................","................................","....SSSSSSSS....................","....SafaaaaS....................","....SaaaafaS....................","....SSSSSSSS...SSSSSSSS.........","....SafaaaaS...SafaaaaS.........","ssssSaaaafaSsssSaaaafaSsSSSSSSss","spppSSSSSSSSpppSSSSSSSSpSafaaSps","spppSafaaaaSpppSafaaaaSpSaaaafps","spppSaaaafaSpppSaaaafaSpSSSSSSps","spppSSSSSSSSpppSSSSSSSSpppppppps","spppppppppppppppppppppppppppppps","spppppppppppppppppppppppppppppps","spppppppppppppppppppppppppppppps","spppppppppppppppppppppppppppppps","slllllllllllllllllllllllllllllls","ssssssssssssssssssssssssssssssss","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn","ntttttttttttttttnttttttttttttttn","nttttttSSSttttttnttttttSSStttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",".iiiiiiiiiiiiiiiiiiiiiiiiiiiiii."],"bench-expression":["................................................","................................................","................................................","................................................","................................................","................................................","..........................ss.ss.ssss............","..........................aa.aa.aaaa............","................GGG......saasaasaaaas...........","......GGG.......GGG......saalaalaaaas...........","......GGG.......GGG......saalaalaaaas...........","......GGG......SSSSS.....slllllllllls...........","sssssSSSSSssssGGGGGGGsssssllllllllllssssssssssss","spppGGGGGGGppSGGGGGGGSpppsllllllllllsppSSSSSSpps","sppSGGGGGGGSpgggggggggpppsllllllllllsppSaaaaSpps","sppaaaaaaaaapgggggggggpppsllllllllllsppSaaaaSpps","sppaaaaaaaaapgggggggggpppssssssssssssppSSSSSSpps","sppaaaaaaaaappppppppppppppppppppppppppppppppppps","spppppppppppppppppppppppppppppppppppppppppppppps","spppppppppppppppppppppppppppppppppppppppppppppps","spppppppppppppppppppppppppppppppppppppppppppppps","slllllllllllllllllllllllllllllllllllllllllllllls","ssssssssssssssssssssssssssssssssssssssssssssssss","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn","ntttttttttttttttntttttttttttttttnttttttttttttttn","nttttttSSSttttttnttttttSSSttttttnttttttSSStttttn","ntttttttttttttttntttttttttttttttnttttttttttttttn","ntttttttttttttttntttttttttttttttnttttttttttttttn","ntttttttttttttttntttttttttttttttnttttttttttttttn","ntttttttttttttttntttttttttttttttnttttttttttttttn","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",".iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii."],"thermocycler":["................................","................................",".......ssssssssssssssssss.......",".......sSSSSSSSSSSSSSSSSs.......",".......sSSSSSSSSSSSSSSSSs.......",".......sSSSSSSSSSSSSSSSSs.......",".......sSSSSSSSSSSSSSSSSs.......",".......sSSSSSSSSSSSSSSSSs.......",".......sSSSSSSSSSSSSSSSSs.......",".......slllllllllllllllls.......",".......slllllllllllllllls.......",".......sllnnnnnnnnllgggls.......","ssssssssllnnnnnnnnllggglssssssss","sppppppsllnGGGGnnnllllllspppppps","sppppppsllnnnnnnnnllkkklspppppps","sppppppsllnnnnnnnnllkkklspppppps","sppppppsllllllllllllllllspppppps","sppppppsllllllllllllllllspppppps","sppppppsssssssssssssssssspppppps","spppppppppppppppppppppppppppppps","spppppppppppppppppppppppppppppps","slllllllllllllllllllllllllllllls","ssssssssssssssssssssssssssssssss","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn","ntttttttttttttttnttttttttttttttn","nttttttSSSttttttnttttttSSStttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",".iiiiiiiiiiiiiiiiiiiiiiiiiiiiii."],"heat-block":["................................","................................","................................","................................","................................",".........ss..ss..ss..ss.........",".......iikkiikkiikkiikkii.......",".......iSkkSSkkSSkkSSkkSi.......",".......iSkkSSkkSSkkSSkkSi.......",".......iSkkSSkkSSkkSSkkSi.......",".......iSSSSSSSSSSSSSSSSi.......",".......iSiiSSiiSSiiSSiiSi.......","sssssssiSiiSSiiSSiiSSiiSisssssss","sppppppiSSSSSSSSSSSSSSSSipppppps","sppppppissssssssssssssssipppppps","sppppppisssssssssnnnnnnsipppppps","sppppppisssssssssnfffnnsipppppps","sppppppisssssssssnnnnnnsipppppps","sppppppiiiiiiiiiiiiiiiiiipppppps","spppppppppppppppppppppppppppppps","spppppppppppppppppppppppppppppps","slllllllllllllllllllllllllllllls","ssssssssssssssssssssssssssssssss","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn","ntttttttttttttttnttttttttttttttn","nttttttSSSttttttnttttttSSStttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",".iiiiiiiiiiiiiiiiiiiiiiiiiiiiii."],"agarose-tank":["................................","................................","................................","................................","................................","................................","...kkkkkkkkkkkkkkkkkkkkkkkkkk...","...kGGGGGGGGGGGGGGGGGGGGGGGGk...","...kGiGGGGGGGGGGGGGGGGGGGGfGk...","...kGiGGSSSSSSSSSSSSSSSSGGfGk...","...kGiGGSpsspsspsspssppSGGfGk...","...kGiGGSppppppppppppppSGGfGk...","ssskGiGGSppppffppppppppSGGfGksss","sppkGiGGSpffpppppppppppSGGfGkpps","sppkGiGGSpppppppffpppppSGGfGkpps","sppkGiGGSSSSSSSSSSSSSSSSGGfGkpps","sppkGiGGGGGGGGGGGGGGGGGGGGfGkpps","sppkGGGGGGGGGGGGGGGGGGGGGGGGkpps","sppkkkkkkkkkkkkkkkkkkkkkkkkkkpps","spppppppppppppppppppppppppppppps","spppppppppppppppppppppppppppppps","slllllllllllllllllllllllllllllls","ssssssssssssssssssssssssssssssss","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn","ntttttttttttttttnttttttttttttttn","nttttttSSSttttttnttttttSSStttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",".iiiiiiiiiiiiiiiiiiiiiiiiiiiiii."],"plate-incubator":[".ssssssssssssssssssssssssssssss.",".sSSSSSSSSSSSSSSSSSSSSSSSSSSSSs.",".sSSSSSSSSSSSSSSSSSSnnnnnnnnSSs.",".sSSSSSSSSSSSSSSSSSSnffffnnnSSs.",".sSSSSSSSSSSSSSSSSSSnnnnnnnnSSs.",".sSSSSSSSSSSSSSSSSSSSSSSSSSSSSs.",".slllllllllllllllllllllllllllls.",".slllllllllllllllllllllllllllls.",".sllsssssssssssssssssssssssslls.",".sllsnnnnnnnnnnnnnnnnnnnnnnslls.",".sllsnnnnnnnnnnnnnnnnnnnnnnslls.",".sllsnnwwwwwnnwwwwwnnwwwwwnslls.",".sllsnnaaaaannaaaaannaaaaanslls.",".sllsnnaaaaannaaaaannaaaaanslls.",".sllsSSSSSSSSSSSSSSSSSSSSSSslls.",".sllsnnnnnnnnnnnnnnnnnnnnnnslls.",".sllsnnnnnnnnnnnnnnnnnnnnnnslls.",".sllsnnnnnnnnnnnnnnnnnnnnnnssss.",".sllsnnwwwwwnnwwwwwnnwwwwwnssss.",".sllsnnaaaaannaaaaannaaaaanssss.",".sllsnnaaaaannaaaaannaaaaanssss.",".sllsSSSSSSSSSSSSSSSSSSSSSSssss.",".sllsnnnnnnnnnnnnnnnnnnnnnnssss.",".sllsnnnnnnnnnnnnnnnnnnnnnnslls.",".sllsnnnnnnnnnnnnnnnnnnnnnnslls.",".sllsnnwwwwwnnwwwwwnnwwwwwnslls.",".sllsnnaaaaannaaaaannaaaaanslls.",".sllsnnaaaaannaaaaannaaaaanslls.",".sllsSSSSSSSSSSSSSSSSSSSSSSslls.",".sllsnnnnnnnnnnnnnnnnnnnnnnslls.",".sllsssssssssssssssssssssssslls.",".slllllllllllllllllllllllllllls.",".slllllllllllllllllllllllllllls.",".slllllllllllllllllllllllllllls.",".siiiiiiiiiiiiiiiiiiiiiiiiiiiis.","................................"],"bench-cloning":["................................................","................................................","................................................","................................................","................................................","................................................",".....ss.ss.ss.ss................................",".....ff.kk.gg.kk................................","....sffskksggskks...................hhhhhhhhh...","....sfflkklgglkks...................hfffffffh...","....sfflkklgglkks...................hfGGGGGfh...","....sllllllllllls...................hfGGGGGfh...","ssssslllllllllllsssssssssssssssssssshfGGGGGfhsss","spppslllllllllllspppppppppppppptttpphfffffffhpps","spppslllllllllllsppppkkkkkkkkkktttpphfffffffhpps","spppslllllllllllspppppppppppppptttpphfffffffhpps","spppsssssssssssssppppppppppppppppppphhhhhhhhhpps","spppppppppppppppppppppppppppppppppppppppppppppps","spppppppppppppppppppppppppppppppppppppppppppppps","spppppppppppppppppppppppppppppppppppppppppppppps","spppppppppppppppppppppppppppppppppppppppppppppps","slllllllllllllllllllllllllllllllllllllllllllllls","ssssssssssssssssssssssssssssssssssssssssssssssss","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn","ntttttttttttttttntttttttttttttttnttttttttttttttn","nttttttSSSttttttnttttttSSSttttttnttttttSSStttttn","ntttttttttttttttntttttttttttttttnttttttttttttttn","ntttttttttttttttntttttttttttttttnttttttttttttttn","ntttttttttttttttntttttttttttttttnttttttttttttttn","ntttttttttttttttntttttttttttttttnttttttttttttttn","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",".iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii."],"bench-plain":["................................","................................","................................","................................","................................","................................","................................",".....kkk....kkk.................",".....kkk....kkk.................","....SSSSS..SSSSS................","....SGGGS..SGGGS................","....SGGGS..SGGGS......wwww......","ssssSpppSssSkkkSsssshhwwwwhhssss","spppSpppSppSkkkSpppphgggggghppps","spppSpppSppSkkkSpppphgggggghppps","spppSSSSSppSSSSSpppphgggggghppps","sppppppppppppppppppphhhhhhhhppps","spppppppppppppppppppppppppppppps","spppppppppppppppppppppppppppppps","spppppppppppppppppppppppppppppps","spppppppppppppppppppppppppppppps","slllllllllllllllllllllllllllllls","ssssssssssssssssssssssssssssssss","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn","ntttttttttttttttnttttttttttttttn","nttttttSSSttttttnttttttSSStttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","ntttttttttttttttnttttttttttttttn","nnnnnnnnnnnnnnnnnnnnnnnnnnnnnnnn",".iiiiiiiiiiiiiiiiiiiiiiiiiiiiii."],"student-down-0":[".....nnnnnn.....","....nhhhhhhn....","...nhhhhhhhhn...","..nhhhhhhhhhhn..","..nhhcccccchhn..","..nhcccccccchn..","..nhciccccichn..","...nciccccicn...","...nccccccccn...","....nccccccn....","...nkkkttkkkn...","..nkkkkttkkkkn..","..nkkkkttkkkkn..","..nktkkttkktkn..","..nctkkttkktcn..","...nkkkttkkkn...","...nssssssssn...","...nsssnnsssn...","...nsssnnsssn...","...niiinniiin..."],"student-down-1":[".....nnnnnn.....","....nhhhhhhn....","...nhhhhhhhhn...","..nhhhhhhhhhhn..","..nhhcccccchhn..","..nhcccccccchn..","..nhciccccichn..","...nciccccicn...","...nccccccccn...","....nccccccn....","...nkkkttkkkn...","..nkkkkttkkkkn..","..nkkkkttkkkkn..","..nktkkttkktkn..","..nctkkttkktcn..","...nkkkttkkkn...","...nssssssssn...","...nsssnnsssn...","...niiinnsssn...","....nnn.niiin..."],"student-down-2":[".....nnnnnn.....","....nhhhhhhn....","...nhhhhhhhhn...","..nhhhhhhhhhhn..","..nhhcccccchhn..","..nhcccccccchn..","..nhciccccichn..","...nciccccicn...","...nccccccccn...","....nccccccn....","...nkkkttkkkn...","..nkkkkttkkkkn..","..nkkkkttkkkkn..","..nktkkttkktkn..","..nctkkttkktcn..","...nkkkttkkkn...","...nssssssssn...","...nsssnnsssn...","...nsssnniiin...","...niiin.nnn...."],"student-up-0":[".....nnnnnn.....","....nhhhhhhn....","...nhhhhhhhhn...","..nhhhhhhhhhhn..","..nhhhhhhhhhhn..","..nhhhhhhhhhhn..","..nhhhhhhhhhhn..","...nhhhhhhhhn...","...nhhhhhhhhn...","....nccccccn....","...nkkkkkkkkn...","..nkkkkkkkkkkn..","..nkkkkkkkkkkn..","..nktkkkkkktkn..","..nctkkkkkktcn..","...nkkkkkkkkn...","...nssssssssn...","...nsssnnsssn...","...nsssnnsssn...","...niiinniiin..."],"student-up-1":[".....nnnnnn.....","....nhhhhhhn....","...nhhhhhhhhn...","..nhhhhhhhhhhn..","..nhhhhhhhhhhn..","..nhhhhhhhhhhn..","..nhhhhhhhhhhn..","...nhhhhhhhhn...","...nhhhhhhhhn...","....nccccccn....","...nkkkkkkkkn...","..nkkkkkkkkkkn..","..nkkkkkkkkkkn..","..nktkkkkkktkn..","..nctkkkkkktcn..","...nkkkkkkkkn...","...nssssssssn...","...nsssnnsssn...","...niiinnsssn...","....nnn.niiin..."],"student-up-2":[".....nnnnnn.....","....nhhhhhhn....","...nhhhhhhhhn...","..nhhhhhhhhhhn..","..nhhhhhhhhhhn..","..nhhhhhhhhhhn..","..nhhhhhhhhhhn..","...nhhhhhhhhn...","...nhhhhhhhhn...","....nccccccn....","...nkkkkkkkkn...","..nkkkkkkkkkkn..","..nkkkkkkkkkkn..","..nktkkkkkktkn..","..nctkkkkkktcn..","...nkkkkkkkkn...","...nssssssssn...","...nsssnnsssn...","...nsssnniiin...","...niiin.nnn...."],"student-left-0":[".....nnnnnn.....","....nhhhhhhn....","...nhhhhhhhhn...","..nhhhhhhhhhhn..","..nccchhhhhhhn..","..nccccchhhhhn..","..ncicccchhhhn..","..ncicccchhhn...","..ncccccchhn....","...nccccccn.....","....nkkkkkkn....","...nkkkkkkkkn...","...nkkktkkkkn...","...nkkktkkkkn...","...nkkkctkkkn...","....nkkkkkkn....","....nssssssn....","....nssssssn....",".....nssssn.....","....niiiiin....."],"student-left-1":[".....nnnnnn.....","....nhhhhhhn....","...nhhhhhhhhn...","..nhhhhhhhhhhn..","..nccchhhhhhhn..","..nccccchhhhhn..","..ncicccchhhhn..","..ncicccchhhn...","..ncccccchhn....","...nccccccn.....","....nkkkkkkn....","...nkkkkkkkkn...","...nkkktkkkkn...","...nkkktkkkkn...","...nkkkctkkkn...","....nkkkkkkn....","....nssssssn....","...nsssnsssn....","...nsssnnsssn...","...niiinniiin..."],"student-left-2":[".....nnnnnn.....","....nhhhhhhn....","...nhhhhhhhhn...","..nhhhhhhhhhhn..","..nccchhhhhhhn..","..nccccchhhhhn..","..ncicccchhhhn..","..ncicccchhhn...","..ncccccchhn....","...nccccccn.....","....nkkkkkkn....","...nkkkkkkkkn...","...nkkktkkkkn...","...nkkktkkkkn...","...nkkkctkkkn...","....nkkkkkkn....","....nssssssn....","....nssssssn....",".....nsssssn....","....niiiniin...."],"student-right-0":[".....nnnnnn.....","....nhhhhhhn....","...nhhhhhhhhn...","..nhhhhhhhhhhn..","..nhhhhhhhcccn..","..nhhhhhcccccn..","..nhhhhccccicn..","...nhhhccccicn..","....nhhccccccn..",".....nccccccn...","....nkkkkkkn....","...nkkkkkkkkn...","...nkkkktkkkn...","...nkkkktkkkn...","...nkkktckkkn...","....nkkkkkkn....","....nssssssn....","....nssssssn....",".....nssssn.....",".....niiiiin...."],"student-right-1":[".....nnnnnn.....","....nhhhhhhn....","...nhhhhhhhhn...","..nhhhhhhhhhhn..","..nhhhhhhhcccn..","..nhhhhhcccccn..","..nhhhhccccicn..","...nhhhccccicn..","....nhhccccccn..",".....nccccccn...","....nkkkkkkn....","...nkkkkkkkkn...","...nkkkktkkkn...","...nkkkktkkkn...","...nkkktckkkn...","....nkkkkkkn....","....nssssssn....","....nsssnsssn...","...nsssnnsssn...","...niiinniiin..."],"student-right-2":[".....nnnnnn.....","....nhhhhhhn....","...nhhhhhhhhn...","..nhhhhhhhhhhn..","..nhhhhhhhcccn..","..nhhhhhcccccn..","..nhhhhccccicn..","...nhhhccccicn..","....nhhccccccn..",".....nccccccn...","....nkkkkkkn....","...nkkkkkkkkn...","...nkkkktkkkn...","...nkkkktkkkn...","...nkkktckkkn...","....nkkkkkkn....","....nssssssn....","....nssssssn....","....nsssssn.....","....niiniiin...."],"coated-down-0":[".....nnnnnn.....","....nhhhhhhn....","...nhhhhhhhhn...","..nhhhhhhhhhhn..","..nhhcccccchhn..","..nhcccccccchn..","..nhciccccichn..","...nciccccicn...","...nccccccccn...","....nccccccn....","...nwwwSSwwwn...","..nwwwwSSwwwwn..","..nwwwwSSwwwwn..","..nwSwwSSwwSwn..","..nkSwwSSwwSkn..","...nwwwSSwwwn...","...nssssssssn...","...nsssnnsssn...","...nsssnnsssn...","...niiinniiin..."],"coated-down-1":[".....nnnnnn.....","....nhhhhhhn....","...nhhhhhhhhn...","..nhhhhhhhhhhn..","..nhhcccccchhn..","..nhcccccccchn..","..nhciccccichn..","...nciccccicn...","...nccccccccn...","....nccccccn....","...nwwwSSwwwn...","..nwwwwSSwwwwn..","..nwwwwSSwwwwn..","..nwSwwSSwwSwn..","..nkSwwSSwwSkn..","...nwwwSSwwwn...","...nssssssssn...","...nsssnnsssn...","...niiinnsssn...","....nnn.niiin..."],"coated-down-2":[".....nnnnnn.....","....nhhhhhhn....","...nhhhhhhhhn...","..nhhhhhhhhhhn..","..nhhcccccchhn..","..nhcccccccchn..","..nhciccccichn..","...nciccccicn...","...nccccccccn...","....nccccccn....","...nwwwSSwwwn...","..nwwwwSSwwwwn..","..nwwwwSSwwwwn..","..nwSwwSSwwSwn..","..nkSwwSSwwSkn..","...nwwwSSwwwn...","...nssssssssn...","...nsssnnsssn...","...nsssnniiin...","...niiin.nnn...."],"coated-up-0":[".....nnnnnn.....","....nhhhhhhn....","...nhhhhhhhhn...","..nhhhhhhhhhhn..","..nhhhhhhhhhhn..","..nhhhhhhhhhhn..","..nhhhhhhhhhhn..","...nhhhhhhhhn...","...nhhhhhhhhn...","....nccccccn....","...nwwwwwwwwn...","..nwwwwwwwwwwn..","..nwwwwwwwwwwn..","..nwSwwwwwwSwn..","..nkSwwwwwwSkn..","...nwwwwwwwwn...","...nssssssssn...","...nsssnnsssn...","...nsssnnsssn...","...niiinniiin..."],"coated-up-1":[".....nnnnnn.....","....nhhhhhhn....","...nhhhhhhhhn...","..nhhhhhhhhhhn..","..nhhhhhhhhhhn..","..nhhhhhhhhhhn..","..nhhhhhhhhhhn..","...nhhhhhhhhn...","...nhhhhhhhhn...","....nccccccn....","...nwwwwwwwwn...","..nwwwwwwwwwwn..","..nwwwwwwwwwwn..","..nwSwwwwwwSwn..","..nkSwwwwwwSkn..","...nwwwwwwwwn...","...nssssssssn...","...nsssnnsssn...","...niiinnsssn...","....nnn.niiin..."],"coated-up-2":[".....nnnnnn.....","....nhhhhhhn....","...nhhhhhhhhn...","..nhhhhhhhhhhn..","..nhhhhhhhhhhn..","..nhhhhhhhhhhn..","..nhhhhhhhhhhn..","...nhhhhhhhhn...","...nhhhhhhhhn...","....nccccccn....","...nwwwwwwwwn...","..nwwwwwwwwwwn..","..nwwwwwwwwwwn..","..nwSwwwwwwSwn..","..nkSwwwwwwSkn..","...nwwwwwwwwn...","...nssssssssn...","...nsssnnsssn...","...nsssnniiin...","...niiin.nnn...."],"coated-left-0":[".....nnnnnn.....","....nhhhhhhn....","...nhhhhhhhhn...","..nhhhhhhhhhhn..","..nccchhhhhhhn..","..nccccchhhhhn..","..ncicccchhhhn..","..ncicccchhhn...","..ncccccchhn....","...nccccccn.....","....nwwwwwwn....","...nwwwwwwwwn...","...nwwwSwwwwn...","...nwwwSwwwwn...","...nwwwkSwwwn...","....nwwwwwwn....","....nssssssn....","....nssssssn....",".....nssssn.....","....niiiiin....."],"coated-left-1":[".....nnnnnn.....","....nhhhhhhn....","...nhhhhhhhhn...","..nhhhhhhhhhhn..","..nccchhhhhhhn..","..nccccchhhhhn..","..ncicccchhhhn..","..ncicccchhhn...","..ncccccchhn....","...nccccccn.....","....nwwwwwwn....","...nwwwwwwwwn...","...nwwwSwwwwn...","...nwwwSwwwwn...","...nwwwkSwwwn...","....nwwwwwwn....","....nssssssn....","...nsssnsssn....","...nsssnnsssn...","...niiinniiin..."],"coated-left-2":[".....nnnnnn.....","....nhhhhhhn....","...nhhhhhhhhn...","..nhhhhhhhhhhn..","..nccchhhhhhhn..","..nccccchhhhhn..","..ncicccchhhhn..","..ncicccchhhn...","..ncccccchhn....","...nccccccn.....","....nwwwwwwn....","...nwwwwwwwwn...","...nwwwSwwwwn...","...nwwwSwwwwn...","...nwwwkSwwwn...","....nwwwwwwn....","....nssssssn....","....nssssssn....",".....nsssssn....","....niiiniin...."],"coated-right-0":[".....nnnnnn.....","....nhhhhhhn....","...nhhhhhhhhn...","..nhhhhhhhhhhn..","..nhhhhhhhcccn..","..nhhhhhcccccn..","..nhhhhccccicn..","...nhhhccccicn..","....nhhccccccn..",".....nccccccn...","....nwwwwwwn....","...nwwwwwwwwn...","...nwwwwSwwwn...","...nwwwwSwwwn...","...nwwwSkwwwn...","....nwwwwwwn....","....nssssssn....","....nssssssn....",".....nssssn.....",".....niiiiin...."],"coated-right-1":[".....nnnnnn.....","....nhhhhhhn....","...nhhhhhhhhn...","..nhhhhhhhhhhn..","..nhhhhhhhcccn..","..nhhhhhcccccn..","..nhhhhccccicn..","...nhhhccccicn..","....nhhccccccn..",".....nccccccn...","....nwwwwwwn....","...nwwwwwwwwn...","...nwwwwSwwwn...","...nwwwwSwwwn...","...nwwwSkwwwn...","....nwwwwwwn....","....nssssssn....","....nsssnsssn...","...nsssnnsssn...","...niiinniiin..."],"coated-right-2":[".....nnnnnn.....","....nhhhhhhn....","...nhhhhhhhhn...","..nhhhhhhhhhhn..","..nhhhhhhhcccn..","..nhhhhhcccccn..","..nhhhhccccicn..","...nhhhccccicn..","....nhhccccccn..",".....nccccccn...","....nwwwwwwn....","...nwwwwwwwwn...","...nwwwwSwwwn...","...nwwwwSwwwn...","...nwwwSkwwwn...","....nwwwwwwn....","....nssssssn....","....nssssssn....","....nsssssn.....","....niiniiin...."],"guide-down-0":[".....nnnnnn.....","....niiiiiin....","...niiiiiiiin...","..niiiiiiiiiin..","..niihhhhhhiin..","..nihhhhhhhhin..","..nihihhhhihin..","...nhihhhhihn...","...nhhhhhhhhn...","....nhhhhhhn....","...nwwwSSwwwn...","..nwwwwSSwwwwn..","..nwwwwSSwwwwn..","..nwSwwSSwwSwn..","..nkSwwSSwwSkn..","...nwwwSSwwwn...","...nttttttttn...","...ntttnntttn...","...ntttnntttn...","...niiinniiin..."],"guide-up-0":[".....nnnnnn.....","....niiiiiin....","...niiiiiiiin...","..niiiiiiiiiin..","..niiiiiiiiiin..","..niiiiiiiiiin..","..niiiiiiiiiin..","...niiiiiiiin...","...niiiiiiiin...","....nhhhhhhn....","...nwwwwwwwwn...","..nwwwwwwwwwwn..","..nwwwwwwwwwwn..","..nwSwwwwwwSwn..","..nkSwwwwwwSkn..","...nwwwwwwwwn...","...nttttttttn...","...ntttnntttn...","...ntttnntttn...","...niiinniiin..."],"guide-left-0":[".....nnnnnn.....","....niiiiiin....","...niiiiiiiin...","..niiiiiiiiiin..","..nhhhiiiiiiin..","..nhhhhhiiiiin..","..nhihhhhiiiin..","..nhihhhhiiin...","..nhhhhhhiin....","...nhhhhhhn.....","....nwwwwwwn....","...nwwwwwwwwn...","...nwwwSwwwwn...","...nwwwSwwwwn...","...nwwwkSwwwn...","....nwwwwwwn....","....nttttttn....","....nttttttn....",".....nttttn.....","....niiiiin....."],"guide-right-0":[".....nnnnnn.....","....niiiiiin....","...niiiiiiiin...","..niiiiiiiiiin..","..niiiiiiihhhn..","..niiiiihhhhhn..","..niiiihhhhihn..","...niiihhhhihn..","....niihhhhhhn..",".....nhhhhhhn...","....nwwwwwwn....","...nwwwwwwwwn...","...nwwwwSwwwn...","...nwwwwSwwwn...","...nwwwSkwwwn...","....nwwwwwwn....","....nttttttn....","....nttttttn....",".....nttttn.....",".....niiiiin...."],"bookshelf":["iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii","ihhhhhhhhhhhhhhhhhhhhhhhhhhhhhhi","ihhhhhhhhhhhhhhhhhhhhhhhhhhhhhhi","ihikkkggpppfffttSSSkkaaaffppiihi","ihikkkggpppfffttSSSkkaaaffppiihi","ihikkkggpppfffttSSSkkaaaffppiihi","ihikkkggpppfffttSSSkkaaaffppiihi","ihikkkggpppfffttSSSkkaaaffppiihi","ihikkkggpppfffttSSSkkaaaffppiihi","ihikkkggpppfffttSSSkkaaaffppiihi","ihikkkggpppfffttSSSkkaaaffppiihi","ihhhhhhhhhhhhhhhhhhhhhhhhhhhhhhi","ihhhhhhhhhhhhhhhhhhhhhhhhhhhhhhi","ihiiiiiiiiiiiiiiiiiiiiiiiiiiiihi","ihikkkggpppfffttSSSkkaaaffppiihi","ihikkkggpppfffttSSSkkaaaffppiihi","ihikkkggpppfffttSSSkkaaaffppiihi","ihikkkggpppfffttSSSkkaaaffppiihi","ihikkkggpppfffttSSSkkaaaffppiihi","ihikkkggpppfffttSSSkkaaaffppiihi","ihikkkggpppfffttSSSkkaaaffppiihi","ihhhhhhhhhhhhhhhhhhhhhhhhhhhhhhi","ihhhhhhhhhhhhhhhhhhhhhhhhhhhhhhi","ihiiiiiiiiiiiiiiiiiiiiiiiiiiiihi","ihiiiiiiiiiiiiiiiiiiiiiiiiiiiihi","ihikkkggpppfffttSSSkkaaaffppiihi","ihikkkggpppfffttSSSkkaaaffppiihi","ihikkkggpppfffttSSSkkaaaffppiihi","ihikkkggpppfffttSSSkkaaaffppiihi","ihikkkggpppfffttSSSkkaaaffppiihi","ihikkkggpppfffttSSSkkaaaffppiihi","ihhhhhhhhhhhhhhhhhhhhhhhhhhhhhhi","iiiiiiiiiiiiiiiiiiiiiiiiiiiiiiii",".iiiiiiiiiiiiiiiiiiiiiiiiiiiiii."],"desk-notebook":["................................","................................","................................","................................","................................","................................","................................","................................",".......tttttttttttttttttt.......",".......twwwwwwwttwwwwwwwt..g....","hhhhhhhtwwwwwwwttwwwwwwwthhghhhh","hcccccctwSSSSSwttwSSSSSwtccgccch","hcccccctwwwwwwwttwwwwwwwtccgccch","hcccccctwSSSSSwttwSSSSSwtccgccch","hcccccctwwwwwwwttwwwwwwwtccgccch","hcccccctwSSSSSwttwSSSSSwtccgccch","hcccccctwwwwwwwttwwwwwwwtccgccch","hcccccctwwwwwwwttwwwwwwwtcciccch","hccccccttttttttttttttttttcccccch","hcccccccccccccccccccccccccccccch","hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh","hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh","hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh","hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",".hhhhiiiiiiiiiiiiiiiiiiiiiihhhh.",".hhhhiiiiiiiiiiiiiiiiiiiiiihhhh.",".hhhhiiiiiiiiiiiiiiiiiiiiiihhhh.",".hhhhiiiiiiiiiiiiiiiiiiiiiihhhh.",".hhhh......................hhhh.","................................"],"desk-computer":["........iiiiiiiiiiiiiiii........","........innnnnnnnnnnnnni........","........inttttttttttttni........","........intgtttttttGttni........","........intgtttGtttGttni........","........intgtGtGtttGttni........","........intgtGtGtGtGttni........","........intgtGtGtGtGttni........","........inttttttttttttni........","........innnnnnnnnnnnnni........","hhhhhhhhiiiiiiiiiiiiiiiihhhhhhhh","hcccccccccccccssssccccccccccccch","hcccccccccccccssssccccccccccccch","hcccccccccccccssssccccccccccccch","hcccccccccccccccccccccccccccccch","hcccccccccccccccccccccccccccccch","hcccccccssssssssssssssccssscccch","hcccccccsllllllllllllsccslscccch","hcccccccssssssssssssssccssscccch","hcccccccccccccccccccccccccccccch","hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh","hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh","hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh","hhhhhhhhhhhhhhhhhhhhhhhhhhhhhhhh",".hhhhiiiiiiiiiiiiiiiiiiiiiihhhh.",".hhhhiiiiiiiiiiiiiiiiiiiiiihhhh.",".hhhhiiiiiiiiiiiiiiiiiiiiiihhhh.",".hhhhiiiiiiiiiiiiiiiiiiiiiihhhh.",".hhhh......................hhhh.","................................"],"plant":["................","................","........k.......",".....tkkkkkt....","....ttkkkkktt...","...ttkkkkkkktt..","...tttkkkkkttt..","...tttkkkkktkt..","..ttktttktkkkkk.","..kkkkktttkkkkk.","..kkkkkttkkkkkkk",".kkkkkkkttkkkkk.","..kkkkktttkkkkk.","..kkkkkhhtttk...","....k..hh.......",".......hh.......",".......hh.......",".......hh.......","...hhhhhhhhhh...","...hhhhhhhhhh...","...hcccccccch...","...hcccccccch...","...hcccccccch...","...hcccccccch...","...hcccccccch...","...hcccccccch...","...hhhhhhhhhh...","................"],"coat-rack":["................",".......hh.......",".......hh.......","..hhhhhhhhhhhh..",".......hww......",".SSSSSSSww......",".SwwlwwwS.......",".SwwlwwwS..GGGG.",".SwwlwwwS.tGGGGt",".SwwlwwwS.tkkkkt",".SwwlwwwS.tkkkkt",".SwwlwwwS.tkkkkt",".SwwlwwwS.tkkkkt",".SwwlwwwS.tkkkkt",".SwwlwwwS.tttttt",".SwwlwwwS.......",".SwwlwwwS.......",".SwwlwwwS.......",".SwwlwwwS.......",".SwwlwwwS.......",".SwwlwwwS.......",".SSSSSSSS.......",".......hh.......",".......hh.......",".......hh.......",".......hh.......",".......hh.......",".......hh.......",".......hh.......",".......hh.......",".......hh.......",".......hh.......","...hhhhhhhhhh...","...hhhhhhhhhh..."],"coat-rack-empty":["................",".......hh.......",".......hh.......","..hhhhhhhhhhhh..","..h....hh....h..",".......hh.......",".......hh.......",".......hh.......",".......hh.......",".......hh.......",".......hh.......",".......hh.......",".......hh.......",".......hh.......",".......hh.......",".......hh.......",".......hh.......",".......hh.......",".......hh.......",".......hh.......",".......hh.......",".......hh.......",".......hh.......",".......hh.......",".......hh.......",".......hh.......",".......hh.......",".......hh.......",".......hh.......",".......hh.......",".......hh.......",".......hh.......","...hhhhhhhhhh...","...hhhhhhhhhh..."]},"floor":{"about":"The whole floor: # wall, + door, , corridor, . inside of a room (drawn by that room's own file), space outside.","corridor":{"name":"Corridor","floor":"floor-corridor"},"start":[15,25],"coatDoor":[15,21],"rows":["###############################","###############################","###############################","#..............#..............#","#..............#..............#","#..............#..............#","#..............#..............#","#..............#..............#","#..............#..............#","#..............#..............#","#######++#############++#######","#,,,,,,,,,,,,,,,,,,,,,,,,,,,,,#","#,,,,,,,,,,,,,,,,,,,,,,,,,,,,,#","#,,,,,,,,,,,,,,,,,,,,,,,,,,,,,#","#####+#########+#########+#####","#.........#.........#.........#","#.........#.........#.........#","#.........#.........#.........#","#.........#.........#.........#","#.........#.........#.........#","#.........#.........#.........#","###############+###############","          #.........#          ","          #.........#          ","          #.........#          ","          #.........#          ","          #.........#          ","          #.........#          ","          ###########          "]},"rooms":[{"id":"write-up","name":"Write-up room","floor":"floor-wood","at":[11,22],"rows":["BB.C..DD.","......G..",".........",".NN...MM.",".........","P.......P"],"objects":{"B":{"sprite":"bookshelf","name":"Bookshelf","text":["Manuals and old lab notebooks. When you are not sure how a machine works, this is the first place to look."]},"D":{"sprite":"bookshelf"},"C":{"sprite":"coat-rack","name":"Lab coat and gloves","role":"coat"},"G":{"sprite":"guide-down-0","name":"The guide","role":"guide"},"N":{"sprite":"desk-notebook","name":"Your notebook","role":"notebook"},"M":{"sprite":"desk-computer","name":"Computer","text":["You plan experiments and look at your data here. Write down what you did on the same day, while you still remember it."]},"P":{"sprite":"plant"}}},{"id":"mol-bio","name":"Mol-bio room","floor":"floor-lab","at":[11,15],"rows":["TTHH.AAII",".........",".........",".XXX..WW.",".........","........."],"objects":{"T":{"sprite":"thermocycler","name":"Thermocycler","text":["It moves small tubes between set temperatures, again and again. PCR runs in it: that is how you copy a piece of DNA."]},"H":{"sprite":"heat-block","name":"Heat block","text":["It keeps tubes at one steady temperature. Many enzyme reactions wait here."]},"A":{"sprite":"agarose-tank","name":"Agarose gel tank","text":["An electric field pulls DNA through a gel. Short pieces move further than long ones, so you can see which sizes you have."]},"I":{"sprite":"plate-incubator","name":"Plate incubator","text":["Agar plates sit in the warmth here, usually overnight, until single cells have grown into colonies you can see."]},"X":{"sprite":"bench-cloning","name":"Cloning bench","station":"cloning"},"W":{"sprite":"bench-plain"}}},{"id":"growth","name":"Growth room","floor":"floor-lab","at":[21,15],"rows":["SSFF.OOPP",".........",".........",".XXX.....",".........","........."],"objects":{"S":{"sprite":"shaking-incubator","name":"Shaking incubator","text":["It keeps cultures warm and moving. The shaking mixes air into the liquid, and growing cells need the oxygen."]},"F":{"sprite":"flasks","name":"Culture flasks","text":["Each flask is only partly filled. The space above the liquid lets air in when the flask shakes."]},"O":{"sprite":"spectrophotometer","name":"Spectrophotometer","text":["It shines light through a sample of the culture. The more cells there are, the cloudier it is, so this tells you how far the culture has grown."]},"P":{"sprite":"plates","name":"Agar plates","text":["Each colony on a plate grew from one cell or a small clump. You start a culture by picking one colony."]},"X":{"sprite":"bench-expression","name":"Expression bench","station":"expression"}}},{"id":"cold-room","name":"Cold room","floor":"floor-cold","at":[16,3],"rows":["LL.LL.XXX..BB.","..............","..............",".EE........EE.","..............","..............",".............."],"objects":{"L":{"sprite":"cold-shelf","name":"Buffer shelf","text":["Buffers ready for use. Each bottle says what is in it, who made it and when. A bottle without a label cannot be trusted."]},"B":{"sprite":"ice-bench","name":"Ice bucket","text":["Protein samples wait on ice whenever they are not in use."]},"E":{"sprite":"ice-bench","name":"Ice bucket","text":["Protein samples wait on ice whenever they are not in use."]},"X":{"sprite":"chromatography","name":"Chromatography system","station":"purification"}}},{"id":"gel-room","name":"Gel room","floor":"floor-lab","at":[1,15],"rows":["CCTT.VVII",".........",".........",".XXX.....",".........","........."],"objects":{"C":{"sprite":"casting-stand","name":"Casting stand","text":["It holds two glass plates upright and close together. The gel is poured between them and sets there."]},"T":{"sprite":"gel-tank","name":"Gel tank","text":["The gel stands in buffer here while the current runs and pulls the proteins down through it."]},"V":{"sprite":"power-supply","name":"Power supply","text":["It drives the current through the gel. Switch it off before you open the tank."]},"I":{"sprite":"gel-imager","name":"Gel imager","text":["It takes a picture of the stained gel, so the bands can go into your notebook."]},"X":{"sprite":"bench-gel","name":"Gel bench","station":"sds-page"}}},{"id":"em-suite","name":"EM suite","floor":"floor-lab","at":[1,3],"rows":["KK.XXX.BB.Q...","..........QMMM","..........Q...","..........QQQQ","D.............","D.............",".............."],"objects":{"K":{"sprite":"glow-discharger","name":"Glow discharger","text":["It treats the surface of a grid so that water spreads over it instead of forming drops."]},"B":{"sprite":"grid-boxes","name":"Grid boxes","text":["Finished grids are stored in small boxes like these, and the boxes are kept in liquid nitrogen."]},"D":{"sprite":"dewar","name":"Dewar","text":["A vessel with an insulated wall for liquid nitrogen. It is cold enough to burn skin, and the gas can push the air out of a small room. Never handle it without training."]},"Q":{"sprite":"glass","name":"Microscope, behind glass","text":["The electron microscope stands in its own room, away from people and vibration. You can look at it, but it is not part of this lab yet."],"tile":true},"M":{"sprite":"microscope"},"X":{"sprite":"plunge-freezer","name":"Plunge-freezer","station":"cryo-em"}}}],"stations":[{"id":"cloning","name":"Cloning","ready":false,"short":"Put your gene into a vector.","text":["The first step: put the gene for your protein into a vector, a small ring of DNA that a cell will copy for you.","This station is still being built. It will cover three ways to do it: Gibson assembly, restriction cloning and Golden Gate."]},{"id":"expression","name":"Protein expression","ready":false,"short":"Get cells to make the protein.","text":["The second step: give the vector to living cells and let them make the protein.","This station is still being built. It will cover two kinds of cell, the bacterium E. coli and yeast, and how to choose between them."]},{"id":"purification","name":"Purification","ready":true,"short":"Separate your protein from everything else.","text":["The third step. The cells made your protein, but they are full of their own proteins too. Purification separates yours from the rest.","This instrument pumps liquid through a column. The column holds on to some proteins longer than others, so they come out at different times and you can collect them in separate tubes.","Why is this room cold? Outside the cell a protein slowly unfolds, clumps or gets cut up by enzymes that came along from the cells. Cold slows all of this down.","Now try it yourself. The trainer has a 3D model of the instrument: find its parts, set it up, write a method and watch the run."],"link":{"href":"../fplc-3d/","label":"Open the FPLC 3D trainer"}},{"id":"sds-page","name":"SDS-PAGE","ready":false,"short":"Check the size and purity of the protein.","text":["The fourth step: check what you purified. A gel sorts proteins by size, so you can see whether yours is there and what else came along.","This station is still being built."]},{"id":"cryo-em","name":"Cryo-EM","ready":false,"short":"Freeze the protein on a grid.","text":["The last step in this lab: freeze a thin film of the protein on a small grid, so that an electron microscope can take pictures of it.","This station is still being built. It will follow the grid up to the microscope, but not into it."]}]}</script>
+<script>/* The floor of the lab: what is where, what you can walk on, and how to get there. No page access, so it also runs in Node. */
+(function (root) {
+  'use strict';
+  var DIRS = { up: [0, -1], down: [0, 1], left: [-1, 0], right: [1, 0] };
+
+  function build(data) {
+    var shell = data.floor, h = shell.rows.length, w = shell.rows[0].length;
+    var cells = shell.rows.map(function (row) {
+      return row.split('').map(function (ch) {
+        return { ch: ch, solid: ch === '#' || ch === ' ', floor: ch === ',' ? shell.corridor.floor : ch === '+' ? 'floor-door' : null, room: ch === ',' ? 'corridor' : null, obj: null };
+      });
+    });
+    var objects = [];
+    function cell(x, y) { return x >= 0 && y >= 0 && x < w && y < h ? cells[y][x] : null; }
+
+    data.rooms.forEach(function (room) {
+      room.rows.forEach(function (row, j) {
+        row.split('').forEach(function (ch, i) {
+          var c = cell(room.at[0] + i, room.at[1] + j);
+          c.floor = room.floor; c.room = room.id; c.letter = ch === '.' ? null : ch;
+        });
+      });
+      // letters that touch are one object; the same letter elsewhere is another object of the same kind
+      room.rows.forEach(function (row, j) {
+        row.split('').forEach(function (ch, i) {
+          var x0 = room.at[0] + i, y0 = room.at[1] + j;
+          if (ch === '.' || cell(x0, y0).obj) return;
+          var kind = room.objects[ch];
+          if (!kind) throw new Error(room.id + ': no object for the letter ' + ch);
+          var o = { id: room.id + ':' + ch + (objects.filter(function (p) { return p.room === room.id && p.letter === ch; }).length || ''), room: room.id, letter: ch, kind: kind, cells: [] };
+          var todo = [[x0, y0]];
+          while (todo.length) {
+            var q = todo.pop(), c = cell(q[0], q[1]);
+            if (!c || c.room !== room.id || c.letter !== ch || c.obj) continue;
+            c.obj = o; c.solid = true; o.cells.push(q);
+            for (var d in DIRS) todo.push([q[0] + DIRS[d][0], q[1] + DIRS[d][1]]);
+          }
+          var xs = o.cells.map(function (q) { return q[0]; }), ys = o.cells.map(function (q) { return q[1]; });
+          o.x = Math.min.apply(null, xs); o.y = Math.min.apply(null, ys);
+          o.w = Math.max.apply(null, xs) - o.x + 1; o.h = Math.max.apply(null, ys) - o.y + 1;
+          objects.push(o);
+        });
+      });
+    });
+
+    function walkable(x, y) { var c = cell(x, y); return !!c && !c.solid; }
+    function talks(o) { return !!(o && (o.kind.text || o.kind.station || o.kind.role)); }
+
+    /* Shortest walk from (x, y) to the nearest square that satisfies goal(x, y): a list of directions, or null. */
+    function path(x, y, goal) {
+      var seen = {}, queue = [[x, y, null, null]];
+      seen[x + ',' + y] = true;
+      for (var k = 0; k < queue.length; k++) {
+        var q = queue[k];
+        if (goal(q[0], q[1])) {
+          var out = [];
+          for (var n = q; n[2]; n = n[2]) out.unshift(n[3]);
+          return out;
+        }
+        for (var d in DIRS) {
+          var nx = q[0] + DIRS[d][0], ny = q[1] + DIRS[d][1], key = nx + ',' + ny;
+          if (!seen[key] && walkable(nx, ny)) { seen[key] = true; queue.push([nx, ny, q, d]); }
+        }
+      }
+      return null;
+    }
+    /* The direction in which a person on (x, y) looks at the object, or null when they are not next to it. */
+    function facing(x, y, o) {
+      for (var d in DIRS) { var c = cell(x + DIRS[d][0], y + DIRS[d][1]); if (c && c.obj === o) return d; }
+      return null;
+    }
+    function pathTo(x, y, o) { return path(x, y, function (a, b) { return facing(a, b, o) !== null; }); }
+    function roomName(x, y) {
+      var c = cell(x, y), id = c && c.room;
+      if (id === 'corridor') return shell.corridor.name;
+      var r = data.rooms.filter(function (q) { return q.id === id; })[0];
+      return r ? r.name : 'Doorway';
+    }
+    return { w: w, h: h, cell: cell, objects: objects, walkable: walkable, talks: talks, path: path, pathTo: pathTo, facing: facing, roomName: roomName, start: shell.start, coatDoor: shell.coatDoor };
+  }
+
+  var api = { build: build, DIRS: DIRS };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.LabFloor = api;
+})(this);
+</script>
+<script>/* The page around the floor plan: drawing, walking, talking, the station list. */
+(function () {
+  'use strict';
+  var data = JSON.parse(document.getElementById('data').textContent);
+  var floor = LabFloor.build(data), DIRS = LabFloor.DIRS, T = 16, STEP = 140;
+  var $ = function (id) { return document.getElementById(id); };
+  var calmQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
+  var canvas = $('view'), pen = null;
+  try { pen = canvas.getContext('2d'); } catch (e) { pen = null; }
+
+  var KEY = 'lab-world-1', saved = { coat: false, done: [] };
+  try { var old = JSON.parse(localStorage.getItem(KEY)); if (old && Array.isArray(old.done)) saved = { coat: !!old.coat, done: old.done }; } catch (e) { /* works without storage */ }
+  function save() { try { localStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) { /* works without storage */ } }
+
+  var me = { x: floor.start[0], y: floor.start[1], dir: 'up', move: null, path: [], then: null, foot: 0 };
+  var held = [];      // directions held down, the latest last
+  var talk = null;    // the open text: { who, text, page, link, last }
+
+  /* ---------- drawing ---------- */
+  var sheet = {}, view = { w: 0, h: 0, scale: 2, x: 0, y: 0 };
+  function paint() {   // turn the art, which is text, into small canvases
+    for (var name in data.sprites) {
+      var rows = data.sprites[name], c = document.createElement('canvas'), g = c.getContext('2d');
+      c.width = rows[0].length; c.height = rows.length;
+      for (var y = 0; y < rows.length; y++) for (var x = 0; x < rows[y].length; x++) {
+        var ch = rows[y][x];
+        if (ch !== '.') { g.fillStyle = data.palette[ch]; g.fillRect(x, y, 1, 1); }
+      }
+      sheet[name] = c;
+    }
+  }
+  function spriteAt(o) { var s = sheet[o.kind.sprite]; return { s: s, x: o.x * T + Math.floor((o.w * T - s.width) / 2), y: (o.y + o.h) * T - s.height }; }
+  function where() {   // the student's place in pixels, between two squares while walking
+    var x = me.x * T, y = me.y * T;
+    if (me.move && !calmQuery.matches) { x -= DIRS[me.dir][0] * T * (1 - me.move.done); y -= DIRS[me.dir][1] * T * (1 - me.move.done); }
+    return { x: Math.round(x), y: Math.round(y) };
+  }
+  function clamp(v, size, all) { return all <= size ? Math.floor((all - size) / 2) : Math.max(0, Math.min(all - size, v)); }
+  function draw() {
+    if (!pen || !view.w) return;
+    var p = where(), vx = clamp(p.x + T / 2 - Math.floor(view.w / 2), view.w, floor.w * T), vy = clamp(p.y + T / 2 - Math.floor(view.h / 2), view.h, floor.h * T);
+    view.x = vx; view.y = vy;
+    pen.fillStyle = data.palette.n; pen.fillRect(0, 0, view.w, view.h);
+    for (var y = Math.floor(vy / T); y <= Math.floor((vy + view.h) / T); y++) for (var x = Math.floor(vx / T); x <= Math.floor((vx + view.w) / T); x++) {
+      var c = floor.cell(x, y);
+      if (!c || c.ch === ' ') continue;
+      var below = floor.cell(x, y + 1);
+      pen.drawImage(sheet[c.ch !== '#' ? c.floor : below && below.ch !== '#' && below.ch !== ' ' ? 'wall-face' : 'wall-top'], x * T - vx, y * T - vy);
+    }
+    // furniture and people from back to front
+    var things = [];
+    floor.objects.forEach(function (o) {
+      if (o.kind.tile) return o.cells.forEach(function (q) { var s = sheet[o.kind.sprite]; things.push({ base: q[1], s: s, x: q[0] * T, y: (q[1] + 1) * T - s.height }); });
+      if (o.kind.role === 'coat' && saved.coat) { var e = sheet['coat-rack-empty'], a = spriteAt(o); return things.push({ base: o.y, s: e, x: a.x, y: a.y }); }
+      var t = spriteAt(o); things.push({ base: o.y + o.h - 1, s: t.s, x: t.x, y: t.y });
+      if (o.kind.station) things.push({ base: 999, s: sheet.marker, x: Math.round((o.x + o.w / 2) * T - 4), y: t.y - 11 });
+    });
+    var frame = me.move && me.move.done < 0.75 && !calmQuery.matches ? 1 + me.foot : 0, s = sheet[(saved.coat ? 'coated-' : 'student-') + me.dir + '-' + frame];
+    things.push({ base: p.y / T + 0.01, s: s, x: p.x, y: p.y + T - s.height - 1 });
+    things.sort(function (a, b) { return a.base - b.base; });
+    things.forEach(function (t) { pen.drawImage(t.s, t.x - vx, t.y - vy); });
+  }
+  function fit() {
+    var room = $('world').clientWidth;
+    if (!pen || !room) return;
+    view.scale = room >= 640 ? 3 : 2;
+    var tall = Math.max(8 * T, Math.min(13 * T, Math.floor(window.innerHeight * (room >= 640 ? 0.68 : 0.36) / view.scale)));
+    view.w = Math.floor(room / view.scale); view.h = tall;
+    canvas.width = view.w; canvas.height = view.h;
+    canvas.style.width = view.w * view.scale + 'px'; canvas.style.height = view.h * view.scale + 'px';
+    draw();
+  }
+
+  /* ---------- what is in front of the student ---------- */
+  function ahead() {
+    var c = floor.cell(me.x + DIRS[me.dir][0], me.y + DIRS[me.dir][1]);
+    if (c && floor.talks(c.obj)) return c.obj;
+    for (var d in DIRS) { c = floor.cell(me.x + DIRS[d][0], me.y + DIRS[d][1]); if (c && floor.talks(c.obj)) return c.obj; }
+    return null;
+  }
+  function nameOf(o) { return o.kind.name; }
+  function put(el, text) { if (el.textContent !== text) el.textContent = text; }
+  function status() {
+    if (me.move && (me.path.length || held.length)) return;   // only say where you are once you stop
+    var o = ahead();
+    put($('room'), floor.roomName(me.x, me.y));
+    put($('front'), o ? 'Next to you: ' + nameOf(o) : '');
+  }
+
+  /* ---------- walking ---------- */
+  var ticking = false, last = 0;
+  function start(dir) {   // one step; false when something is in the way
+    me.dir = dir;
+    var x = me.x + DIRS[dir][0], y = me.y + DIRS[dir][1];
+    if (!floor.walkable(x, y)) return false;
+    if (!saved.coat && x === floor.coatDoor[0] && y === floor.coatDoor[1]) {
+      stop();
+      open({ who: 'The guide', text: ['Wait, coat and gloves first! They hang right next to this door. The coat keeps spills off your clothes. The gloves protect your hands from your samples, and your samples from your hands.'] });
+      return false;
+    }
+    me.x = x; me.y = y; me.foot = 1 - me.foot; me.move = { done: 0 };
+    return true;
+  }
+  function stop() { me.path = []; me.then = null; held = []; marks(); }
+  function next() {   // called when the student stands on a square
+    if (me.path.length) { if (start(me.path.shift())) return; }
+    else if (me.then) { var f = me.then; me.then = null; f(); }
+    else if (held.length) start(held[held.length - 1]);
+  }
+  function tick(now) {
+    var dt = Math.min(now - last, 60); last = now;
+    if (me.move) {
+      me.move.done += dt / STEP;
+      if (me.move.done >= 1) { me.move = null; next(); }
+    }
+    draw(); status();
+    if (me.move) requestAnimationFrame(tick); else ticking = false;
+  }
+  function go() {   // the first step is taken at once, so that a very short press counts too
+    if (ticking) return;
+    next(); ticking = true; last = performance.now(); requestAnimationFrame(tick);
+  }
+  function press(dir) { close(true); me.path = []; me.then = null; if (held.indexOf(dir) < 0) held.push(dir); marks(); go(); }
+  function release(dir) { held = held.filter(function (d) { return d !== dir; }); marks(); }
+  function marks() { Array.prototype.forEach.call(document.querySelectorAll('.cross button'), function (b) { b.classList.toggle('on', held.indexOf(b.dataset.d) >= 0); }); }
+  function walkTo(path, then) { close(true); held = []; me.path = path; me.then = then || null; go(); }
+
+  function objectUnder(px, py) {   // the front-most thing whose picture covers this point, otherwise the one on this square
+    var hit = null;
+    floor.objects.forEach(function (o) {
+      if (o.kind.tile) return;
+      var t = spriteAt(o);
+      if (px >= t.x && px < t.x + t.s.width && py >= t.y && py < t.y + t.s.height && (!hit || o.y > hit.y)) hit = o;
+    });
+    var c = floor.cell(Math.floor(px / T), Math.floor(py / T));
+    return hit || (c && c.obj);
+  }
+  function tapped(e) {
+    var r = canvas.getBoundingClientRect(), px = view.x + (e.clientX - r.left) / view.scale, py = view.y + (e.clientY - r.top) / view.scale;
+    var tx = Math.floor(px / T), ty = Math.floor(py / T), c = floor.cell(tx, ty);
+    var o = c && !c.solid ? null : objectUnder(px, py);
+    if (o && floor.talks(o)) { var p = floor.pathTo(me.x, me.y, o); if (p) return walkTo(p, function () { me.dir = floor.facing(me.x, me.y, o); talkTo(o); }); }
+    if (c && !c.solid) { var q = floor.path(me.x, me.y, function (x, y) { return x === tx && y === ty; }); if (q) walkTo(q); }
+  }
+
+  /* ---------- talking ---------- */
+  function station(id) { return data.stations.filter(function (s) { return s.id === id; })[0]; }
+  function el(tag, props, kids) { var e = document.createElement(tag); for (var k in props) if (k in e) e[k] = props[k]; else e.setAttribute(k, props[k]); (kids || []).forEach(function (c) { e.append(c); }); return e; }
+  function open(t, quiet) {
+    talk = t; t.page = 0; show(quiet);
+    if (!quiet) { var r = $('talk').getBoundingClientRect(); if (r.bottom > window.innerHeight || r.top < 0) $('talk').scrollIntoView({ block: 'nearest', behavior: calmQuery.matches ? 'auto' : 'smooth' }); }
+  }
+  function show(quiet) {
+    var t = talk, end = t.page === t.text.length - 1, moves = $('moves');
+    document.body.classList.add('talking'); $('talk').hidden = false;
+    $('who').textContent = t.who; $('says').textContent = t.text[t.page];
+    moves.textContent = '';
+    if (!end) moves.append(el('button', { type: 'button', className: 'btn primary', textContent: 'Next', onclick: function () { t.page++; show(); } }));
+    if (end && t.link) moves.append(el('a', { className: 'btn primary', href: t.link.href, textContent: t.link.label }));
+    moves.append(el('button', { type: 'button', className: 'btn' + (end && !t.link ? ' primary' : ''), textContent: 'Close', onclick: function () { close(); } }));
+    if (t.page) moves.append(el('button', { type: 'button', className: 'btn', textContent: 'Back', onclick: function () { t.page--; show(); } }));
+    if (t.text.length > 1) moves.append(el('span', { className: 'small', textContent: (t.page + 1) + ' of ' + t.text.length }));
+    if (!quiet) moves.firstChild.focus({ preventScroll: true });
+    if (end && t.last) { var f = t.last; t.last = null; f(); }
+  }
+  function close(walking) {
+    if (!talk) return;
+    var from = talk.from, inside = $('talk').contains(document.activeElement);
+    talk = null; $('talk').hidden = true; document.body.classList.remove('talking');
+    if (walking !== true && from) from.focus();
+    else if (inside && pen) $('world').focus({ preventScroll: true });
+  }
+  function openStation(id, from) {
+    var s = station(id);
+    open({ who: s.name, text: s.text, link: s.link, from: from, last: function () { if (s.ready && saved.done.indexOf(id) < 0) { saved.done.push(id); save(); list(); } } });
+  }
+  var roles = {
+    guide: function () { open({ who: 'The guide', text: guideText() }); },
+    coat: function () {
+      if (saved.coat) return open({ who: 'Lab coat and gloves', text: ['You are wearing yours. Take the gloves off before you touch a door handle, a phone or your notebook, so nothing from the bench ends up there.'] });
+      saved.coat = true; save(); draw();
+      open({ who: 'Lab coat and gloves', text: ['You put on the lab coat and the gloves. The door to the lab is right beside you.'] });
+    },
+    notebook: function () {
+      var done = data.stations.filter(function (s) { return saved.done.indexOf(s.id) >= 0; }).map(function (s) { return s.name; });
+      open({ who: 'Your notebook', text: ['One protein, from gene to structure. Clone the gene, let cells make the protein, purify it, check it on a gel, and freeze it on a grid.', done.length ? 'Finished so far: ' + done.join(', ') + '.' : 'No station finished yet. Purification, in the cold room, is open.'] });
+    }
+  };
+  function guideText() {
+    var how = window.matchMedia('(pointer: coarse)').matches ? 'Tap where you want to go, or use the arrows. To look at something, tap it, or stand next to it and press Look.' : 'Walk with the arrow keys, or click where you want to go. To look at something, click it, or stand next to it and press Enter.';
+    var hello = ['Welcome to the lab! ' + how];
+    if (!saved.coat) hello.push('Before you go in: put on a lab coat and gloves. They hang next to the door at the top of this room.');
+    hello.push('A gold diamond marks a station. The first one that is open is purification, in the cold room: through the mol-bio room, across the corridor, on the right.');
+    return hello;
+  }
+  function talkTo(o) {
+    draw();
+    if (o.kind.station) openStation(o.kind.station);
+    else if (o.kind.role) roles[o.kind.role]();
+    else open({ who: nameOf(o), text: o.kind.text });
+  }
+  function act() {
+    if (me.move) return;
+    var o = ahead();
+    if (o) { me.dir = floor.facing(me.x, me.y, o); talkTo(o); }
+    else put($('front'), 'Nothing to look at here. Walk up to a bench.');
+  }
+
+  /* ---------- the station list ---------- */
+  function list() {
+    var ul = $('list'); ul.textContent = '';
+    data.stations.forEach(function (s) {
+      var done = saved.done.indexOf(s.id) >= 0;
+      var b = el('button', { type: 'button', 'data-s': s.id }, [el('b', { textContent: s.name }), el('small', { textContent: s.short }), el('i', { className: s.ready ? 'ready' : '', textContent: s.ready ? (done ? 'Done ✓' : 'Open') : 'Coming' })]);
+      b.onclick = function () { stop(); openStation(s.id, { focus: function () { ul.querySelector('[data-s="' + s.id + '"]').focus(); } }); };
+      ul.append(el('li', {}, [b]));
+    });
+  }
+
+  /* ---------- input ---------- */
+  var KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right' };
+  function inWorld() {   // keys belong to the world when the focus is on it, on the open text, or nowhere
+    var a = document.activeElement;
+    if (a && a !== document.body) return $('world').contains(a) || $('talk').contains(a) || $('pad').contains(a);
+    var r = $('world').getBoundingClientRect();
+    return r.bottom > 80 && r.top < window.innerHeight - 80;
+  }
+  function listen() {
+    window.addEventListener('keydown', function (e) {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === 'Escape' && talk) { e.preventDefault(); return close(); }
+      if (!pen || !inWorld()) return;
+      var dir = KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key], onButton = /^(BUTTON|A)$/.test(document.activeElement.tagName);
+      if (dir) { e.preventDefault(); if (!e.repeat) press(dir); }
+      else if (e.key === 'Enter' || e.key === ' ') {
+        if (onButton) { if (e.repeat) e.preventDefault(); return; }
+        e.preventDefault(); if (!e.repeat) act();
+      }
+    });
+    window.addEventListener('keyup', function (e) { var dir = KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key]; if (dir) release(dir); });
+    window.addEventListener('blur', function () { held = []; marks(); });
+    if (!pen) return;
+    canvas.addEventListener('click', tapped);
+    Array.prototype.forEach.call(document.querySelectorAll('.cross button'), function (b) {
+      var d = b.dataset.d;
+      b.addEventListener('pointerdown', function (e) { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) { /* fine without */ } press(d); });
+      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { b.addEventListener(n, function () { release(d); }); });
+      b.addEventListener('click', function (e) { if (e.detail === 0) { press(d); release(d); } });   // from a keyboard or a screen reader
+      b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    });
+    $('act').addEventListener('click', act);
+    window.addEventListener('resize', fit);
+    if (calmQuery.addEventListener) calmQuery.addEventListener('change', draw);
+  }
+  $('forget').onclick = function () { saved = { coat: false, done: [] }; save(); stop(); me.x = floor.start[0]; me.y = floor.start[1]; me.dir = 'up'; me.move = null; list(); draw(); status(); open({ who: 'The guide', text: guideText() }); };
+
+  list(); listen();
+  if (pen) { paint(); fit(); status(); open({ who: 'The guide', text: guideText() }, true); }
+  else { $('frame').hidden = true; $('pad').hidden = true; $('keys').hidden = true; $('noworld').hidden = false; }
+
+  window.LabWorld = { floor: floor, me: me, view: view, saved: function () { return saved; }, talk: function () { return talk; }, busy: function () { return ticking; } };   // for the tests
+})();
+</script>
+</body>
+</html>

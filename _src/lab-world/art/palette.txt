@@ -1,0 +1,18 @@
+# The sixteen colours of the lab world. One character each; '.' is transparent.
+# The first nine come from assets/css/site.css; the rest are tints added for this page.
+n #0c2f38  navy
+t #0b5a6e  teal
+k #0b7485  link teal
+g #e3b341  gold
+i #16242e  ink
+s #51606b  soft ink
+l #cbd5da  line
+p #f4f7f8  pale
+m #e7edf0  mist
+w #ffffff  white
+S #9fb6bc  steel
+G #a9d6dc  glass
+a #e9cf9a  agar and light wood
+f #e07a3f  flame
+h #6b4630  dark brown
+c #d9a07a  light brown

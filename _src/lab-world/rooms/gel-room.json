@@ -1,0 +1,49 @@
+{
+  "id": "gel-room",
+  "name": "Gel room",
+  "floor": "floor-lab",
+  "at": [1, 15],
+  "rows": [
+    "CCTT.VVII",
+    ".........",
+    ".........",
+    ".XXX.....",
+    ".........",
+    "........."
+  ],
+  "objects": {
+    "C": {
+      "sprite": "casting-stand",
+      "name": "Casting stand",
+      "text": [
+        "It holds two glass plates upright and close together. The gel is poured between them and sets there."
+      ]
+    },
+    "T": {
+      "sprite": "gel-tank",
+      "name": "Gel tank",
+      "text": [
+        "The gel stands in buffer here while the current runs and pulls the proteins down through it."
+      ]
+    },
+    "V": {
+      "sprite": "power-supply",
+      "name": "Power supply",
+      "text": [
+        "It drives the current through the gel. Switch it off before you open the tank."
+      ]
+    },
+    "I": {
+      "sprite": "gel-imager",
+      "name": "Gel imager",
+      "text": [
+        "It takes a picture of the stained gel, so the bands can go into your notebook."
+      ]
+    },
+    "X": {
+      "sprite": "bench-gel",
+      "name": "Gel bench",
+      "station": "sds-page"
+    }
+  }
+}

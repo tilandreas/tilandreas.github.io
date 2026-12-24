@@ -1,0 +1,49 @@
+{
+  "id": "growth",
+  "name": "Growth room",
+  "floor": "floor-lab",
+  "at": [21, 15],
+  "rows": [
+    "SSFF.OOPP",
+    ".........",
+    ".........",
+    ".XXX.....",
+    ".........",
+    "........."
+  ],
+  "objects": {
+    "S": {
+      "sprite": "shaking-incubator",
+      "name": "Shaking incubator",
+      "text": [
+        "It keeps cultures warm and moving. The shaking mixes air into the liquid, and growing cells need the oxygen."
+      ]
+    },
+    "F": {
+      "sprite": "flasks",
+      "name": "Culture flasks",
+      "text": [
+        "Each flask is only partly filled. The space above the liquid lets air in when the flask shakes."
+      ]
+    },
+    "O": {
+      "sprite": "spectrophotometer",
+      "name": "Spectrophotometer",
+      "text": [
+        "It shines light through a sample of the culture. The more cells there are, the cloudier it is, so this tells you how far the culture has grown."
+      ]
+    },
+    "P": {
+      "sprite": "plates",
+      "name": "Agar plates",
+      "text": [
+        "Each colony on a plate grew from one cell or a small clump. You start a culture by picking one colony."
+      ]
+    },
+    "X": {
+      "sprite": "bench-expression",
+      "name": "Expression bench",
+      "station": "expression"
+    }
+  }
+}
