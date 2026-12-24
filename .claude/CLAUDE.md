@@ -28,7 +28,8 @@ Static site for soerensenlab.com, served by GitHub Pages from the `main` branch 
 
 Practice tools that let students try a technique before they stand at the bench. Each tool is one static
 page under `virtual-lab/`, with its sources under `_src/`. The menu's Virtual lab page is `virtual-lab.html`
-in the root, which is separate from that folder.
+in the root, which is separate from that folder. It lists the tools: one `<div class="resource">`
+per tool, with a link and a short description.
 
 ## FPLC 3D trainer
 
@@ -101,7 +102,5 @@ sample pump, the fraction collector and the waste container stand.
 
 - Tested in headless desktop Chrome at phone and desktop size. Not yet tried on a real phone.
 - The module layout follows the manual's example configuration, not the lab's own instrument.
-- Nothing on the site links to the trainer yet. `virtual-lab.html` has three empty rows for such
-  links.
 - An earlier 2D "FPLC run trainer" (a manual run with valves and a chromatogram) exists outside this
   repository. Its model is the basis of `src/engine.js`.

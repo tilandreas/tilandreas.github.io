@@ -60,7 +60,7 @@ relative, so it also works from disk.
   exclusion column, replace the elution volumes (`ve`) with those from your own column's calibration.
 - Where a module sits on the instrument: `GX`, `GY` and the module blocks in `src/scene.js`.
 - Texts of the set-up steps and of the parts: `buildTasks` and `info` in `src/app.js`.
-- A link from the site to the trainer: add it to `virtual-lab.html`. Nothing links to the trainer yet.
+- The link from the site to the trainer, with its short description, is in `virtual-lab.html`.
 
 ## What is and is not from the manufacturer's documents
 

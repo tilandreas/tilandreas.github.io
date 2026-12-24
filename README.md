@@ -49,4 +49,5 @@ Then open <http://localhost:4000>.
 - **Pictures:** put the file in `assets/images/`, with a lower-case name and hyphens (`research-gene-therapy.jpg`).
 - **New research topic:** copy a `<div class="feature">` block in `research.html`.
 - **New person:** copy the `<div class="feature person">` block in `about.html`.
+- **New virtual lab tool:** copy a `<div class="resource">` block in `virtual-lab.html`.
 - **New page:** copy `virtual-lab.html`, change its settings and content, and add a line to `_data/navigation.yml`.

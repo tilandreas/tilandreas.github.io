@@ -120,7 +120,11 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--gold); outline-
 /* ---------- Virtual lab ---------- */
 .virtual-lab main .wrap { align-items: flex-start; gap: 36px; }
 .resource-list { width: 100%; max-width: 832px; display: flex; flex-direction: column; border-bottom: 1px solid var(--line); }
-.resource { padding: 18px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
+.resource { padding: 18px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+
+.virtual-lab .intro { margin: 0; max-width: 36em; }
+.resource h2 { margin: 0; font-weight: 600; font-size: 22px; line-height: 1.2; }
+.resource p { margin: 0; max-width: 36em; }
 
 /* ---------- About us ---------- */
 .about main .wrap { gap: 48px; }
