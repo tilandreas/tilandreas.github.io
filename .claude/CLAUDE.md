@@ -49,6 +49,8 @@ per tool, with a link and a short description.
   without one is marked illustrative. Every station can be reached on foot and from the list, and every word
   is real HTML, never only in the picture. The art was supplied by the lab
   or drawn to match it; nothing comes from a published game.
+- `PLAN.md` ends with a handover: where the work stands, how to start a session on it, and the parts still to
+  build, one session each. Read it before starting anything here, and leave it true when you hand back.
 - Lab editor: `python3 build.py --editor` makes a visual editor that is kept as a private artifact titled
   "Lab editor – Sørensen lab". When a message starts with "Changes from the lab editor", save it to a file, run
   `python3 editor/apply.py FILE`, rebuild, run all tests, publish, and update the artifact. See the `README.md`.

@@ -267,18 +267,18 @@ from any published game, and `virtual-lab.html` links to it.
 
 ## Build order
 
-| Pull request | Contents |
-| --- | --- |
-| 1 | This plan |
-| 2 | The world: map, walking, talking, the list, the station panel, the guide; purification wired to the FPLC trainer; the other four rooms walkable with a "coming" note |
-| 3 | Cloning station — done |
-| 4 | Protein expression station |
-| 5 | SDS-PAGE station |
-| 6 | Cryo-EM station |
-| 7 | Done early, with the world: the link from `virtual-lab.html`. Its text names the open stations, so each station updates it |
+| Part | Contents | State |
+| --- | --- | --- |
+| 1 | This plan | merged |
+| 2 | The world: map, walking, talking, the list, the station panel, the guide; purification wired to the FPLC trainer | merged, live |
+| 3 | The lab editor, and the link from `virtual-lab.html` | merged, live |
+| 4 | The supplied sprite style, and the cloning bench | on `claude/magical-hamilton-9zrogq`, **not published** |
+| 5 | Protein expression station | to do |
+| 6 | SDS-PAGE station | to do |
+| 7 | Cryo-EM station | to do |
 
-One technique per pull request, so each can be read against its sources on its own. Nothing merges to
-`main` without review.
+One station per session, so each can be read against its sources on its own. Nothing merges to `main`
+without the lab's say-so.
 
 ## Open points
 
@@ -295,8 +295,69 @@ One technique per pull request, so each can be read against its sources on its o
 
 ## Handover
 
-- The FPLC 3D trainer is on `main` and live at `soerensenlab.com/virtual-lab/fplc-3d/`, linked from
-  `virtual-lab.html`. The project notes are in `.claude/CLAUDE.md`.
-- Pull request 2 in the build order table, the world, is built: see `README.md` in this folder.
-- Next are the stations, one at a time, starting with cloning. Each is
-  started only when the documents its facts depend on are listed above.
+Where things stand on 24 December 2026, at the end of the session that built the cloning bench.
+
+- **`main` is live** and carries the lab world with the first look, the FPLC trainer and the editor.
+- **Branch `claude/magical-hamilton-9zrogq` is ahead of `main` and has not been published.** It holds the
+  redrawn art, the lab's own layout changes, and the cloning bench. The lab has seen it and asked to hold:
+  "more to update" first. Ask before merging.
+- The lab keeps two private pages of its own, updated by hand from this repository with the artifact tools:
+  the **lab world preview** (`325fa3a9-567d-423f-822b-4f810e4b8a4d`, built by `python3 build.py` plus the
+  inlining step the session used) and the **lab editor** (`c8593b31-2c9d-4de3-b6bc-e6fbf622607d`, built by
+  `python3 build.py --editor`). Update both after a change, so the lab can try it before it goes live.
+
+### Starting a session on this
+
+Read `.claude/CLAUDE.md`, then this file, then `README.md` in this folder. Then:
+
+    cd _src/lab-world
+    python3 build.py && python3 build.py --editor
+    node test/world.test.js && node test/cloning.test.js && node test/editor.test.js
+    python3 test/walk.py desktop        # also phone, calm, nocanvas
+    python3 test/cloning.py desktop     # also phone, nocanvas
+    python3 test/editor.py desktop      # also phone
+
+The browser tests need Python with Playwright and a Chrome. They are the whole safety net: run them all
+before handing anything back.
+
+### The parts still to build
+
+Each is one session's work on its own. None depends on another, so they can be done in any order.
+
+**A. Publish part 4.** Merge `claude/magical-hamilton-9zrogq` into `main` once the lab says so, check the
+published files against the built ones, and update both private pages. Half an hour, no new code.
+
+**B. Protein expression station.** The next station. Follow the cloning bench exactly: a `src/expression.json`
+of texts with a source key on every paragraph, a panel in the style of `src/cloning.js`, `scene` in
+`src/stations.json`, a `test/expression.test.js` modelled on `test/cloning.test.js`, and a browser test
+modelled on `test/cloning.py`. Content, from this plan's station 2: T7 under lac control, the DE3 host,
+growth to an optical density and induction, temperature after induction and soluble protein against
+inclusion bodies; and in yeast, drop-out media, a galactose-inducible promoter, and why a eukaryote is
+chosen. **Sources first:** the pET manual from the publisher, or published papers in its place
+(Studier & Moffatt on T7 expression is the obvious one), and a published yeast protocol. The PubMed tools
+can find and verify these; `www.neb.com` refuses automated readers, so do not plan on it.
+
+**C. SDS-PAGE station.** Same shape. Detergent and reducing agent, stack and resolve, ladder, staining,
+reading a gel, and the honest limit that one band is not a folded protein. **Sources first:** Laemmli's
+paper for the discontinuous system, and a published manual for whichever gel system the station describes.
+No percentage or voltage until a document carries it.
+
+**D. Cryo-EM station.** Same shape, and the last one. Grid and holey film, glow discharge, application,
+blotting, plunging into liquid ethane, vitrification against crystalline ice, clipping and storage; stop at
+the grid. **Sources first:** the Vitrobot manual (its host is not in this environment's allowlist; ask for
+it, or cite published methods papers instead), grid specifications, and a glow discharger manual.
+
+**E. The editor's missing powers.** It moves furniture and edits texts. It cannot move walls or doors,
+rename rooms, or draw pixel art, and it does not reach a station's own bench texts. Any of these is a
+session of its own. Ask the lab which is actually wanted before building.
+
+**F. A real phone.** Everything is tested in headless Chrome at phone size. Nobody has yet opened either
+page on a real phone. This needs the lab, not a session.
+
+### If a station's code starts repeating
+
+`src/cloning.js` holds both the bench machinery (the scene, the menu, the meter, the quiz, the sources list)
+and the cloning content's own diagrams. The second station should reuse the machinery rather than copy it:
+split the shared half into `src/bench.js` as part of that session, once there is a second station to shape it
+against. Do not split it before then.
+
