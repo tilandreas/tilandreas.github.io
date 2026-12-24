@@ -16,7 +16,7 @@
       "The third step. The cells made your protein, but they are full of their own proteins too. Purification separates yours from the rest.",
       "This instrument pumps liquid through a column. The column holds on to some proteins longer than others, so they come out at different times and you can collect them in separate tubes.",
       "Why is this room cold? Outside the cell a protein slowly unfolds, clumps or gets cut up by enzymes that came along from the cells. Cold slows all of this down.",
-      "Now try it yourself. The trainer has a 3D model of the instrument: find its parts, set it up, write a method and watch the run."
+      "Now look at it up close. The trainer has a 3D model of the instrument: tap a part to see what it does, turn the valves and follow the liquid."
     ],
     "link": {"href": "../fplc-3d/", "label": "Open the FPLC 3D trainer"}
   },

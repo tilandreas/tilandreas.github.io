@@ -1,154 +1,101 @@
-"""Walk through a whole session in headless Chrome: explore, set-up, method, run, results.
-Usage: python3 test/walk.py phone|desktop affinityPump|sec [shots]   (with "shots", screenshots go to shots/)"""
-import sys, json
+"""A whole visit in headless Chrome, with real taps: parts, valves, the tour, the quiz, the list.
+Usage: python3 test/walk.py phone|desktop [shots]   (with "shots", screenshots go to shots/)"""
+import sys
 from playwright.sync_api import sync_playwright
 from common import serve, chrome, PAGE, SHOTS
-mode = sys.argv[1]; run = sys.argv[2]; shots = len(sys.argv) > 3
-vp = {'width': 390, 'height': 800} if mode == 'phone' else {'width': 1280, 'height': 860}
-fails = []
+mode = sys.argv[1]; shots = len(sys.argv) > 2; phone = mode == 'phone'
+fails = []; count = [0]
 def ok(cond, name, extra=''):
+    count[0] += 1
     if not cond: fails.append(name); print('FAIL', name, extra)
 with sync_playwright() as pw:
     b = chrome(pw)
-    ctx = b.new_context(viewport=vp, device_scale_factor=2 if mode == 'phone' else 1, has_touch=mode == 'phone', is_mobile=mode == 'phone')
-    p = ctx.new_page()
-    errs = []
-    p.on('console', lambda m: m.type == 'error' and errs.append(m.text))
-    p.on('pageerror', lambda e: errs.append('uncaught: ' + str(e)))
-    p.route('**/*', serve)
-    p.goto(PAGE)
-    p.wait_for_timeout(900)
-    n = [0]
+    ctx = b.new_context(viewport={'width': 390, 'height': 800} if phone else {'width': 1280, 'height': 860}, device_scale_factor=2, has_touch=phone, is_mobile=phone)
+    p = ctx.new_page(); errs = []; asked = []; js = p.evaluate
+    p.on('console', lambda m: m.type == 'error' and errs.append(m.text)); p.on('pageerror', lambda e: errs.append('uncaught: ' + str(e)))
+    p.on('request', lambda r: not r.url.startswith(('http://local.test/', 'data:')) and asked.append(r.url))
+    p.route('**/*', serve); p.goto(PAGE); p.wait_for_timeout(700)
+    panel = p.locator('#panel'); n = [0]
+    def settle(): p.wait_for_timeout(1100)
     def shot(tag, full=False):
         if not shots: return
-        n[0] += 1
-        if not full: p.wait_for_timeout(450)
-        SHOTS.mkdir(exist_ok=True)
-        p.screenshot(path=str(SHOTS / f'w_{mode}_{run}_{n[0]:02d}_{tag}.jpg'), type='jpeg', quality=78, full_page=full)
-    def js(code): return p.evaluate(code)
-    def pick(i): js(f"VLab.pick('{i}')")
-    def task(): return js("VLab.app.tasks[VLab.app.task] ? VLab.app.tasks[VLab.app.task].id : null")
-    def press(text):
-        p.locator('#panel').get_by_role('button', name=text, exact=False).first.click()
-    def settle(ms=1700): p.wait_for_timeout(ms)
-    sec = run == 'sec'
-    if sec:
-        p.locator('#runSeg button[data-v="sec"]').click(); p.wait_for_timeout(300)
-        ok(js("VLab.app.run") == 'sec', 'switch to the size exclusion run')
-    ok(js("VLab.lab().ok") is True, '3D view started')
-    shot('explore')
-    # explore: the tour along the flow path
-    press('Follow the liquid'); p.wait_for_timeout(300)
-    ok(js("VLab.app.tour.i") == 0 and 'Stop 1 of 13' in p.locator('#panel').inner_text(), 'the tour starts at the buffer bottle')
-    for k in range(5): press('Next'); p.wait_for_timeout(120)
-    ok(js("VLab.app.tour.i") == 5 and 'Injection valve' in p.locator('#panel').inner_text(), 'the sixth stop is the injection valve')
-    ok(js("VLab.lab().tubes.mx.flow") is True and js("VLab.lab().tubes.ic.flow") is False, 'the liquid is shown as far as the present stop')
-    p.wait_for_timeout(900); shot('tour')
-    press('Back'); ok(js("VLab.app.tour.i") == 4, 'Back goes one stop back')
-    for k in range(8): press('Next'); p.wait_for_timeout(60)
-    ok('Fraction collector' in p.locator('#panel').inner_text() and js("VLab.lab().tubes.of.flow") is True, 'the last stop is the fraction collector'); press('Finish the tour'); p.wait_for_timeout(100)
-    ok(js("VLab.app.tour") is None and js("VLab.app.toured") is True, 'the tour ends after the fraction collector')
-    # explore: tap a part, start the quiz, answer one right and one wrong
-    pick('mixer'); ok('Mixer' in p.locator('#panel').inner_text(), 'tapping a part shows its name')
-    press('Quiz me'); p.wait_for_timeout(200)
-    want = js("VLab.app.quiz.order[0]"); pick(want)
-    ok(js("VLab.app.quiz.i") == 1 and js("VLab.app.quiz.right") == 1, 'right quiz answer counts')
-    want = js("VLab.app.quiz.order[1]"); wrong = 'waste' if want != 'waste' else 'uv'; pick(wrong)
-    ok(js("VLab.app.quiz.i") == 1 and js("VLab.app.quiz.show") == want, 'wrong quiz answer shows where the part is')
-    shot('quiz')
-    pick(want); ok(js("VLab.app.quiz.i") == 2 and js("VLab.app.quiz.right") == 1, 'second try moves on without a point')
-    p.locator('#steps button[data-s="setup"]').click(); p.wait_for_timeout(300)
-    ok(js("VLab.app.stage") == 'setup' and task() == 'inA1', 'set-up starts with inlet A1', task())
-    ok(p.locator('#steps button[data-s="method"]').is_disabled(), 'method stage is locked before the set-up is done')
-    settle(1000); shot('setup_start')
-    # inlets: wrong order, wrong bottle, then right
-    pick('bottle:buffer'); ok(js("VLab.app.rig.inA1") is None, 'bottle before tubing does nothing')
-    pick('end:inA1'); ok(js("VLab.app.held") == 'end:inA1', 'tubing end is held')
-    pick('bottle:water'); ok(js("VLab.app.rig.inA1") is None, 'wrong bottle is refused')
-    shot('setup_held')
-    pick('bottle:buffer'); ok(task() == 'inA2', 'A1 placed', task())
-    pick('end:inA2'); pick('bottle:water')
-    if not sec:
-        ok(task() == 'inB1', 'A2 placed', task()); pick('end:inB1'); pick('bottle:elution')
-    ok(task() == 'waste', 'inlets done', task()); settle(); shot('setup_waste')
-    pick('end:waste'); pick('waste'); ok(task() == 'purgeA', 'waste placed', task()); settle()
-    pick('purge:B1'); ok(js("!VLab.app.rig.purged.B1"), 'purge valve of the wrong pump is refused')
-    pick('purge:A1'); p.wait_for_timeout(700); shot('setup_purge'); settle(1200)
-    ok(js("VLab.app.rig.purged.A1 === true"), 'first pump head purged')
-    pick('purge:A2'); settle(1900)
-    if not sec:
-        ok(task() == 'purgeB', 'pump A purged', task()); pick('purge:B1'); settle(1900); pick('purge:B2'); settle(1900)
-    ok(task() == 'mount', 'pumps purged', task()); settle(900); shot('setup_mount')
-    pick('column'); ok(task() == 'top', 'column mounted', task()); settle()
-    pick('col:top'); ok(js("VLab.app.rig.colTop") is False, 'connecting the dry tubing is refused')
-    press('Start 0.2 mL/min'); p.wait_for_timeout(500); shot('setup_drip')
-    pick('col:bottom'); ok(js("VLab.app.rig.colBottom") is False, 'outlet before inlet is refused')
-    pick('col:top'); ok(task() == 'bottom', 'inlet connected', task())
-    pick('col:bottom'); ok(task() == 'wash', 'outlet connected', task()); settle(900); shot('setup_wash')
-    press('Wash at 1.5 mL/min' if sec else 'Wash at 5 mL/min'); p.wait_for_timeout(300)
-    ok(js("VLab.app.rig.washed") is False, 'too fast a wash is refused')
-    press('Wash at 0.5 mL/min' if sec else 'Wash at 1 mL/min'); p.wait_for_timeout(1300); shot('setup_washing'); settle(1900)
-    ok(task() == 'flush', 'column washed', task()); settle(900)
-    press('Flush with 10 mL'); p.wait_for_timeout(300); ok(js("VLab.app.rig.flushed") is False, 'flushing in Manual load is refused')
-    press('System pump waste'); p.wait_for_timeout(300); shot('setup_flush')
-    press('Flush with 10 mL'); settle(2500); ok(js("VLab.app.rig.flushed") is True and task() == 'flush', 'flushed, valve still to turn back')
-    press('Manual load'); p.wait_for_timeout(300)
-    if sec:
-        ok(task() == 'loop', 'flush done', task()); settle()
-        pick('inj'); ok(js("VLab.app.rig.loop") is None, 'valve before loop does nothing')
-        pick('loop:0.5'); p.wait_for_timeout(300); pick('port:inj:Syr'); ok(js("VLab.app.rig.loop") is None, 'loop on the syringe port is refused')
-        pick('port:inj:LoopF'); ok(task() == 'fill' and js("VLab.app.rig.loop") == 0.5, 'loop mounted', task()); settle(1200); shot('setup_loop')
-        ok(p.locator('#panel').get_by_role('button', name='Push the sample').is_disabled(), 'plunger cannot be pushed before the syringe is in the port')
-        pick('syringe'); pick('port:inj:Syr'); p.wait_for_timeout(300); press('Push the sample'); p.wait_for_timeout(800); shot('setup_fill'); settle(1500)
+        settle(); n[0] += 1; SHOTS.mkdir(exist_ok=True)
+        p.screenshot(path=str(SHOTS / f'{mode}_{n[0]:02d}_{tag}.png'), full_page=full)
+    def press(text): panel.get_by_role('button', name=text, exact=True).first.click(); p.wait_for_timeout(120)
+    def at(pid): return js("id => { const s = VLab.lab().screenOf(id, true), r = document.getElementById('gl').getBoundingClientRect(); return s && [r.left + s.x, r.top + s.y]; }", pid)
+    def tap(pid):
+        q = at(pid)
+        if q is None: ok(False, pid + ' is on screen'); return
+        (p.touchscreen.tap if phone else p.mouse.click)(q[0], q[1]); p.wait_for_timeout(120)
+    def flowing(): return set(js("Object.keys(VLab.lab().tubes).filter(k => VLab.lab().tubes[k].flow)"))
+    def heading(): return panel.locator('h2').inner_text()
+
+    ok(js("VLab.lab().ok") is True, '3D view started'); ok('Tap any part' in heading(), 'the page says what to do'); shot('start')
+    ok(js("Object.keys(Words.PARTS).filter(k => !VLab.lab().parts[k] || VLab.lab().parts[k].name !== Words.PARTS[k].name)") == [], 'every text belongs to a part of the model, with the same name')
+    ok(js("Object.keys(VLab.lab().parts).filter(k => !VLab.lab().parts[k].sub && !Words.PARTS[k])") == [], 'every part of the model has a text')
+    ok(flowing() == set(), 'nothing moves before a part is picked')
+
+    # a tap opens the card, moves the camera and lights the tubing
+    d0 = js("VLab.lab().camera.d"); tap('collector'); ok(heading() == 'Fraction collector', 'a tap opens the card', heading()); settle()
+    ok(js("VLab.lab().camera.d") < d0 * 0.8, 'the camera goes to the part')
+    ok(js("VLab.lab().lit()") == ['of'], 'the tubing of the part is lit'); shot('collector')
+    if phone:
+        r = js("(() => { const v = document.querySelector('.view').getBoundingClientRect(), c = document.getElementById('panel').getBoundingClientRect(); return [v.top, v.bottom, c.top, innerHeight]; })()")
+        ok(abs(r[0]) < 3 and r[1] <= r[2] + 1 and r[3] - r[2] > 250, 'model and start of the card are in view together', r)
+        js("window.scrollBy(0, 150)"); p.wait_for_timeout(300); ok(abs(js("document.querySelector('.view').getBoundingClientRect().top")) < 3, 'the model stays while the card scrolls')
+    press('Outlet valve'); ok(heading() == 'Outlet valve', 'a neighbour opens from the card'); settle()
+    tap('outv'); ok(heading() == 'Outlet valve', 'after the camera has moved, taps still land', heading())
+
+    # valves
+    ok('ow' in flowing() and 'of' not in flowing(), 'the liquid goes to waste at first')
+    press('Fraction collector'); ok(js("VLab.lab().valveAt('outv')") == 'frac' and 'of' in flowing() and 'ow' not in flowing(), 'turning the outlet valve sends it to the collector', flowing())
+    js("VLab.pick('inj')"); settle(); ok(js("VLab.lab().valveAt('outv')") == 'frac', 'the valve stays where it was put')
+    for name, pos, yes, no in [('Inject', 'inject', {'loop', 'mx', 'ic'}, {'spOut'}), ('Direct inject', 'direct', {'spIn', 'spOut', 'ic', 'c1a'}, {'mx', 'loop'}), ('System pump waste', 'syswaste', {'mx', 'w1'}, {'ic', 'c1a', 'cu'}),
+                              ('Sample pump waste', 'samplewaste', {'spOut', 'w2'}, {'mx', 'ic'}), ('Sample pump load', 'sampleload', {'spOut', 'loop', 'w1'}, {'mx', 'ic'}), ('Manual load', 'load', {'mx', 'ic', 'c1a'}, {'loop', 'spOut'})]:
+        press(name); f = flowing(); ok(js("VLab.lab().valveAt('inj')") == pos and yes <= f and not no & f, name + ' shows its way', f)
+        ok(panel.locator('[aria-pressed=true]').inner_text() == name and js("document.activeElement.textContent") == name, name + ' is marked and keeps the focus')
+        if pos == 'inject': shot('inject', True)
+        if pos == 'direct': press('See it on the whole bench'); shot('direct_bench'); js("VLab.pick('inj')")
+    ok('Buffer → Inlet valve → System pump A' in panel.inner_text(), 'the way is also written out')
+    for k in js("Object.keys(Words.PARTS)"): js("k => VLab.pick(k)", k); ok(heading() == js("k => Words.PARTS[k].name", k), 'card of ' + k)
+    js("VLab.pick('column')"); shot('column'); js("VLab.pick('syringe')"); shot('syringe'); js("VLab.pick('spump')"); shot('samplepump'); js("VLab.pick('pumpA')"); shot('pump')
+    press('Show the whole bench'); settle(); ok('Tap any part' in heading() and flowing() == set() and js("VLab.lab().lit()") == [], 'back to the whole bench')
+
+    # tour
+    press('Follow the liquid'); ok('Stop 1 of 13' in panel.inner_text(), 'the tour starts at the bottle')
+    for k in range(5): press('Next')
+    ok(heading() == 'Injection valve' and flowing() == {'inA1', 'ivA', 'pA', 'pm', 'mx'} and js("VLab.lab().lit()") == ['mx'], 'the liquid has come as far as the stop', flowing())
+    ok(js("document.activeElement.tagName") == 'H2', 'the focus goes to the new stop'); shot('tour')
+    js("VLab.pick('uv')"); ok(heading() == 'Injection valve', 'a tap does not break the tour off')
+    press('Back'); ok(heading() == 'Mixer', 'Back goes one stop back')
+    for k in range(8): press('Next')
+    ok(heading() == 'Fraction collector' and 'of' in flowing(), 'the last stop is the collector'); press('Finish the tour'); ok('Tap any part' in heading() and js("VLab.app.pos.outv") == 'waste', 'the tour ends')
+
+    # quiz
+    press('Quiz: find ten parts'); settle(); ok(js("document.querySelectorAll('.l3-part:not([style*=none])').length") == 0, 'the quiz hides the names')
+    first = js("VLab.app.quiz.order[0]"); js("k => VLab.pick(k)", 'waste' if first != 'waste' else 'uv'); ok('The ring shows' in p.locator('#toast').inner_text(), 'a wrong answer shows where the part is'); shot('quiz')
+    for k in range(10): js("VLab.pick(VLab.app.quiz.order[VLab.app.quiz.i])")
+    ok('You found 9 of 10' in heading(), 'the quiz counts first taps', heading()); press('Back to the parts'); ok('Tap any part' in heading(), 'and goes back')
+
+    # the list, the camera, the page
+    p.locator('#pickRow summary').click(); p.select_option('#pickSel', 'uv'); p.locator('#pickGo').click(); ok(heading() == 'UV monitor', 'the list opens a card without a tap'); settle()
+    p.locator('#gl').scroll_into_view_if_needed(); box = p.locator('#gl').bounding_box(); cx = box['x'] + box['width'] / 2; cy = box['y'] + box['height'] / 2; th = js("VLab.lab().camera.th"); d0 = js("VLab.lab().camera.d")
+    if phone:
+        cdp = ctx.new_cdp_session(p)
+        def touch(kind, xs): cdp.send('Input.dispatchTouchEvent', {'type': kind, 'touchPoints': [{'x': x, 'y': cy, 'id': i} for i, x in enumerate(xs)]})
+        touch('touchStart', [cx - 30, cx + 30])
+        for k in range(1, 7): touch('touchMove', [cx - 30 - 12 * k, cx + 30 + 12 * k])
+        touch('touchEnd', []); p.wait_for_timeout(100); ok(js("VLab.lab().camera.d") < d0 * 0.6, 'a pinch zooms')
     else:
-        ok(task() == 'spPurge', 'flush done', task()); settle()
-        pick('purge:S'); settle(2000); ok(task() == 'spSample', 'sample pump purged', task()); shot('setup_samplepump')
-        pick('vial:sample'); ok(js("VLab.app.rig.spIn") == 'buffer', 'vial before tubing does nothing')
-        pick('end:spIn'); pick('vial:sample')
-    ok(task() == 'tubes', 'sample ready', task()); settle()
-    pick('arm'); ok(js("VLab.app.rig.arm") is False, 'arm before tubes is not this step')
-    pick('rack'); ok(task() == 'arm', 'tubes loaded', task()); pick('arm')
-    ok(js("VLab.app.task >= VLab.app.tasks.length"), 'set-up complete'); settle(1200); shot('setup_done')
-    ok(not p.locator('#steps button[data-s="method"]').is_disabled(), 'method stage unlocked')
-    press('Write the method'); p.wait_for_timeout(400)
-    ok(js("VLab.app.stage") == 'method', 'method stage open'); shot('method_empty', True)
-    # method: empty form is refused, then fill in a flawed method, check, fix
-    press('Save the method'); p.wait_for_timeout(200)
-    ok(js("VLab.app.stage") == 'method' and js("Object.keys(VLab.app.mErr).length") > 3, 'empty method is not saved')
-    def fill(key, val): p.fill('#f_' + key, val)
-    p.select_option('#f_column', 'Superdex 200 Increase 10/300 GL' if sec else 'StrepTrap XT 1 mL')
-    if sec:
-        fill('flow', '0,75'); fill('alarmPre', '5'); fill('alarmDelta', '3'); fill('equilCV', '2'); p.check('#f_zero')
-        p.select_option('#f_technique', 'loop'); fill('emptyLoop', '0.5'); fill('elutionCV', '1.2'); p.check('#f_fractionate'); fill('fracSize', '0.5')
-    else:
-        fill('flow', '1'); fill('alarmPre', '0.5'); fill('equilCV', '5'); p.check('#f_zero')
-        p.select_option('#f_technique', 'pump'); fill('sampleVol', '10'); fill('sampleFlow', '1'); fill('washCV', '1'); fill('pctB', '100'); fill('elutionCV', '6'); p.check('#f_fractionate'); fill('fracSize', '0.5')
-    press('Check my method'); p.wait_for_timeout(200)
-    txt = p.locator('#panel').inner_text()
-    ok(('less than 3 loop volumes' in txt) if sec else ('Short column wash' in txt), 'the check names the weak point'); shot('method_checked', True)
-    fill('emptyLoop' if sec else 'washCV', '1.5' if sec else '6')
-    press('Check my method'); p.wait_for_timeout(200)
-    ok('Nothing to object to' in p.locator('#panel').inner_text(), 'a careful method passes the check')
-    press('Save the method'); p.wait_for_timeout(500)
-    ok(js("VLab.app.stage") == 'run' and js("VLab.app.sim") is None, 'run stage shows the start page'); shot('run_start')
-    press('Start the run'); p.wait_for_timeout(400)
-    ok(js("VLab.app.sim.st.running") is True, 'run started')
-    press('30'); p.wait_for_timeout(300)
-    press('Hold'); p.wait_for_timeout(300); ok(js("VLab.app.sim.st.hold") is True and js("VLab.app.sim.st.running") is True, 'hold keeps the pumps running')
-    press('Continue'); p.wait_for_timeout(200); press('Pause'); p.wait_for_timeout(200); ok(js("VLab.app.sim.st.running") is False, 'pause stops the pumps')
-    press('Continue'); p.wait_for_timeout(200); ok(js("VLab.app.sim.st.running") is True and js("VLab.app.sim.st.hold") is False, 'continue resumes')
-    press('600'); p.wait_for_timeout(2600 if sec else 1300); shot('run_going'); shot('run_going_full', True)
-    p.wait_for_function("VLab.app.sim.st.methodEnded", timeout=60000)
-    p.wait_for_timeout(400); shot('run_ended', True)
-    ok(js("VLab.app.sim.report().every(function(i){return i.status==='ok'||i.status==='info'})"), 'careful run has no warnings', json.dumps(js("VLab.app.sim.report().filter(function(i){return i.status!=='ok'}).map(function(i){return i.title})")))
-    press('See how it went'); p.wait_for_timeout(600)
-    ok(js("VLab.app.stage") == 'results', 'results stage open')
-    p.locator('#poolCheck').click(); p.wait_for_timeout(300)
-    ok(not p.locator('#poolResult').is_hidden(), 'pool result shown'); shot('results', True)
-    sw = js("document.documentElement.scrollWidth - document.documentElement.clientWidth")
-    ok(sw <= 1, 'no sideways scroll', sw)
-    print('console errors:', errs)
-    ok(not errs, 'no console errors')
-    print('FAILED: ' + ', '.join(fails) if fails else f'walk {mode} {run}: all checks passed')
+        p.mouse.move(cx, cy); p.mouse.down(); p.mouse.move(cx + 120, cy + 10, steps=6); p.mouse.up(); ok(abs(js("VLab.lab().camera.th") - th) > 0.3, 'a drag turns the model')
+        p.mouse.wheel(0, -400); p.wait_for_timeout(100); ok(js("VLab.lab().camera.d") < d0 * 0.8, 'the wheel zooms')
+        d0 = js("VLab.lab().camera.d"); p.locator('#gl').focus(); p.keyboard.press('ArrowLeft'); p.keyboard.press('-'); ok(js("VLab.lab().camera.d") > d0, 'keys work on the model')
+    ok(heading() == 'UV monitor', 'and does not count as a tap')
+    js("VLab.pick('inj')"); p.locator('.notes summary').click(); ok(p.locator('#srcList a').count() == 2, 'the sources are listed')
+    ok(js("document.documentElement.scrollWidth - document.documentElement.clientWidth") <= 1, 'no sideways scroll')
+    small = js("Array.from(document.querySelectorAll('button, select, summary')).filter(e => { const h = e.getBoundingClientRect().height; return h > 0 && h < 36; }).map(e => e.textContent.trim().slice(0, 30))"); ok(not small, 'touch targets are at least 36 px high', small)
+    info = js("(() => { const i = VLab.lab().three.renderer.info.render; return [i.calls, i.triangles]; })()"); ok(info[0] < 600 and info[1] < 400000, 'the scene stays light', info)
+    ok(not errs, 'no console errors', errs); ok(not asked, 'the page asks no other host for anything', asked)
     b.close()
+print('FAILED: ' + ', '.join(fails) if fails else f'walk {mode}: all {count[0]} checks passed')
 sys.exit(1 if fails else 0)

@@ -11,9 +11,8 @@
     body: 0xf4f7f8, shade: 0xe3eaed, plate: 0xd4dee3, dark: 0x30444f, darker: 0x1f2d35, steel: 0x9fb0b9, fit: 0x71858f,
     bench: 0xdde5e8, benchBody: 0xc6d1d7, glass: 0xe2eef2, gold: 0xe3b341, teal: 0x0b7485, deep: 0x0c2f38, edge: 0x9aabb4
   };
-  /* what the liquids look like; the three species colours are the chart colours */
-  var LIQ = { air: [231, 237, 240], water: [176, 212, 232], buffer: [128, 196, 203], b: [0, 184, 148], eth: [170, 182, 189],
-    1: [37, 125, 224], 2: [244, 114, 48], 3: [0, 184, 148] };
+  /* what the liquids look like */
+  var LIQ = { air: [231, 237, 240], water: [176, 212, 232], buffer: [128, 196, 203], b: [0, 184, 148], eth: [170, 182, 189], sample: [214, 140, 86] };
 
   /* front panel grid */
   var FZ = 19, GX = [-20.5, -11, -1.5, 8, 17.5], GY = { top: 49, mid: 39, low: 29, mix: 18.5 };
@@ -55,13 +54,10 @@
     pumps: { t: [2, 12, 21], th: 0.05, ph: 1.36, d: 74 },
     mixer: { t: [-17, 17, 21], th: 0.1, ph: 1.4, d: 50 },
     bottles: { t: [-3, 66, 8], th: 0.22, ph: 1.08, d: 98 },
-    columnS: { t: [-32, 28, 13], th: -0.5, ph: 1.36, d: 104 },
-    columnA: { t: [-31.5, 37, 15], th: -0.42, ph: 1.36, d: 56 },
+    column: { t: [-31.5, 37, 15], th: -0.42, ph: 1.36, d: 56 },
     samplePump: { t: [-56, 9, 15], th: -0.25, ph: 1.14, d: 84 },
     collector: { t: [48, 8, 5], th: 0.45, ph: 0.98, d: 88 },
     waste: { t: [-22, -8, 36], th: -0.25, ph: 1.16, d: 120 },
-    benchFront: { t: [2, 3, 26], th: 0.05, ph: 0.95, d: 74 },
-    columnBench: { t: [-34, 14, 20], th: -0.35, ph: 1.12, d: 96 },
     panel: { t: [22, 38, 20], th: 0.3, ph: 1.4, d: 62 }
   };
 
@@ -352,32 +348,26 @@
     bottle('buffer', 'Buffer', -3, 3, 5.4, 15, LIQ.buffer, C.teal);
     bottle('elution', 'Elution buffer', 9.5, 3, 4.2, 11, LIQ.b, 0x00966f);
 
-    /* ----- column holder and the two columns ----- */
+    /* ----- column holder and column ----- */
     var holder = group(-30.5, 0, 10);
     cyl(0.55, 54, mat(C.steel), 0, 29, 0, 'y', holder, 10);
     box(3.6, 1.2, 1.6, mat(C.steel), 1.8, 50, 0, holder); box(3.6, 1.2, 1.6, mat(C.steel), 1.8, 8, 0, holder);
-    var clamp = box(5.4, 2.2, 2.6, mat(C.dark), -2.6, 36, 0, holder);
-    part('holder', 'Column holder', [-30.5, 57, 10], 'columnS', [holder]);
+    box(5.4, 2.2, 2.6, mat(C.dark), -2.6, 36, 0, holder);
+    part('holder', 'Column holder', [-30.5, 57, 10], 'column', [holder]);
     var CX = -35.2, CZ = 10;
     var colTexC = document.createElement('canvas'); colTexC.width = 4; colTexC.height = 96;
     var colTex = new T.CanvasTexture(colTexC); colTex.minFilter = T.LinearFilter; colTex.generateMipmaps = false;
     var colCtx = colTexC.getContext('2d');
-    function makeColumn(kind) {
-      var g = group(0, 0, 0), len = kind === 'sec' ? 30 : 3.6, r = kind === 'sec' ? 1.0 : 1.35;
-      var bed = cyl(r, len, new T.MeshLambertMaterial({ map: colTex }), 0, 0, 0, 'y', g, 20);
-      cyl(r + 0.16, len + 0.1, own(C.glass, { transparent: true, opacity: 0.3, depthWrite: false }), 0, 0, 0, 'y', g, 20);
-      var e = kind === 'sec' ? 2.4 : 1.1;
-      cyl(r + 0.45, e, mat(C.dark), 0, len / 2 + e / 2, 0, 'y', g, 16); cyl(r + 0.45, e, mat(C.dark), 0, -len / 2 - e / 2, 0, 'y', g, 16);
-      cyl(0.5, 1.0, mat(C.fit), 0, len / 2 + e + 0.5, 0, 'y', g, 10); cyl(0.5, 1.0, mat(C.fit), 0, -len / 2 - e - 0.5, 0, 'y', g, 10);
-      var plugT = cyl(0.62, 0.8, mat(C.gold), 0, len / 2 + e + 1.4, 0, 'y', g, 10), plugB = cyl(0.62, 0.8, mat(C.gold), 0, -len / 2 - e - 1.4, 0, 'y', g, 10);
-      return { g: g, len: len, half: len / 2 + e + 1.0, plugT: plugT, plugB: plugB, kind: kind, bed: bed };
-    }
-    var columns = { sec: makeColumn('sec'), affinity: makeColumn('affinity') }, column = columns.sec, colY = 29;
-    tag(columns.sec.g, ['column']); tag(columns.affinity.g, ['column']);
-    parts.column = { id: 'column', name: 'Column', at: V3(CX, 50, CZ), view: 'columnS', objs: [columns.sec.g, columns.affinity.g] };
-    var colTopProxy = proxy(['col:top', 'column'], CX, 0, CZ, 2.9), colBotProxy = proxy(['col:bottom', 'column'], CX, 0, CZ, 2.9);
-    var colProxy = proxy(['column'], CX, 0, CZ, 3.2);
-    addLabel('col:top', 'Column top', V3(0, 0, 0), 'port'); addLabel('col:bottom', 'Column outlet', V3(0, 0, 0), 'port');
+    var colLen = 3.6, colR = 1.35, colCap = 1.1, colHalf = colLen / 2 + colCap + 1.0, colY = 36;
+    var column = group(CX, colY, CZ);
+    cyl(colR, colLen, new T.MeshLambertMaterial({ map: colTex }), 0, 0, 0, 'y', column, 20);
+    cyl(colR + 0.16, colLen + 0.1, own(C.glass, { transparent: true, opacity: 0.3, depthWrite: false }), 0, 0, 0, 'y', column, 20);
+    [1, -1].forEach(function (e) {
+      cyl(colR + 0.45, colCap, mat(C.dark), 0, e * (colLen + colCap) / 2, 0, 'y', column, 16);
+      cyl(0.5, 1.0, mat(C.fit), 0, e * (colLen / 2 + colCap + 0.5), 0, 'y', column, 10);
+    });
+    part('column', 'Column', [CX - 3.5, colY, CZ], 'column', [column]);
+    proxy(['column'], CX, colY, CZ, 4.2);
 
     /* ----- sample pump with its air sensor, and the two tubes at its inlet ----- */
     var sp = group(-58, 0, 0);
@@ -419,7 +409,7 @@
       v.level = f; v.liq.scale.y = f; v.liq.position.y = 0.3 + 8.4 * f / 2; v.liq.visible = f > 0.004;
     }
     vial('buffer', 'Buffer tube', -2.6, LIQ.buffer);
-    vial('sample', 'Sample', 2.6, [214, 140, 86]);
+    vial('sample', 'Sample', 2.6, LIQ.sample);
 
     /* ----- fraction collector ----- */
     var FC = { x: 48, z: 5, rings: [[11.4, 40], [9.2, 30], [7.0, 20]] }, fc = group(FC.x, 0, FC.z);
@@ -443,26 +433,13 @@
       tubePos.push([FC.rings[ri][0] * Math.cos(ang), FC.rings[ri][0] * Math.sin(ang)]);
     }
     var glassI = new T.InstancedMesh(new T.CylinderGeometry(0.62, 0.62, 7.5, 8, 1, true), own(C.glass, { transparent: true, opacity: 0.5, depthWrite: false, side: T.DoubleSide }), NT);
-    var fillI = new T.InstancedMesh(new T.CylinderGeometry(0.5, 0.5, 1, 8), new T.MeshLambertMaterial({ color: 0xffffff }), NT);
-    var dummy = new T.Object3D(), tubeFill = [];
+    var dummy = new T.Object3D();
     for (ti = 0; ti < NT; ti++) {
       dummy.position.set(tubePos[ti][0], 9.6, tubePos[ti][1]); dummy.scale.set(1, 1, 1); dummy.updateMatrix(); glassI.setMatrixAt(ti, dummy.matrix);
-      tubeFill.push(-1); fillI.setColorAt(ti, new T.Color(1, 1, 1));
     }
-    fc.add(glassI); fc.add(fillI); glassI.visible = false; fillI.visible = false;
-    function setTubeFill(i, f, rgb) {
-      if (i < 0 || i >= NT) return;
-      var key = Math.round(f * 50) + ':' + rgb[0] + ',' + rgb[1] + ',' + rgb[2];
-      if (tubeFill[i] === key) return;
-      tubeFill[i] = key; f = Math.max(0.0001, Math.min(1, f));
-      dummy.position.set(tubePos[i][0], 5.95 + 6.6 * f / 2, tubePos[i][1]); dummy.scale.set(1, 6.6 * f, 1); dummy.updateMatrix(); fillI.setMatrixAt(i, dummy.matrix);
-      fillI.setColorAt(i, new T.Color(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255));
-      fillI.instanceMatrix.needsUpdate = true; fillI.instanceColor.needsUpdate = true;
-    }
-    var armAt = -1;
+    fc.add(glassI);
     function setArm(i, set) {
       /* the arm swings about its post so that the head sits over tube i (or parks outside the rack) */
-      var key = i + ':' + set; if (armAt === key) return; armAt = key;
       var px = 14.5, pz = -9.5, tx, tz;
       if (i < 0) { tx = 14.5 - 13.2; tz = -9.5 - 4; } else { tx = tubePos[i][0]; tz = tubePos[i][1]; }
       var dx = tx - px, dz = tz - pz, d = Math.sqrt(dx * dx + dz * dz);
@@ -482,39 +459,27 @@
     proxy(['waste'], -24, FLOOR + 12, 40, 8.5);
     var WTOP = V3(-24, FLOOR + 23.4, 40);
 
-    /* ----- loose things on the bench: sample syringe, three loops ----- */
-    var syringe = group(-9, 1.1, 27);
-    var syrBody = group(0, 0, 0, syringe);
-    cyl(0.95, 6.2, own(C.glass, { transparent: true, opacity: 0.5, depthWrite: false }), 0, 0, 3.6, 'z', syrBody, 14);
-    var syrLiq = cyl(0.75, 5.6, own(0xd68c56), 0, 0, 3.5, 'z', syrBody, 12);
-    cyl(0.3, 1.1, mat(C.steel), 0, 0, 0.1, 'z', syrBody, 8);
-    var plunger = group(0, 0, 0, syrBody);
-    cyl(0.28, 6.0, mat(C.steel), 0, 0, 8.6, 'z', plunger, 8); cyl(1.15, 0.4, mat(C.dark), 0, 0, 11.7, 'z', plunger, 14); cyl(1.4, 0.3, mat(C.dark), 0, 0, 6.8, 'z', syrBody, 14);
-    parts.syringe = { id: 'syringe', name: 'Sample syringe', at: V3(-9, 5, 30), view: 'benchFront', objs: [syringe] };
-    tag(syringe, ['syringe']); var syrProxy = proxy(['syringe'], -9, 1.5, 31, 3.4);
-    var purgeSyr = group(0, 0, 0); purgeSyr.visible = false;
-    cyl(1.0, 6.5, own(C.glass, { transparent: true, opacity: 0.5, depthWrite: false }), 0, 4.2, 0, 'y', purgeSyr, 14);
-    var purgeLiq = cyl(0.8, 1, own(0x80c4cb), 0, 0, 0, 'y', purgeSyr, 12);
-    cyl(0.28, 5.4, mat(C.steel), 0, 10, 0, 'y', purgeSyr, 8); cyl(1.2, 0.4, mat(C.dark), 0, 12.8, 0, 'y', purgeSyr, 14);
+    /* ----- the sample syringe in port Syr ----- */
+    var syrAt = ports['inj:Syr'].tip, syringe = group(syrAt.x, syrAt.y, syrAt.z + 0.4); syringe.rotation.set(-0.3, 1.0, 0);
+    cyl(0.95, 6.2, own(C.glass, { transparent: true, opacity: 0.5, depthWrite: false }), 0, 0, 3.6, 'z', syringe, 14);
+    cyl(0.75, 1.0, own(0xffffff, { color: new T.Color(LIQ.sample[0] / 255, LIQ.sample[1] / 255, LIQ.sample[2] / 255) }), 0, 0, 1.2, 'z', syringe, 12);
+    cyl(0.3, 1.1, mat(C.steel), 0, 0, 0.1, 'z', syringe, 8);
+    cyl(0.28, 6.0, mat(C.steel), 0, 0, 4.7, 'z', syringe, 8); cyl(1.15, 0.4, mat(C.dark), 0, 0, 7.8, 'z', syringe, 14); cyl(1.4, 0.3, mat(C.dark), 0, 0, 6.8, 'z', syringe, 14);
+    part('syringe', 'Sample syringe', [syrAt.x + 6, syrAt.y + 4.5, syrAt.z + 4], 'inj', [syringe]);
+    proxy(['syringe'], syrAt.x + 4.2, syrAt.y + 1.6, syrAt.z + 3.4, 3);
 
-    function helix(cx, cy, cz, r, turns, pitch, axis) {
+    function helix(cx, cy, cz, r, turns, pitch) {
       var pts = [], n = Math.max(12, Math.round(turns * 14)), i, a;
-      for (i = 0; i <= n; i++) {
-        a = i / n * turns * Math.PI * 2;
-        if (axis === 'y') pts.push(V3(cx + r * Math.cos(a), cy + pitch * i / n, cz + r * Math.sin(a)));
-        else pts.push(V3(cx + r * Math.cos(a), cy + r * Math.sin(a), cz + pitch * i / n));
-      }
+      for (i = 0; i <= n; i++) { a = i / n * turns * Math.PI * 2; pts.push(V3(cx + r * Math.cos(a), cy + r * Math.sin(a), cz + pitch * i / n)); }
       return pts;
     }
-    var LOOPS = { '0.1': { r: 1.5, turns: 2, x: 3 }, '0.5': { r: 2.2, turns: 3.5, x: 10 }, '2': { r: 3.0, turns: 6, x: 18.5 } }, loopMeshes = {};
-    Object.keys(LOOPS).forEach(function (k) {
-      var L = LOOPS[k], pts = helix(L.x, 0.5, 27, L.r, L.turns, L.turns * 0.75, 'y');
-      var m = new T.Mesh(new T.TubeGeometry(new T.CatmullRomCurve3(pts), pts.length * 2, 0.3, 6, false), mat(0xc9d5db));
-      scene.add(m); loopMeshes[k] = m; tag(m, ['loop:' + k]);
-      loopMeshes[k].proxy = proxy(['loop:' + k], L.x, 2, 27, L.r + 0.8);
-      parts['loop:' + k] = { id: 'loop:' + k, name: (k === '0.1' ? '100 µL' : k === '0.5' ? '500 µL' : '2 mL') + ' sample loop', at: V3(L.x, 6 + L.turns, 27), view: 'benchFront', objs: [m] };
-    });
-    parts.loop = { id: 'loop', name: 'Sample loop', at: V3(GX[0] - 3, GY.mid + 9.5, VZ + 6), view: 'inj', objs: [] };
+    /* the sample loop between LoopF and LoopE */
+    (function () {
+      var r = 2.2, turns = 3.5, f = ports['inj:LoopF'].tip, e = ports['inj:LoopE'].tip;
+      var hx = helix(GX[0] - 0.9, GY.mid + 5.2 + r, VZ + 3.2, r, turns, turns * 0.8);
+      setTube('loop', [f, f.clone().add(V3(0, 0, 1.6)), [f.x - 0.6, f.y + 2.2, VZ + 3.0]].concat(hx).concat([[e.x + 0.6, e.y + 2.6, VZ + 3.4 + turns * 0.8], [e.x, e.y + 0.4, VZ + 2.6], e.clone().add(V3(0, 0, 1.6)), e]), { tension: 0.5, fine: true });
+      part('loop', 'Sample loop', [GX[0] - 0.9, GY.mid + 6.4 + 2 * r, VZ + 5], 'inj', [tubes.loop.mesh]);
+    })();
 
     /* ----- fixed tubing ----- */
     setTube('ivA', route('inletv:A', 'pumpA:in', 0, [[3, 20, 25.5], [-3, 3.6, 25], [-8, 2.6, 23.4]]));
@@ -550,7 +515,6 @@
     }
     this.view = function (name, ms) {
       var v = VIEWS[name]; if (!v) return;
-      if (name === 'columnS' && column.kind !== 'sec') v = VIEWS.columnA;
       var to = { th: v.th, ph: v.ph, d: fit(v.d, v.wide), t: toV3(v.t) };
       if (ms === 0 || reduced) { cam.th = to.th; cam.ph = to.ph; cam.d = to.d; cam.t.copy(to.t); fly = null; placeCamera(); return; }
       var dth = to.th - cam.th; dth = Math.atan2(Math.sin(dth), Math.cos(dth));
@@ -612,7 +576,6 @@
       for (i = 0; i < hits.length && !found; i++) {
         var o = hits[i].object;
         if (!visible(o) && !o.userData.proxy) continue;
-        if (o.userData.proxy && o.userData.off) continue;
         ids = o.userData.pick;
         if (!ids) break;                                              // a solid body: nothing behind it can be tapped
         for (j = 0; j < ids.length; j++) if (!self.accept || self.accept(ids[j])) { found = ids[j]; break; }
@@ -623,18 +586,16 @@
     /* for tests: everything under a point of the canvas, nearest first */
     this.under = function (x, y) {
       ndc.set(x / size.w * 2 - 1, -(y / size.h) * 2 + 1); ray.setFromCamera(ndc, camera);
-      return ray.intersectObjects(pickables.concat(blockers), false).map(function (h) { return (h.object.userData.pick || ['(solid)']).join('/') + (visible(h.object) ? '' : ' hidden') + (h.object.userData.off ? ' off' : '') + '@' + h.distance.toFixed(0); });
+      return ray.intersectObjects(pickables.concat(blockers), false).map(function (h) { return (h.object.userData.pick || ['(solid)']).join('/') + (visible(h.object) ? '' : ' hidden') + '@' + h.distance.toFixed(0); });
     };
 
     /* ---------- highlights ---------- */
     function beacon(color) {
       var s = new T.Sprite(new T.SpriteMaterial({ map: ringTex, color: color, depthTest: false, transparent: true })); s.visible = false; s.renderOrder = 10; scene.add(s); return s;
     }
-    var hintSprites = [beacon(C.gold), beacon(C.gold), beacon(C.gold), beacon(C.gold)], heldSprite = beacon(C.teal), selSprite = beacon(C.teal);
-    var hints = [], held = null, selected = null;
+    var hintSprites = [beacon(C.gold), beacon(C.gold), beacon(C.gold), beacon(C.gold)], selSprite = beacon(C.teal);
+    var hints = [], selected = null;
     function anchor(id) {
-      if (id.indexOf('port:') === 0 && ports[id.slice(5)]) return ports[id.slice(5)].tip;
-      if (dyn[id]) return dyn[id];
       var pt = parts[id];
       if (!pt) return null;
       if (pt.sub || !pt.objs.length) return pt.at;
@@ -643,170 +604,57 @@
       return pt.ctr;
     }
     this.hint = function (ids) { hints = (ids || []).slice(0, 4); dirty = true; };
-    this.hold = function (id) { held = id || null; dirty = true; };
     this.select = function (id) { selected = id || null; dirty = true; };
     this.anchor = anchor;
 
-    /* ---------- everything that moves with the set-up ---------- */
-    var dyn = {};                                                     // id -> where its beacon and label sit right now
-    var rig = null, scenario = 'sec', drip = new T.Mesh(new T.SphereGeometry(0.62, 12, 10), own(0x5fa8d0)), dripAt = null; drip.visible = false; scene.add(drip);
-    var ENDS = { inA1: { port: 'inletv:A1', loose: [-9.5, 59.9, 13.5], sag: -1 }, inA2: { port: 'inletv:A2', loose: [-1.5, 59.9, 13.5], sag: 0 }, inB1: { port: 'inletv:B1', loose: [6.5, 59.9, 13.5], sag: 1 } };
-    var weights = {};
-    Object.keys(ENDS).forEach(function (k) {
-      var w = cyl(0.7, 1.6, mat(C.steel), 0, 0, 0, 'y', null, 10); weights[k] = w; tag(w, ['end:' + k]);
-      w.proxy = proxy(['end:' + k], 0, 0, 0, 3.2);
-      parts['end:' + k] = { id: 'end:' + k, name: 'End of inlet tubing ' + k.slice(2), short: k.slice(2), at: V3(0, 0, 0), view: 'bottles', objs: [w], sub: true };
-    });
-    var wasteEnd = cyl(0.8, 1.2, mat(C.fit), 0, 0, 0, 'y', null, 10); tag(wasteEnd, ['end:waste']); wasteEnd.proxy = proxy(['end:waste'], 0, 0, 0, 3.6);
-    parts['end:waste'] = { id: 'end:waste', name: 'Ends of the waste tubing', short: 'Waste tubing', at: V3(0, 0, 0), view: 'waste', objs: [wasteEnd], sub: true };
-    var spEnd = cyl(0.5, 1.4, mat(C.steel), 0, 0, 0, 'y', null, 8); tag(spEnd, ['end:spIn']); spEnd.proxy = proxy(['end:spIn'], 0, 0, 0, 2.8);
-    parts['end:spIn'] = { id: 'end:spIn', name: 'End of the sample inlet tubing', short: 'Sample inlet', at: V3(0, 0, 0), view: 'samplePump', objs: [spEnd], sub: true };
-    var endA = cyl(0.5, 1.0, mat(C.fit), 0, 0, 0, 'y', null, 8), endB = cyl(0.5, 1.0, mat(C.fit), 0, 0, 0, 'y', null, 8);
-    tag(endA, ['end:c1a']); tag(endB, ['end:c1b']);
-    parts['end:c1a'] = { id: 'end:c1a', name: 'Tubing from port 1A', short: 'from 1A', at: V3(0, 0, 0), view: 'columnS', objs: [endA], sub: true, noPick: true };
-    parts['end:c1b'] = { id: 'end:c1b', name: 'Tubing to port 1B', short: 'to 1B', at: V3(0, 0, 0), view: 'columnS', objs: [endB], sub: true, noPick: true };
+    /* ---------- the instrument, ready for a run ---------- */
+    function inletTube(k, b, sag) {
+      var p = ports['inletv:' + k.slice(2)].tip, x = b.x + sag * 0.7;
+      setTube(k, [[x, 60.6, b.z], [x, b.top - 1, b.z], [x, b.top + 3.4, b.z + 1.5], [b.x * 0.5 + p.x * 0.5, b.top + 2.5, 13], [p.x + sag * 1.5, 62, 21.6], [p.x + sag * 0.8, 44, 25.4], p.clone().add(V3(0, 0, 1.6)), p]);
+      cyl(0.7, 1.6, mat(C.steel), x, 60.6, b.z, 'y', null, 10);
+      addLabel('end:' + k, k.slice(2), V3(x, b.top + 3.2, b.z + 1.2), 'port');
+    }
+    inletTube('inA1', bottles.buffer, -1); inletTube('inA2', bottles.water, 0); inletTube('inB1', bottles.elution, 1);
+    function wasteTube(k, from, via, dx, dz) {
+      var p = ports[from].tip, over = [[-24, 1.6, 31.6], [-24, -6, 35.5], [-24, FLOOR + 27, 39.6]].map(function (q) { return [q[0] + dx, q[1], q[2] + dz]; });
+      setTube(k, [p, p.clone().add(V3(0, 0, 1.6))].concat(via).concat(over).concat([[WTOP.x + dx, WTOP.y - 1.5, WTOP.z + dz]]));
+    }
+    wasteTube('w1', 'inj:W1', [[-21.6, 30, 27], [-22.6, 12, 26.6], [-23.6, 2.4, 26.6]], 0, 0);
+    wasteTube('w2', 'inj:W2', [[-17.6, 31, 27.4], [-20.4, 12, 27.4], [-22.6, 2.4, 27.2]], 0.6, 0.3);
+    wasteTube('ow', 'outv:W', [[-23.4, 20, 26], [-24.4, 8, 26.4], [-24.6, 2.2, 26.8]], -0.6, 0.2);
+    (function () {
+      var a = ports['colv:1A'].tip, b = ports['colv:1B'].tip, v = vials.sample, i = ports['sp:in'].tip;
+      setTube('c1a', [a, a.clone().add(V3(0, 0, 1.6)), [-18, 53.6, 25.6], [-27.4, 55, 21], [-33.4, colY + colHalf + 6.5, 13], [CX, colY + colHalf + 2.6, CZ], [CX, colY + colHalf, CZ]]);
+      setTube('c1b', [[CX, colY - colHalf, CZ], [CX, colY - colHalf - 2.6, CZ], [-33.2, colY - colHalf - 5.4, 14.5], [-27.6, (colY - colHalf + 40) / 2, 22.4], [-18.4, 45.2, 25.4], b.clone().add(V3(0, 0, 1.6)), b]);
+      setTube('spIn', [[v.x, 3.6, v.z], [v.x, 12.5, v.z], [v.x - 0.6, 15.5, v.z - 2], [-67.4, 11, 17.4], [-66.5, 6, 16.4], [-64.4, 3.2, 15.6], [-60, 3.4, 15.2], i.clone().add(V3(0, 0, 1.6)), i]);
+    })();
+    setArm(0, true); setTube('of', fracRoute());
 
-    function place(o, v) { o.position.copy(toV3(v)); if (o.proxy) o.proxy.position.copy(o.position); }
-    this.setScenario = function (id) {
-      scenario = id === 'sec' ? 'sec' : 'affinity';
-      column = columns[scenario]; columns.sec.g.visible = scenario === 'sec'; columns.affinity.g.visible = scenario !== 'sec';
-      bottles.elution.g.visible = scenario !== 'sec';
-      parts['bottle:elution'].hidden = scenario === 'sec'; parts['vial:sample'].hidden = scenario === 'sec';
-      vials.sample.g.visible = scenario !== 'sec';
-      colY = scenario === 'sec' ? 29 : 36;
-      parts.column.view = 'columnS'; dirty = true;
-    };
-    this.setRig = function (r) {
-      rig = r;
-      var k, e, b, p, tip;
-      /* inlet tubing: loose on the tray, or through the cap of a bottle */
-      for (k in ENDS) {
-        e = ENDS[k]; p = ports[e.port].tip; b = r[k] ? bottles[r[k]] : null;
-        if (b) {
-          tip = V3(b.x + e.sag * 0.7, 59 + 1.6, b.z);
-          setTube(k, [tip, [b.x + e.sag * 0.7, b.top - 1, b.z], [b.x + e.sag * 0.7, b.top + 3.4, b.z + 1.5], [b.x * 0.5 + p.x * 0.5, b.top + 2.5, 13], [p.x + e.sag * 1.5, 62, 21.6], [p.x + e.sag * 0.8, 44, 25.4], p.clone().add(V3(0, 0, 1.6)), p]);
-        } else {
-          tip = toV3(e.loose);
-          setTube(k, [tip, [tip.x, 60.6, 15.5], [tip.x * 0.6 + p.x * 0.4, 63.4, 19.6], [p.x + e.sag * 1.5, 58, 22.4], [p.x + e.sag * 0.8, 44, 25.4], p.clone().add(V3(0, 0, 1.6)), p]);
-        }
-        place(weights[k], tip); weights[k].rotation.z = b ? 0 : Math.PI / 2;
-        dyn['end:' + k] = b ? V3(tip.x, b.top + 3.2, b.z + 1.2) : tip.clone().add(V3(0, 1.4, 0));
-        parts['end:' + k].at = dyn['end:' + k];
-        weights[k].proxy.position.copy(dyn['end:' + k]);
-      }
-      /* waste tubing: lying on the bench, or in the container */
-      var wEnd = r.waste ? WTOP.clone().add(V3(0, -1.5, 0)) : V3(-25, 0.7, 28.5);
-      var over = r.waste ? [[-24, 1.6, 31.6], [-24, -6, 35.5], [-24, FLOOR + 27, 39.6]] : [];
-      setTube('w1', [ports['inj:W1'].tip, ports['inj:W1'].tip.clone().add(V3(0, 0, 1.6)), [-21.6, 30, 27], [-22.6, 12, 26.6], [-23.6, 2.4, 26.6]].concat(over.length ? over : [[-24.6, 0.9, 27.6]]).concat([wEnd.clone().add(V3(-0.5, 0, 0))]));
-      setTube('w2', [ports['inj:W2'].tip, ports['inj:W2'].tip.clone().add(V3(0, 0, 1.6)), [-17.6, 31, 27.4], [-20.4, 12, 27.4], [-22.6, 2.4, 27.2]].concat(over.length ? over.map(function (q) { return [q[0] + 0.6, q[1], q[2] + 0.3]; }) : [[-24.2, 0.9, 28.2]]).concat([wEnd.clone().add(V3(0.5, 0, 0))]));
-      setTube('ow', [ports['outv:W'].tip, ports['outv:W'].tip.clone().add(V3(0, 0, 1.6)), [-23.4, 20, 26], [-24.4, 8, 26.4], [-24.6, 2.2, 26.8]].concat(over.length ? over.map(function (q) { return [q[0] - 0.6, q[1], q[2] + 0.2]; }) : [[-25.4, 0.9, 27.6]]).concat([wEnd.clone().add(V3(0, 0, 0.5))]));
-      place(wasteEnd, wEnd); wasteEnd.rotation.z = r.waste ? 0 : Math.PI / 2;
-      dyn['end:waste'] = r.waste ? WTOP.clone().add(V3(0, 3, 0)) : wEnd.clone().add(V3(0, 1.6, 0));
-      parts['end:waste'].at = dyn['end:waste']; wasteEnd.proxy.position.copy(dyn['end:waste']);
-
-      /* the column: lying on the bench, or in the holder */
-      var mounted = r.column === 'holder', top, bot;
-      if (mounted) { column.g.position.set(CX, colY, CZ); column.g.rotation.set(0, 0, 0); top = V3(CX, colY + column.half, CZ); bot = V3(CX, colY - column.half, CZ); clamp.position.y = colY; }
-      else { column.g.position.set(-38, 2.3, 26.5); column.g.rotation.set(0, 0, Math.PI / 2); top = V3(-38 - column.half, 2.3, 26.5); bot = V3(-38 + column.half, 2.3, 26.5); }
-      column.plugT.visible = !r.colTop; column.plugB.visible = !r.colBottom;
-      colTopProxy.position.copy(top); colBotProxy.position.copy(bot); colProxy.position.copy(column.g.position);
-      colTopProxy.userData.off = colBotProxy.userData.off = !mounted;
-      dyn['col:top'] = top.clone().add(V3(0, 0.8, 0)); dyn['col:bottom'] = bot.clone().add(V3(0, -0.8, 0));
-      parts.column.at = mounted ? V3(CX - 3.5, colY, CZ) : V3(-38, 5.5, 26.5);
-      dyn.column = parts.column.at;
-      labels.forEach(function (L) { if (L.id === 'col:top') L.at = dyn['col:top'].clone().add(V3(-2.2, 1, 0)); if (L.id === 'col:bottom') L.at = dyn['col:bottom'].clone().add(V3(-2.2, -1, 0)); });
-      var pa = ports['colv:1A'].tip, pb = ports['colv:1B'].tip, la = V3(-30.2, 45.5, 21.5), lb = V3(-29.6, 24.5, 21.8);
-      if (r.colTop) setTube('c1a', [pa, pa.clone().add(V3(0, 0, 1.6)), [-18, 53.6, 25.6], [-27.4, 55, 21], [-33.4, colY + column.half + 6.5, 13], [CX, colY + column.half + 2.6, CZ], top]);
-      else setTube('c1a', [pa, pa.clone().add(V3(0, 0, 1.6)), [-18, 53.4, 25.4], [-26.5, 54, 23.4], la.clone().add(V3(0.2, 4.5, 0.3)), la]);
-      if (r.colBottom) setTube('c1b', [bot, [CX, colY - column.half - 2.6, CZ], [-33.2, colY - column.half - 5.4, 14.5], [-27.6, (colY - column.half + 40) / 2, 22.4], [-18.4, 45.2, 25.4], pb.clone().add(V3(0, 0, 1.6)), pb]);
-      else setTube('c1b', [lb, lb.clone().add(V3(0.2, 4.5, 0.3)), [-28.4, 38, 23.6], [-26.4, 45.4, 24.8], [-18.6, 46.6, 25.6], pb.clone().add(V3(0, 0, 1.6)), pb]);
-      endA.visible = !r.colTop; endB.visible = !r.colBottom; place(endA, la); place(endB, lb);
-      dyn['end:c1a'] = la; dyn['end:c1b'] = lb;
-      parts['end:c1a'].at = la.clone().add(V3(-2.4, 0.4, 0)); parts['end:c1b'].at = lb.clone().add(V3(-2.4, 0.4, 0));
-      parts['end:c1a'].hidden = !!r.colTop; parts['end:c1b'].hidden = !!r.colBottom;
-      dripAt = r.drip === '1A' ? la.clone().add(V3(0, -0.9, 0)) : r.drip === 'col' ? bot.clone().add(V3(0, -0.9, 0)) : null;
-
-      /* sample loop: one of three on the bench, or mounted between LoopF and LoopE */
-      Object.keys(LOOPS).forEach(function (k) {
-        var on = String(r.loop) === k; loopMeshes[k].visible = !on; loopMeshes[k].proxy.userData.off = on;
+    /* a dark sleeve around the tubing that belongs to the selected part */
+    var sleeveMat = new T.MeshBasicMaterial({ color: C.deep, side: T.BackSide }), sleeves = {};
+    this.light = function (ids) {
+      var k;
+      (ids || []).forEach(function (id) {
+        if (!sleeves[id]) { sleeves[id] = new T.Mesh(new T.TubeGeometry(tubes[id].curve, Math.max(24, Math.round(tubes[id].len / 0.5)), 0.5, 7, false), sleeveMat); scene.add(sleeves[id]); }
       });
-      if (r.loop) {
-        var L = LOOPS[String(r.loop)], f = ports['inj:LoopF'].tip, e2 = ports['inj:LoopE'].tip;
-        var hx = helix(GX[0] - 0.9, GY.mid + 5.2 + L.r, VZ + 3.2, L.r, L.turns, L.turns * 0.8, 'z');
-        setTube('loop', [f, f.clone().add(V3(0, 0, 1.6)), [f.x - 0.6, f.y + 2.2, VZ + 3.0]].concat(hx).concat([[e2.x + 0.6, e2.y + 2.6, VZ + 3.4 + L.turns * 0.8], [e2.x, e2.y + 0.4, VZ + 2.6], e2.clone().add(V3(0, 0, 1.6)), e2]), { tension: 0.5, pick: ['loop', 'inj'], fine: true });
-        tubes.loop.mesh.visible = true; parts.loop.hidden = false;
-        parts.loop.at = V3(GX[0] - 0.9, GY.mid + 6.4 + 2 * L.r, VZ + 5);
-      } else { if (tubes.loop) tubes.loop.mesh.visible = false; parts.loop.hidden = true; }
-
-      /* the sample syringe: on the bench or in the Syr port */
-      if (r.syringe === 'syr') { var s = ports['inj:Syr'].tip; syringe.position.set(s.x, s.y, s.z + 0.4); syringe.rotation.set(-0.3, 1.0, 0); syrProxy.position.set(s.x + 4.2, s.y + 1.6, s.z + 3.4); }
-      else { syringe.position.set(-9, 1.1, 27); syringe.rotation.set(0, 0, 0); syrProxy.position.set(-9, 1.5, 31); }
-      syringe.visible = scenario === 'sec'; syrProxy.userData.off = scenario !== 'sec'; parts.syringe.hidden = scenario !== 'sec';
-      Object.keys(LOOPS).forEach(function (k) { if (scenario !== 'sec') { loopMeshes[k].visible = false; loopMeshes[k].proxy.userData.off = true; } parts['loop:' + k].hidden = scenario !== 'sec' || String(r.loop) === k; });
-      var pushed = r.loopFilled ? 1 : 0; plunger.position.z = -4.6 * pushed; syrLiq.scale.y = 1 - 0.82 * pushed; syrLiq.position.z = 3.5 - 2.3 * pushed;
-      parts.syringe.at = syringe.position.clone().add(V3(0, 4, 4)); dyn.syringe = parts.syringe.at;
-
-      /* sample pump inlet: in the buffer tube or in the sample tube */
-      var v = vials[r.spIn === 'sample' ? 'sample' : 'buffer'], sEnd = V3(v.x, 3.6, v.z);
-      setTube('spIn', [sEnd, [v.x, 12.5, v.z], [v.x - 0.6, 15.5, v.z - 2], [-67.4, 11, 17.4], [-66.5, 6, 16.4], [-64.4, 3.2, 15.6], [-60, 3.4, 15.2], ports['sp:in'].tip.clone().add(V3(0, 0, 1.6)), ports['sp:in'].tip]);
-      place(spEnd, sEnd); dyn['end:spIn'] = V3(v.x, 19.4, v.z - 1.6); parts['end:spIn'].at = dyn['end:spIn']; spEnd.proxy.position.copy(dyn['end:spIn']);
-
-      /* fraction collector */
-      glassI.visible = !!r.tubes; fillI.visible = !!r.tubes;
-      setArm(r.arm ? 0 : -1, !!r.arm);
-      setTube('of', fracRoute());
-      dyn.arm = parts.arm.at; dyn.rack = parts.rack.at;
-
-      setValve('inj', r.inj || 'load'); setValve('colv', r.colv || 'bypass'); setValve('outv', r.out || 'waste'); setValve('inletv', r.inlet || 'a1');
+      for (k in sleeves) sleeves[k].visible = !!ids && ids.indexOf(k) >= 0;
       dirty = true;
     };
-
-    /* a syringe at a purge valve while liquid is drawn through the pump head */
-    this.purgeAt = function (id, f, rgb) {
-      if (!id) { purgeSyr.visible = false; dirty = true; return; }
-      if (!purgeSyr.parent) scene.add(purgeSyr);
-      var a = parts[id].at; purgeSyr.visible = true; purgeSyr.position.set(a.x, a.y - 0.6, a.z);
-      purgeLiq.material.color.setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255);
-      purgeLiq.scale.y = Math.max(0.01, f * 6); purgeLiq.position.y = 1.2 + f * 3; purgeSyr.children[2].position.y = 10 + f * 2.4; purgeSyr.children[3].position.y = 12.8 + f * 2.4;
-      dirty = true;
-    };
+    this.lit = function () { return Object.keys(sleeves).filter(function (k) { return sleeves[k].visible; }); };
 
     /* ---------- colours of the liquids ---------- */
-    function mix(c, to, a) { if (a <= 0) return; if (a > 1) a = 1; c[0] += (to[0] - c[0]) * a; c[1] += (to[1] - c[1]) * a; c[2] += (to[2] - c[2]) * a; }
-    function liquid(comp, species, k0) {
-      /* comp: [buffer, B, ethanol, species...] as the model keeps it */
-      var c = [LIQ.water[0], LIQ.water[1], LIQ.water[2]], s, w, tot = 0, ref = 0, m = [0, 0, 0];
-      mix(c, LIQ.buffer, comp[0]); mix(c, LIQ.eth, comp[2] * 0.9); mix(c, LIQ.b, comp[1] * 0.85);
-      for (s = 0; s < species.length; s++) {
-        if (!species[s].color) continue;
-        w = Math.max(0, comp[k0 + s]) * species[s].uv; ref += species[s].feed * species[s].uv; tot += w;
-        m[0] += w * LIQ[species[s].color][0]; m[1] += w * LIQ[species[s].color][1]; m[2] += w * LIQ[species[s].color][2];
-      }
-      if (tot > 0) mix(c, [m[0] / tot, m[1] / tot, m[2] / tot], 0.94 * (1 - Math.exp(-tot / (ref * 0.1))));
-      return [Math.round(c[0]), Math.round(c[1]), Math.round(c[2])];
-    }
-    this.liquid = liquid; this.LIQ = LIQ; this.paint = paint; this.setValve = setValve; this.setLevel = setLevel; this.setVial = setVial;
-    this.setTubeFill = setTubeFill; this.setArm = function (i, set) { setArm(i, set); setTube('of', fracRoute()); dirty = true; };
-    this.tubes = tubes; this.parts = parts; this.ports = ports; this.NT = NT;
-    this.wasteLevel = function (f) { f = Math.max(0.03, Math.min(0.95, f)); wasteLiq.scale.y = f * 20; wasteLiq.position.y = 0.3 + f * 10; dirty = true; };
-    this.wasteLevel(0.12);
-    this.syringeColor = function (rgb) { syrLiq.material.color.setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255); vials.sample.liq.material.color.setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255); };
+    this.LIQ = LIQ; this.paint = paint; this.setValve = function (id, pos) { setValve(id, pos); dirty = true; };
+    this.valveAt = function (id) { return valves[id].pos; };
+    this.tubes = tubes; this.parts = parts; this.ports = ports;
+    wasteLiq.scale.y = 2.4; wasteLiq.position.y = 1.5;
 
-    /* what the column holds, slice by slice, painted on the bed; profile comes from the model */
-    var lastCol = '';
-    this.paintColumn = function (slices) {
-      var n = slices.length, i, key = slices.join('|');
-      if (key === lastCol) return; lastCol = key;
-      for (i = 0; i < n; i++) { colCtx.fillStyle = slices[i]; colCtx.fillRect(0, Math.floor(i * 96 / n), 4, Math.ceil(96 / n) + 1); }
-      colTex.needsUpdate = true; dirty = true;
-    };
+    colCtx.fillStyle = 'rgb(238,243,245)'; colCtx.fillRect(0, 0, 4, 96); colTex.needsUpdate = true;                 // the packed resin
 
     /* ---------- labels ---------- */
-    var showParts = false, showPorts = 'auto', portSet = null, extra = [];
+    var showParts = false, showPorts = 'auto';
     this.labels = function (o) {
       if (o.parts !== undefined) showParts = o.parts;
-      if (o.ports !== undefined) { showPorts = o.ports; portSet = Array.isArray(o.ports) ? o.ports : null; }
-      if (o.extra !== undefined) extra = o.extra || [];
+      if (o.ports !== undefined) { showPorts = o.ports; }
       dirty = true;
     };
     var partLabels = {}, PRIO = ['inj', 'colv', 'column', 'pumpA', 'collector', 'spump', 'uv', 'mixer', 'outv', 'inletv', 'pumpB', 'waste', 'cond', 'bottle:buffer', 'pmon', 'restrictor', 'airsensor', 'loop'];
@@ -816,22 +664,20 @@
       Object.keys(parts).forEach(function (id) {
         var p = parts[id];
         if (!partLabels[id]) { partLabels[id] = addLabel(id, p.sub ? p.short : p.name, p.at, p.sub ? 'port' : 'part'); made = true; }
-        partLabels[id].at = p.at; partLabels[id].hidden = !!p.hidden;
+        partLabels[id].at = p.at;
       });
       if (made) labels.sort(function (a, b) { return prio(a) - prio(b); });
     }
-    this.rename = function (id, name) { if (parts[id]) { parts[id].name = name; if (partLabels[id]) { partLabels[id].el.textContent = name; partLabels[id].text = name; } } };
     var pv = new T.Vector3(), camDir = new T.Vector3();
     function placeLabels() {
       var i, L, on, x, y, boxes = [];
       camera.getWorldDirection(camDir);
       for (i = 0; i < labels.length; i++) {
         L = labels[i]; on = false;
-        if (L.kind === 'part') on = (showParts || extra.indexOf(L.id) >= 0) && !L.hidden;
-        else if (portSet) on = portSet.indexOf(L.id) >= 0;
-        else if (showPorts === 'auto') on = !L.hidden && (extra.indexOf(L.id) >= 0 || (camera.position.distanceTo(L.at) < 62 && L.id.indexOf('col:') !== 0));
+        if (L.kind === 'part') on = showParts;
+        else if (showPorts === 'auto') on = camera.position.distanceTo(L.at) < 62;
         if (on && L.n && L.n.dot(camDir) > -0.15) on = false;
-        if (on && L.kind === 'port' && ports[L.id.slice(5)] && ports[L.id.slice(5)].plugged && extra.indexOf(L.id) < 0 && camera.position.distanceTo(L.at) > 44) on = false;
+        if (on && L.kind === 'port' && ports[L.id.slice(5)] && ports[L.id.slice(5)].plugged && camera.position.distanceTo(L.at) > 44) on = false;
         if (on) {
           pv.copy(L.at).project(camera);
           if (pv.z > 1 || pv.x < -1.05 || pv.x > 1.05 || pv.y < -1.05 || pv.y > 1.05) on = false;
@@ -866,7 +712,7 @@
         cam.th = fly.from.th + fly.dth * e; cam.ph = fly.from.ph + (fly.to.ph - fly.from.ph) * e; cam.d = fly.from.d + (fly.to.d - fly.from.d) * e;
         cam.t.lerpVectors(fly.from.t, fly.to.t, e); if (u >= 1) fly = null; placeCamera();
       }
-      var anim = flowing || hints.length || held || dripAt || fly;
+      var anim = (flowing || hints.length) && !reduced || fly;
       if (!dirty && !anim) return false;
       clock += dt;
       if (flowing && !reduced) flowTex.offset.x -= dt * 1.5;
@@ -876,17 +722,12 @@
         s = hintSprites[i]; a = hints[i] ? anchor(hints[i]) : null;
         if (a) { s.visible = true; s.position.copy(a); var sc = camera.position.distanceTo(a) * 0.058 * pulse; s.scale.set(sc, sc, 1); } else s.visible = false;
       }
-      a = held ? anchor(held) : null;
-      if (a) { heldSprite.visible = true; heldSprite.position.copy(a); var hs = camera.position.distanceTo(a) * 0.07; heldSprite.scale.set(hs, hs, 1); } else heldSprite.visible = false;
       a = selected ? anchor(selected) : null;
-      if (a && !held) { selSprite.visible = true; selSprite.position.copy(a); var ss = camera.position.distanceTo(a) * 0.045; selSprite.scale.set(ss, ss, 1); } else selSprite.visible = false;
-      if (dripAt) { var ph = reduced ? 0.3 : (clock * 1.3) % 1; drip.visible = true; drip.position.set(dripAt.x, dripAt.y - ph * ph * 4.2, dripAt.z); drip.scale.setScalar(ph < 0.25 ? 0.5 + ph * 2 : 1); } else drip.visible = false;
+      if (a) { selSprite.visible = true; selSprite.position.copy(a); var ss = camera.position.distanceTo(a) * 0.045; selSprite.scale.set(ss, ss, 1); } else selSprite.visible = false;
       syncPartLabels(); placeLabels();
       renderer.render(scene, camera); dirty = false;
       return true;
     };
-    this.dripColor = function (rgb) { drip.material.color.setRGB(rgb[0] / 255, rgb[1] / 255, rgb[2] / 255); };
-    this.snapshot = function () { renderer.render(scene, camera); return canvas.toDataURL('image/jpeg', 0.8); };
     /* where a part sits on the canvas right now, in CSS pixels; null when it is off screen */
     this.screenOf = function (id, body) {
       var a = anchor(id); if (!a) return null;
@@ -897,9 +738,6 @@
       return { x: (pv.x + 1) / 2 * size.w, y: (1 - pv.y) / 2 * size.h };
     };
     this.camera = cam; this.three = { scene: scene, camera: camera, renderer: renderer };
-    this.dispose = function () { renderer.dispose(); };
-    this.paintColumn(['rgb(183,193,199)']);
-    this.setScenario('sec');
     this.resize(); this.view('all', 0);
   }
 
