@@ -9,11 +9,11 @@
   try { pen = canvas.getContext('2d'); } catch (e) { pen = null; }
 
   // Every visit and every reload starts fresh. Only the way to a station's own page and back keeps the coat and the ticks.
-  var KEY = 'lab-world-trip', saved = { coat: false, done: [] };
+  var KEY = 'lab-world-trip', saved = { coat: false, done: [], who: 'goggles' };
   try {
     var trip = JSON.parse(sessionStorage.getItem(KEY)), entry = performance.getEntriesByType('navigation')[0];
     sessionStorage.removeItem(KEY);
-    if (trip && entry && entry.type === 'back_forward') saved = { coat: !!trip.coat, done: trip.done };
+    if (trip && entry && entry.type === 'back_forward') saved = { coat: !!trip.coat, done: trip.done, who: trip.who };
     localStorage.removeItem('lab-world-1');   // what an earlier version of this page kept
   } catch (e) { /* works without storage */ }
   function keepForTheWayBack() { try { sessionStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) { /* works without storage */ } }
@@ -35,7 +35,9 @@
       sheet[name] = c;
     }
   }
-  function spriteAt(o) { var s = sheet[o.kind.sprite]; return { s: s, x: o.x * T + Math.floor((o.w * T - s.width) / 2), y: (o.y + o.h) * T - s.height }; }
+  function person(who, coat, dir, frame) { return 'student-' + who + (coat ? '-coat-' : '-plain-') + dir + '-' + frame; }
+  var guide = { dir: 'down', smile: 0 };   // the robot turns to the student and smiles while it talks
+  function spriteAt(o) { var s = sheet[o.kind.role === 'guide' ? 'guide-' + guide.dir + '-' + guide.smile : o.kind.sprite]; return { s: s, x: o.x * T + Math.floor((o.w * T - s.width) / 2), y: (o.y + o.h) * T - s.height }; }
   function where() {   // the student's place in pixels, between two squares while walking
     var x = me.x * T, y = me.y * T;
     if (me.move && !calmQuery.matches) { x -= DIRS[me.dir][0] * T * (1 - me.move.done); y -= DIRS[me.dir][1] * T * (1 - me.move.done); }
@@ -49,12 +51,30 @@
     render(pen, vx, vy, view.w, view.h, p);
   }
   function render(pen, vx, vy, w, h, p) {   // the part of the floor from (vx, vy); the student stands on p, if given
-    pen.fillStyle = data.palette.n; pen.fillRect(0, 0, w, h);
-    for (var y = Math.floor(vy / T); y <= Math.floor((vy + h) / T); y++) for (var x = Math.floor(vx / T); x <= Math.floor((vx + w) / T); x++) {
-      var c = floor.cell(x, y);
-      if (!c || c.ch === ' ') continue;
-      var below = floor.cell(x, y + 1);
-      pen.drawImage(sheet[c.ch !== '#' ? c.floor : below && below.ch !== '#' && below.ch !== ' ' ? 'wall-face' : 'wall-top'], x * T - vx, y * T - vy);
+    pen.fillStyle = data.palette.A; pen.fillRect(0, 0, w, h);
+    var x0 = Math.floor(vx / T), x1 = Math.floor((vx + w) / T), y0 = Math.floor(vy / T), y1 = Math.floor((vy + h) / T), x, y, c;
+    function open(x, y) { var c = floor.cell(x, y); return !!c && c.ch !== '#' && c.ch !== ' '; }
+    function put(name, x, y) { pen.drawImage(sheet[name], x * T - vx, y * T - vy); }
+    for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) if (open(x, y)) { c = floor.cell(x, y); put(c.ch === '+' && floor.cell(x, y + 1).ch === '+' ? 'floor-corridor' : c.floor, x, y); }
+    // soft shadows to the lower right, before the walls so that they stay on the floor
+    pen.fillStyle = 'rgba(58, 67, 88, 0.2)';
+    floor.objects.forEach(function (o) { if (!o.kind.tile && o.kind.role !== 'guide') { var wide = Math.min(o.w * T, spriteAt(o).s.width); pen.fillRect(Math.round((o.x + o.w / 2) * T - wide / 2) + 5 - vx, (o.y + o.h) * T - 11 - vy, wide, 16); } });
+    [p].concat(floor.objects.filter(function (o) { return o.kind.role === 'guide'; }).map(function (o) { return { x: o.x * T, y: o.y * T }; })).forEach(function (q) { if (q) pen.fillRect(q.x + 2 - vx, q.y + T - 4 - vy, 13, 4); });
+    // walls: a face where a room lies below, one or two squares high, and a frame along every side that is open
+    function wall(x, y) { var c = floor.cell(x, y); return !!c && c.ch === '#'; }
+    function inside(x, y) { return open(x, y) && floor.cell(x, y).ch !== '+'; }
+    function between(x, y) { return inside(x - 1, y) || inside(x + 1, y); }   // a wall that runs up between two rooms
+    function face(x, y) { return !wall(x, y) ? '' : open(x, y + 1) ? (wall(x, y - 1) && !between(x, y - 1) ? 'wall-face-low' : 'wall-face') : wall(x, y + 1) && open(x, y + 2) && !between(x, y) ? 'wall-face-top' : ''; }
+    function side(x, y) { return open(x, y) || !!face(x, y); }
+    for (y = y0; y <= y1; y++) for (x = x0; x <= x1; x++) {
+      if (!wall(x, y)) continue;
+      var f = face(x, y), n = open(x, y - 1);
+      put(f || 'wall-top', x, y);
+      if (n) put('wall-edge-n', x, y);
+      if (f) { if (open(x + 1, y)) put('wall-edge-e', x, y); if (open(x - 1, y)) put('wall-edge-w', x, y); continue; }
+      // the frame turns the corner where the wall face next to it begins
+      if (side(x + 1, y)) put(!open(x + 1, y) && !side(x + 1, y - 1) ? 'wall-edge-se' : 'wall-edge-e', x, y); else if (!n && open(x + 1, y - 1)) put('wall-edge-ne', x, y);
+      if (side(x - 1, y)) put(!open(x - 1, y) && !side(x - 1, y - 1) ? 'wall-edge-sw' : 'wall-edge-w', x, y); else if (!n && open(x - 1, y - 1)) put('wall-edge-nw', x, y);
     }
     // furniture and people from back to front
     var things = [];
@@ -62,11 +82,11 @@
       if (o.kind.tile) return o.cells.forEach(function (q) { var s = sheet[o.kind.sprite]; things.push({ base: q[1], s: s, x: q[0] * T, y: (q[1] + 1) * T - s.height }); });
       if (o.kind.role === 'coat' && saved.coat) { var e = sheet['coat-rack-empty'], a = spriteAt(o); return things.push({ base: o.y, s: e, x: a.x, y: a.y }); }
       var t = spriteAt(o); things.push({ base: o.y + o.h - 1, s: t.s, x: t.x, y: t.y });
-      if (o.kind.station) things.push({ base: 999, s: sheet.marker, x: Math.round((o.x + o.w / 2) * T - 4), y: t.y - 11 });
+      if (o.kind.station) things.push({ base: 999, s: sheet.marker, x: Math.round((o.x + o.w / 2) * T - 5), y: t.y - 13 });
     });
     if (p) {
-      var frame = me.move && me.move.done < 0.75 && !calmQuery.matches ? 1 + me.foot : 0, s = sheet[(saved.coat ? 'coated-' : 'student-') + me.dir + '-' + frame];
-      things.push({ base: p.y / T + 0.01, s: s, x: p.x, y: p.y + T - s.height - 1 });
+      var frame = me.move && me.move.done < 0.75 && !calmQuery.matches ? 1 + me.foot : 0, s = sheet[person(saved.who, saved.coat, me.dir, frame)];
+      things.push({ base: p.y / T + 0.01, s: s, x: p.x + (T - s.width) / 2, y: p.y + T - s.height + 1 });
     }
     things.sort(function (a, b) { return a.base - b.base; });
     things.forEach(function (t) { pen.drawImage(t.s, t.x - vx, t.y - vy); });
@@ -158,7 +178,7 @@
   function station(id) { return data.stations.filter(function (s) { return s.id === id; })[0]; }
   function el(tag, props, kids) { var e = document.createElement(tag); for (var k in props) if (k in e) e[k] = props[k]; else e.setAttribute(k, props[k]); (kids || []).forEach(function (c) { e.append(c); }); return e; }
   function open(t, quiet) {
-    talk = t; t.page = 0; show(quiet);
+    talk = t; t.page = 0; guide.smile = t.who === 'The guide' ? 1 : 0; show(quiet); draw();
     if (!quiet) { var r = $('talk').getBoundingClientRect(); if (r.bottom > window.innerHeight || r.top < 0) $('talk').scrollIntoView({ block: 'nearest', behavior: calmQuery.matches ? 'auto' : 'smooth' }); }
   }
   function show(quiet) {
@@ -177,19 +197,50 @@
   function close(walking) {
     if (!talk) return;
     var from = talk.from, inside = $('talk').contains(document.activeElement);
-    talk = null; $('talk').hidden = true; document.body.classList.remove('talking');
+    talk = null; guide.dir = 'down'; guide.smile = 0; draw(); $('talk').hidden = true; document.body.classList.remove('talking');
     if (walking !== true && from) from.focus();
     else if (inside && pen) $('world').focus({ preventScroll: true });
   }
+  /* ---------- a station with a scene of its own ---------- */
+  var scene = null;
+  function enterScene(s, from) {
+    stop(); close(true);
+    document.body.classList.add('scene');
+    $('world').hidden = true; $('state').hidden = true; $('listcard').hidden = true;
+    $('arena').hidden = !pen; $('battle').hidden = false;
+    scene = { id: s.id, from: from };
+    scene.go = LabCloning.open({
+      data: data.cloning, look: data.look, panel: $('battle'), arena: $('arena'), sheet: sheet,
+      calm: function () { return calmQuery.matches; },
+      person: function () { return person(saved.who, saved.coat, 'up', 0); },
+      onWin: function () { if (saved.done.indexOf(s.id) < 0) { saved.done.push(s.id); list(); } },
+      onLeave: leaveScene
+    });
+    $('battle').scrollIntoView({ block: 'nearest', behavior: calmQuery.matches ? 'auto' : 'smooth' });
+  }
+  function leaveScene(text) {
+    if (!scene) return;
+    var was = scene; scene.go.close(); scene = null;
+    document.body.classList.remove('scene');
+    $('world').hidden = false; $('state').hidden = false; $('listcard').hidden = false;
+    $('arena').hidden = true; $('battle').hidden = true; $('battle').textContent = '';
+    fit(); status();
+    // the bench was long, so the page is scrolled past the lab: bring it back before saying anything
+    if (pen) $('frame').scrollIntoView({ block: 'start', behavior: calmQuery.matches ? 'auto' : 'smooth' });
+    if (text && text.length) open({ who: station(was.id).name, text: text, from: was.from }, true);
+    if (was.from) was.from.focus(); else if (pen) $('world').focus({ preventScroll: true });
+  }
+
   function openStation(id, from) {
     var s = station(id);
+    if (s.scene === 'cloning' && window.LabCloning && data.cloning) return enterScene(s, from);
     open({ who: s.name, text: s.text, link: s.link, from: from, last: function () { if (s.ready && saved.done.indexOf(id) < 0) { saved.done.push(id); list(); } } });
   }
   var roles = {
-    guide: function () { open({ who: 'The guide', text: guideText() }); },
+    guide: function () { guide.dir = { up: 'down', down: 'up', left: 'right', right: 'left' }[me.dir]; open({ who: 'The guide', text: guideText() }); },
     coat: function () {
       if (saved.coat) return open({ who: 'Lab coat and gloves', text: [data.talks.coatAgain] });
-      saved.coat = true; draw();
+      saved.coat = true; choose(); draw();
       open({ who: 'Lab coat and gloves', text: [data.talks.coatOn] });
     },
     notebook: function () {
@@ -227,6 +278,16 @@
     });
   }
 
+  /* ---------- who walks ---------- */
+  function choose() {
+    if (!pen) return;
+    Array.prototype.forEach.call(document.querySelectorAll('#people button'), function (b) {
+      var c = b.querySelector('canvas'), g = c.getContext('2d'), s = sheet[person(b.dataset.who, saved.coat, 'down', 0)];
+      g.clearRect(0, 0, c.width, c.height); g.drawImage(s, 0, 0); b.setAttribute('aria-pressed', b.dataset.who === saved.who);
+      b.onclick = function () { saved.who = b.dataset.who; choose(); draw(); };
+    });
+  }
+
   /* ---------- input ---------- */
   var KEYS = { ArrowUp: 'up', ArrowDown: 'down', ArrowLeft: 'left', ArrowRight: 'right', w: 'up', s: 'down', a: 'left', d: 'right' };
   function inWorld() {   // keys belong to the world when the focus is on it, on the open text, or nowhere
@@ -238,8 +299,9 @@
   function listen() {
     window.addEventListener('keydown', function (e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
+      if (e.key === 'Escape' && scene && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) { e.preventDefault(); return leaveScene(null); }
       if (e.key === 'Escape' && talk) { e.preventDefault(); return close(); }
-      if (!pen || !inWorld()) return;
+      if (!pen || scene || !inWorld()) return;
       var dir = KEYS[e.key.length === 1 ? e.key.toLowerCase() : e.key], onButton = /^(BUTTON|A)$/.test(document.activeElement.tagName);
       if (dir) { e.preventDefault(); if (!e.repeat) press(dir); }
       else if (e.key === 'Enter' || e.key === ' ') {
@@ -262,17 +324,18 @@
     window.addEventListener('resize', fit);
     if (calmQuery.addEventListener) calmQuery.addEventListener('change', draw);
   }
-  function restart() { saved = { coat: false, done: [] }; stop(); me.x = floor.start[0]; me.y = floor.start[1]; me.dir = 'up'; me.move = null; list(); fit(); draw(); status(); }
+  function restart() { if (scene) leaveScene([]); saved = { coat: false, done: [], who: saved.who }; stop(); me.x = floor.start[0]; me.y = floor.start[1]; me.dir = 'up'; me.move = null; list(); choose(); fit(); draw(); status(); }
   $('forget').onclick = function () { restart(); open({ who: 'The guide', text: guideText() }); };
 
   list(); listen();
-  if (pen) { paint(); fit(); status(); open({ who: 'The guide', text: guideText() }, true); }
-  else { $('frame').hidden = true; $('pad').hidden = true; $('keys').hidden = true; $('noworld').hidden = false; }
+  if (pen) { paint(); choose(); fit(); status(); open({ who: 'The guide', text: guideText() }, true); }
+  else { $('frame').hidden = true; $('pad').hidden = true; $('keys').hidden = true; $('people').hidden = true; $('noworld').hidden = false; }
 
   // for the tests and the editor
   window.LabWorld = {
     floor: floor, me: me, view: view, sheet: sheet, render: render, spriteAt: spriteAt,
     saved: function () { return saved; }, talk: function () { return talk; }, busy: function () { return ticking; },
+    scene: function () { return scene && scene.go.state(); },
     load: function (d) { data = d; floor = LabWorld.floor = LabFloor.build(d); },
     close: function () { close(true); },
     restart: function () { restart(); open({ who: 'The guide', text: guideText() }, true); }

@@ -1,0 +1,20 @@
+{
+  "note": "The colours the cloning station draws with, by name. Every value is one of the colours in art/palette.txt, so the station matches the lab.",
+  "ink": "#1d1b2e",
+  "navy": "#344157",
+  "steel": "#778c9a",
+  "ink-soft": "#5b7488",
+  "line": "#b9cad1",
+  "mist": "#cdd9de",
+  "pale": "#e1eaec",
+  "white": "#eff5f6",
+  "glass": "#b8e0e1",
+  "link": "#346eb1",
+  "teal": "#397484",
+  "teal-light": "#64ced1",
+  "gold": "#eaa94a",
+  "flame": "#ef8949",
+  "crit": "#b94459",
+  "agar": "#e3d3b8",
+  "good": "#397484"
+}

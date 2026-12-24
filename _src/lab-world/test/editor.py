@@ -45,7 +45,7 @@ with sync_playwright() as pw:
     ok(js("document.documentElement.scrollWidth <= innerWidth"), 'no sideways scroll of the page')
     # drag
     a = item('desk-notebook'); drag(box('Your notebook'), 0, 1); ok(item('desk-notebook') == [a[0], a[1] + 1], 'dragging moves by whole squares', (a, item('desk-notebook')))
-    drag(box('Your notebook'), 0, -4); ok(item('desk-notebook') == [a[0], a[1] + 1] and 'stands there' in p.locator('#hint').inner_text(), 'not onto something else', p.locator('#hint').inner_text())
+    drag(box('Your notebook'), 5, -1); ok(item('desk-notebook') == [a[0], a[1] + 1] and 'stands there' in p.locator('#hint').inner_text(), 'not onto something else', p.locator('#hint').inner_text())
     # keyboard
     box('Computer').focus(); p.keyboard.press('ArrowDown'); ok(item('desk-computer')[1] == a[1] + 1, 'the arrow keys move it too')
     p.keyboard.press('ArrowLeft'); p.keyboard.press('ArrowLeft'); p.wait_for_timeout(40)
@@ -65,9 +65,9 @@ with sync_playwright() as pw:
         p.locator(f'#shelf button[title="{sprite}"]').click(); p.wait_for_timeout(60)
         q = js(f"""(() => {{ const c = document.getElementById('plan'), s = document.getElementById('scroller'); const z = c.getBoundingClientRect().width / c.width * 16; s.scrollLeft = {x} * z - s.clientWidth / 2; s.scrollTop = {y} * z - s.clientHeight / 2; return z; }})()"""); p.wait_for_timeout(60)
         r = p.locator('#plan').bounding_box(); (p.touchscreen.tap if phone else p.mouse.click)(r['x'] + (x + .5) * q, r['y'] + (y + .5) * q); p.wait_for_timeout(80)
-    n = p.locator('.it').count(); add('plant', 25, 16); ok(p.locator('.it').count() == n + 1, 'furniture can be added'); shot('added')
+    n = p.locator('.it').count(); add('plant', 25, 18); ok(p.locator('.it').count() == n + 1, 'furniture can be added'); shot('added')
     ok('cannot walk' in p.locator('#checks').inner_text(), 'and a blocked way is reported', p.locator('#checks').inner_text()); click('#remove'); ok(p.locator('.it').count() == n and p.locator('#checks').inner_text() == '', 'and removed')
-    add('dewar', 7, 19); p.locator('#thing input').fill('Dry ice'); p.locator('#thing textarea').fill('Very cold.'); p.locator('#thing textarea').blur(); p.wait_for_timeout(40)
+    add('dewar', 7, 21); p.locator('#thing input').fill('Dry ice'); p.locator('#thing textarea').fill('Very cold.'); p.locator('#thing textarea').blur(); p.wait_for_timeout(40)
     box('Your notebook').click(); ok(p.locator('#remove').count() == 0, 'the notebook cannot be removed')
     # draft
     now = js("JSON.stringify(LabEditor.now())"); p.reload(); p.wait_for_timeout(300); ok(js("JSON.stringify(LabEditor.now())") == now, 'the draft is still there after a reload')
