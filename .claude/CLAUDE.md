@@ -36,17 +36,25 @@ per tool, with a link and a short description.
 - Page: `virtual-lab/lab/`, written by the build. Sources: `_src/lab-world/`; read its `README.md`, and
   `PLAN.md` for the rules, the build order and the sources still to find.
 - A floor plan seen from above, in pixel art, that a student walks through. Five stations follow one protein
-  from gene to structure. Cloning opens a bench of its own inside the page; purification leads to the FPLC 3D
-  trainer; the other three say "coming".
+  from gene to structure. Cloning and protein expression each open a bench of their own inside the page;
+  purification leads to the FPLC 3D trainer; the other two say "coming".
+- A bench is a facing-off scene on a canvas with three jobs and a Run, built on `src/bench.js`: the canvas and
+  its wipe, the animation loop, the source marks, the questions, the menu, the meter, the banner and the way
+  back. A station module exports `make(bench)` and returns `height`, `paint`, `start`, `win`, `over`, `state`
+  and `panel`. New shared machinery goes in `bench.js`, not in one station.
 - The cloning bench (`src/cloning.js`, `src/cloning.json`): the student faces a finished plasmid and works
-  through Design gene fragment, Cloning strategy and Plasmid preparation, each with diagrams and questions;
-  Run leaves. Every paragraph carries a source key, or `general`, `example` or `unverified`; the sources are
-  papers, cited with DOIs under the questions. Add a claim and you add its tag, or the tests fail.
+  through Design gene fragment, Cloning strategy and Plasmid preparation.
+- The protein expression bench (`src/expression.js`, `src/expression.json`): the student faces a flask of
+  cells and works through Choose the host (E. coli, yeast, HEK293), Grow and induce, and When it does not work.
+- In both, every paragraph carries a source key, or `general`, `example`, `unverified` or `lab`; the sources
+  are listed under the questions, with a DOI for each paper. Add a claim and you add its tag, or the tests fail.
 - Commands, from `_src/lab-world/`: `python3 build.py`, `node test/world.test.js`, `node test/cloning.test.js`,
-  `python3 test/walk.py` with `phone`, `desktop`, `calm` and `nocanvas`, and `python3 test/cloning.py` with
-  `phone`, `desktop` and `nocanvas`.
-- The methods are general, not the lab's own protocols. Facts come from published documents; a number
-  without one is marked illustrative. Every station can be reached on foot and from the list, and every word
+  `node test/expression.test.js`, `python3 test/walk.py` with `phone`, `desktop`, `calm` and `nocanvas`, and
+  `python3 test/cloning.py` and `python3 test/expression.py` with `phone`, `desktop` and `nocanvas`.
+- Facts come from published documents; a number without one is marked illustrative. The methods are general
+  textbook ones, except in the protein expression station, where the numbers come from the lab's own
+  `Standard protein expression protocols` (24 December 2026): that document is cited as a source of its own,
+  without a DOI, and named as the lab's in the list. Every station can be reached on foot and from the list, and every word
   is real HTML, never only in the picture. The art was supplied by the lab
   or drawn to match it; nothing comes from a published game.
 - `PLAN.md` ends with a handover: where the work stands, how to start a session on it, and the parts still to
@@ -62,17 +70,17 @@ per tool, with a link and a short description.
 - Page: `virtual-lab/fplc-3d/` (`index.html` and `three.min.js`, both written by the build).
 - Sources: `_src/fplc-3d/`. Read its `README.md` before changing anything.
 
-A practice lab for an ÄKTA pure type chromatography system, in five stages: explore the parts on a 3D model
-(with a tour along the flow path and a quiz), set the instrument up, write a method from phases, run it on
-the model with a live chromatogram, pool fractions. Two runs: Strep-Tactin XT affinity with the sample
-pump, and size exclusion with a sample loop.
+A 3D model of an ÄKTA pure type chromatography system. Students tap a part to read what it does and what it is
+connected to, turn the four valves and see the liquid take another way, look inside the column (affinity or size
+exclusion, in three steps, with the UV curve forming below), follow the liquid on a tour, or take a small quiz. The set-up, method, run and results stages were removed on purpose in December 2026; they are in the
+Git history at `854b3cd`.
 
 Commands, run from `_src/fplc-3d/`:
 
     npm install                 # once: three.js 0.128.0 for the build and the tests
     python3 build.py            # writes virtual-lab/fplc-3d/
-    node test/engine.test.js && node test/method.test.js
-    python3 test/walk.py phone affinityPump     # also: phone sec, desktop affinityPump, desktop sec
+    node test/flow.test.js
+    python3 test/walk.py phone  # also: desktop
     python3 test/extra.py
 
 The browser tests need Python with Playwright and a Chrome or Chromium. Run all of them before a pull
@@ -88,22 +96,16 @@ colour variables come after `site.css` and win over it: here `--teal` is `#0b748
 
 ### Rules for this trainer
 
-- Facts about the instrument, the columns and the instrument software come from the manufacturer's
-  documents listed below. Do not write product details from memory. Check the document, or mark the item as
-  illustrative: in `src/engine.js` every number carries `[src]` or `[ill]`, and the page's "About this
-  trainer and its numbers" section lists what is sourced, what is illustrative and what is not simulated.
-  Keep both true.
-- It is a generic FPLC of the ÄKTA pure type. No manufacturer logos or styling. The method stage is this
-  trainer's own layout: it teaches the building blocks of UNICORN (phases, column volumes, sample
-  application, fractionation) and must not reproduce UNICORN's screens.
+- Facts about the instrument and the column come from the manufacturer's documents listed below. Do not write
+  product details from memory: check the document or leave the detail out. All texts are in `src/parts.js`. The
+  page's "About this trainer and its sources" section says what is sourced, illustrative and simplified. Keep it true.
+- It is a generic FPLC of the ÄKTA pure type. No manufacturer logos or styling, and no copies of UNICORN's screens.
 - Plain HTML, CSS and JavaScript. No server, no login, no tracking. three.js r128 is the only library, and
   on the site it is served from the site.
 - Phones first. The model stays in view while the panel scrolls, touch targets are at least 36 px high,
   every tap on the model can also be made from the list under it, and the page still works without WebGL
   and with reduced motion.
-- The texts are for students who have not used the instrument: plain English, short sentences, and each
-  step says why. Wrong moves in the set-up are refused with an explanation. Mistakes in the method play
-  out in the run.
+- The texts are for students who have not used the instrument: plain English and short sentences.
 
 ### Sources
 
@@ -112,21 +114,14 @@ colour variables come after `site.css` and win over it: here `--teal` is `#0b748
   https://ueb1.sci.muni.cz/ofiz/wp-content/uploads/2023/09/16308_10061.pdf
 - StrepTrap XT, 1 mL and 5 mL, Instructions for Use (Cytiva, 29401328 AC):
   https://cdn.cytivalifesciences.com/api/public/content/digi-32763-pdf
-- Superdex 200 Increase 5/150 GL and 10/300 GL, Instructions for Use (Cytiva, 29027271 AI):
-  https://cdn.cytivalifesciences.com/api/public/content/digi-16443-pdf
 
-Not verified: the elution volumes of the size exclusion column (void volume 8.2 mL, a 44 kDa protein at
-14.1 mL). They come from a search excerpt of one published calibration that could not be opened in full.
-Replace them with the lab's own calibration.
-
-Illustrative, not from any document: the samples, peak shapes, binding and release on the affinity column,
-conductivities, tubing volumes (including the 0.3 mL of the sample pump tubing), the 90-tube rack, back
-pressures, the 3D shapes, tubing routes, the positions of the ports on the valve heads, and where the
-sample pump, the fraction collector and the waste container stand.
+Illustrative, not from any document: the 3D shapes, colours, tubing routes, the positions of the ports on the
+valve heads, the sample, the 90-tube rack, the look inside the column, and where the sample pump, the fraction collector and the waste
+container stand.
 
 ### Open points
 
 - Tested in headless desktop Chrome at phone and desktop size. Not yet tried on a real phone.
 - The module layout follows the manual's example configuration, not the lab's own instrument.
 - An earlier 2D "FPLC run trainer" (a manual run with valves and a chromatogram) exists outside this
-  repository. Its model is the basis of `src/engine.js`.
+  repository. Its model was the basis of the removed `src/engine.js`.

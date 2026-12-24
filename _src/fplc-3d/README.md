@@ -3,27 +3,31 @@
 The page students open is `virtual-lab/fplc-3d/index.html` in this repository. It is built from the files
 in this folder. The folder name starts with an underscore, so GitHub Pages does not publish it.
 
-The trainer is a practice lab for an ÄKTA pure type chromatography system. Students find the parts on a 3D
-model, set the instrument up, write a method from phases, watch the run on the model with a live
-chromatogram, and pool fractions. Two runs: Strep-Tactin XT affinity with the sample pump, size exclusion
-with a sample loop. One page, no server.
+The trainer is a 3D model of an ÄKTA pure type chromatography system. Students tap a part and read what it
+does, what to know at the bench and what it is connected to. The four valves can be turned, and the liquid then
+takes another way through the tubing. They can look inside the column, where proteins move
+between the beads and the UV curve forms. There is also a tour along the flow path and a small quiz. One page, no
+server.
+
+Until December 2026 the trainer also had a set-up, a method editor, a simulated run and fraction pooling. They
+are in the Git history: `git show 854b3cd:_src/fplc-3d/src/engine.js`, and the other files of that commit.
 
 ## Files
 
-- `src/engine.js`: the simulation model. It has no page access, so it also runs in Node. Column and system
-  numbers are at the top, each tagged `[src]` (from a manufacturer document) or `[ill]` (illustrative).
-  It covers manual runs, the sample pump route, methods made of phases, Hold, and the rack size.
-- `src/scene.js`: the 3D instrument, built from simple shapes with three.js. Module positions, ports,
-  valve positions (`VALVES`, `CHANNELS`) and camera views (`VIEWS`) are tables at the top.
-- `src/app.js`: the page around both: part descriptions (`info`), the tour (`TOUR`), set-up steps
-  (`buildTasks`), the method form, the run, the chromatogram and the results.
+- `src/parts.js`: the words. The text of every part, the valve positions, the tour, and the sources.
+- `src/flow.js`: what each tubing joins, and which way the liquid goes for a set of valve positions. No page
+  access, so it also runs in Node.
+- `src/scene.js`: the 3D instrument, built from simple shapes with three.js. Module positions, ports, valve
+  positions (`VALVES`, `CHANNELS`) and camera views (`VIEWS`) are tables at the top.
+- `src/inside.js`: the look inside the column: a small model of proteins between beads, for an affinity and a
+  size exclusion column, and the drawing of it. The model also runs in Node.
+- `src/app.js`: the page around the model: taps, the card, the valves, the look inside, the tour and the quiz.
 - `src/page.html`: markup and styles. The build places the scripts in it and fills in the few lines that
   differ between the lab site and a Claude artifact.
 - `build.py`: writes the page.
-- `test/`: `engine.test.js` and `method.test.js` check the model in Node. `walk.py` goes through a whole
-  session in headless Chrome. `extra.py` checks real taps, drags, a pinch, alarms, a reload, and what
-  happens without WebGL or without the three.js library. `common.py` serves the built page to the browser
-  straight from the repository.
+- `test/`: `flow.test.js` checks the ways of the liquid and the texts in Node. `walk.py` goes through a whole
+  visit in headless Chrome. `extra.py` checks what happens without WebGL, without three.js and with reduced
+  motion. `common.py` serves the built page to the browser straight from the repository.
 
 ## Build
 
@@ -39,11 +43,8 @@ licence, notice at the top of the file). `package-lock.json` pins its checksum.
 
 ## Test
 
-    node test/engine.test.js && node test/method.test.js
-    python3 test/walk.py phone affinityPump
-    python3 test/walk.py phone sec
-    python3 test/walk.py desktop affinityPump
-    python3 test/walk.py desktop sec
+    node test/flow.test.js
+    python3 test/walk.py phone        # also: desktop
     python3 test/extra.py
 
 The browser tests need Python with Playwright (`pip install playwright`) and a Chrome or Chromium: the one
@@ -56,16 +57,14 @@ relative, so it also works from disk.
 
 ## Adapting it
 
-- Another column, sample or buffer: the scenario blocks at the top of `src/engine.js`. For the size
-  exclusion column, replace the elution volumes (`ve`) with those from your own column's calibration.
+- A text: `src/parts.js`. A new part also needs a shape in `src/scene.js` with the same id and name.
 - Where a module sits on the instrument: `GX`, `GY` and the module blocks in `src/scene.js`.
-- Texts of the set-up steps and of the parts: `buildTasks` and `info` in `src/app.js`.
+- A tubing: `TUBES` in `src/flow.js` for what it joins, `setTube` in `src/scene.js` for its route.
 - The link from the site to the trainer, with its short description, is in `virtual-lab.html`.
 
 ## What is and is not from the manufacturer's documents
 
-The page's own "About this trainer and its numbers" section lists it. In short: module names, port names,
-valve positions, the order of the set-up steps, column data and phase names follow the ÄKTA pure user
-manual and the column instructions. The 3D shapes, tubing routes, port positions on the valves, the samples
-and all peak shapes are illustrative. The method stage is this trainer's own layout and does not copy
-UNICORN.
+The page's own "About this trainer and its sources" section says it. In short: module names, port names, valve
+positions and the numbers in the texts follow the ÄKTA pure user manual and the column instructions. The 3D
+shapes, colours, tubing routes and port positions on the valves are illustrative, and so is the look inside the
+column.

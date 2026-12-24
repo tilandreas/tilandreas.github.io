@@ -1,0 +1,739 @@
+{
+  "note": "The protein expression station. Every paragraph carries src: a key in sources, or general (standard textbook knowledge, no document), example (made up for this trainer), unverified (wanted a document that could not be opened from here) or lab (a figure this lab uses, not from a document). The numbers of the protocols come from the lab's own document, listed in sources as protocols; the principles come from published papers.",
+  "sources": {
+    "protocols": {
+      "text": "Sørensen lab (2026) Standard protein expression protocols. Internal document, 24 December 2026.",
+      "where": "the lab's own protocol document, supplied for this trainer"
+    },
+    "studier1986": {
+      "text": "Studier FW, Moffatt BA (1986) Use of bacteriophage T7 RNA polymerase to direct selective high-level expression of cloned genes. J Mol Biol 189:113–130.",
+      "doi": "10.1016/0022-2836(86)90385-2"
+    },
+    "dubendorff1991": {
+      "text": "Dubendorff JW, Studier FW (1991) Controlling basal expression in an inducible T7 expression system by blocking the target T7 promoter with lac repressor. J Mol Biol 219:45–59.",
+      "doi": "10.1016/0022-2836(91)90856-2"
+    },
+    "studier1991": {
+      "text": "Studier FW (1991) Use of bacteriophage T7 lysozyme to improve an inducible T7 expression system. J Mol Biol 219:37–44.",
+      "doi": "10.1016/0022-2836(91)90855-z"
+    },
+    "studier2005": {
+      "text": "Studier FW (2005) Protein production by auto-induction in high-density shaking cultures. Protein Expr Purif 41:207–234.",
+      "doi": "10.1016/j.pep.2005.01.016"
+    },
+    "schein1988": {
+      "text": "Schein CH, Noteborn MHM (1988) Formation of soluble recombinant proteins in Escherichia coli is favored by lower growth temperature. Bio/Technology 6:291–294.",
+      "doi": "10.1038/nbt0388-291"
+    },
+    "baneyx2004": {
+      "text": "Baneyx F, Mujacic M (2004) Recombinant protein folding and misfolding in Escherichia coli. Nat Biotechnol 22:1399–1408.",
+      "doi": "10.1038/nbt1029"
+    },
+    "kapust1999": {
+      "text": "Kapust RB, Waugh DS (1999) Escherichia coli maltose-binding protein is uncommonly effective at promoting the solubility of polypeptides to which it is fused. Protein Sci 8:1668–1674.",
+      "doi": "10.1110/ps.8.8.1668"
+    },
+    "kane1995": {
+      "text": "Kane JF (1995) Effects of rare codon clusters on high-level expression of heterologous proteins in Escherichia coli. Curr Opin Biotechnol 6:494–500.",
+      "doi": "10.1016/0958-1669(95)80082-4"
+    },
+    "miroux1996": {
+      "text": "Miroux B, Walker JE (1996) Over-production of proteins in Escherichia coli: mutant hosts that allow synthesis of some membrane proteins and globular proteins at high levels. J Mol Biol 260:289–298.",
+      "doi": "10.1006/jmbi.1996.0399"
+    },
+    "rosano2014": {
+      "text": "Rosano GL, Ceccarelli EA (2014) Recombinant protein expression in Escherichia coli: advances and challenges. Front Microbiol 5:172.",
+      "doi": "10.3389/fmicb.2014.00172"
+    },
+    "west1984": {
+      "text": "West RW, Yocum RR, Ptashne M (1984) Saccharomyces cerevisiae GAL1–GAL10 divergent promoter region: location and function of the upstream activating sequence UASG. Mol Cell Biol 4:2467–2478.",
+      "doi": "10.1128/mcb.4.11.2467-2478.1984"
+    },
+    "gietz2007": {
+      "text": "Gietz RD, Schiestl RH (2007) High-efficiency yeast transformation using the LiAc/SS carrier DNA/PEG method. Nat Protoc 2:31–34.",
+      "doi": "10.1038/nprot.2007.13"
+    },
+    "boussif1995": {
+      "text": "Boussif O, Lezoualc'h F, Zanta MA, Mergny MD, Scherman D, Demeneix B, Behr J-P (1995) A versatile vector for gene and oligonucleotide transfer into cells in culture and in vivo: polyethylenimine. PNAS 92:7297–7301.",
+      "doi": "10.1073/pnas.92.16.7297"
+    },
+    "durocher2002": {
+      "text": "Durocher Y, Perret S, Kamen A (2002) High-level and high-throughput recombinant protein production by transient transfection of suspension-growing human 293-EBNA1 cells. Nucleic Acids Res 30:e9.",
+      "doi": "10.1093/nar/30.2.e9"
+    },
+    "backliwal2008": {
+      "text": "Backliwal G, Hildinger M, Chenuet S, Wulhfard S, De Jesus M, Wurm FM (2008) Rational vector design and multi-pathway modulation of HEK 293E cells yield recombinant antibody titers exceeding 1 g/l by transient transfection under serum-free conditions. Nucleic Acids Res 36:e96.",
+      "doi": "10.1093/nar/gkn423"
+    },
+    "wurm2004": {
+      "text": "Wurm FM (2004) Production of recombinant protein therapeutics in cultivated mammalian cells. Nat Biotechnol 22:1393–1398.",
+      "doi": "10.1038/nbt1026"
+    }
+  },
+  "opponent": {
+    "name": "A flask of cells",
+    "sub": "Living cells that have to make your protein for you",
+    "meet": [
+      {
+        "t": "A flask stands shaking in front of you, warm and half full of cells that carry your plasmid. Left to themselves they will go on making their own proteins and none of yours.",
+        "src": "general"
+      },
+      {
+        "t": "Three jobs stand between you and the protein. Choose a host that can make it, grow the culture and switch the gene on at the right moment, and learn to read the gel when nothing comes out.",
+        "src": "general"
+      },
+      {
+        "t": "Work through all three and the culture is yours to harvest. Run leaves the bench at any time.",
+        "src": "general"
+      }
+    ],
+    "won": [
+      {
+        "t": "You spin the culture down and cap the tube. A wet pellet of cells, with your protein somewhere inside it.",
+        "src": "general"
+      },
+      {
+        "t": "It goes to the freezer, or straight into lysis buffer. Getting your protein away from everything else the cell made is the cold room's problem.",
+        "src": "general"
+      }
+    ],
+    "banner": "Protein expressed!",
+    "back": "Back to the lab"
+  },
+  "menu": [
+    {
+      "id": "host",
+      "name": "Choose the host",
+      "short": "Three kinds of cell that can make it for you",
+      "intro": [
+        {
+          "t": "A host is a living factory you are borrowing. Each one reads DNA the same way and handles the finished protein differently, and that difference is what you are choosing between.",
+          "src": "general"
+        },
+        {
+          "t": "Pick one and walk through it: what the cell is, what the switch is, how the culture runs, and where your protein ends up.",
+          "src": "general"
+        }
+      ],
+      "ways": [
+        {
+          "id": "ecoli",
+          "name": "E. coli",
+          "line": "Fast, cheap, no compartments",
+          "steps": [
+            {
+              "t": "A bacterium that grows from a single colony to a litre of culture overnight, in cheap medium. It is the first host most projects try, and the one with the longest list of tricks for when it goes wrong.",
+              "src": "rosano2014",
+              "view": "cell"
+            },
+            {
+              "t": "Your gene sits behind a T7 promoter. T7 RNA polymerase is highly selective for its own promoters, and those do not occur naturally anywhere in E. coli, so the enzyme reads your gene and almost nothing else.",
+              "src": "studier1986",
+              "view": "switch"
+            },
+            {
+              "t": "The polymerase comes from the host. A BL21(DE3) strain carries a copy of the T7 polymerase gene in its own chromosome under the control of the lacUV5 promoter; IPTG switches that gene on, and the polymerase then goes to work on yours.",
+              "src": "studier1986",
+              "view": "switch"
+            },
+            {
+              "t": "It is a brutally effective arrangement. When the message is translated efficiently, the target protein can reach more than half of the total protein in the cell within three hours.",
+              "src": "studier1986",
+              "view": "switch"
+            },
+            {
+              "t": "That power is also the problem. Even the very low level of T7 polymerase present in an uninduced cell can stop a plasmid carrying a toxic gene from ever being established. Two standard answers exist.",
+              "src": "studier1986",
+              "view": "switch"
+            },
+            {
+              "t": "One: put a lac operator in the T7 promoter in front of your gene as well, so the lac repressor blocks the target promoter itself and not only the polymerase's.",
+              "src": "dubendorff1991",
+              "view": "switch"
+            },
+            {
+              "t": "Two: a pLysS strain. It makes a small amount of T7 lysozyme, a natural inhibitor of T7 RNA polymerase, which is enough to keep an awkward plasmid stable and still allow a high yield once the polymerase is induced.",
+              "src": "studier1991",
+              "view": "switch"
+            },
+            {
+              "t": "The lab's own route: grow at 37 degrees to an OD600 of 0.6 to 0.8, cool the culture, then induce with 0.1 to 0.5 mM IPTG at 18 degrees for 16 to 20 hours. The fast version is 1 mM at 37 degrees for 3 to 4 hours.",
+              "src": "protocols",
+              "view": "course"
+            },
+            {
+              "t": "Fast and warm gives more total protein and more inclusion bodies: dense lumps of your protein, made faster than the cell can fold it.",
+              "src": "protocols",
+              "view": "fate"
+            },
+            {
+              "t": "Cool and slow gives less, but more of it folded. Soluble recombinant protein in E. coli is favoured by lower growth temperature, which is why the default induction here runs overnight in the cold.",
+              "src": "schein1988",
+              "view": "fate"
+            },
+            {
+              "t": "What this host cannot do for you: it does not add sugars, and its cytoplasm is a reducing place, so proteins that need disulfide bonds or eukaryotic modifications often have to be made somewhere else.",
+              "src": "general",
+              "view": "fate"
+            }
+          ]
+        },
+        {
+          "id": "yeast",
+          "name": "Yeast",
+          "line": "A eukaryote that still grows in a flask",
+          "steps": [
+            {
+              "t": "Saccharomyces cerevisiae is a eukaryote with a nucleus, a secretory pathway and the folding machinery that goes with them, and it still grows overnight in a shaking flask on cheap medium.",
+              "src": "general",
+              "view": "cell"
+            },
+            {
+              "t": "There is no antibiotic in this story. The strain cannot make one of its own building blocks, the plasmid carries the missing gene, and the medium leaves that building block out, so only cells that keep the plasmid grow. Use whichever drop-out matches the marker on your vector.",
+              "src": "protocols",
+              "view": "cell"
+            },
+            {
+              "t": "The switch is the sugar. GAL1 and GAL10 lie head to head, separated by 680 base pairs, and a stretch of about 75 base pairs roughly midway between them turns both of them on when galactose is there.",
+              "src": "west1984",
+              "view": "switch"
+            },
+            {
+              "t": "Glucose does the opposite and represses these promoters. That is why the culture is expanded on raffinose instead: it keeps GAL1 quiet without leaving glucose behind to block the induction later.",
+              "src": "west1984",
+              "view": "switch"
+            },
+            {
+              "t": "The lab's own route: grow at 30 degrees to an OD600 of 1 to 2, then add sterile galactose to 2 per cent and leave it 16 to 24 hours. Twenty degrees for longer suits targets that tend to aggregate, and membrane proteins.",
+              "src": "protocols",
+              "view": "course"
+            },
+            {
+              "t": "Getting the plasmid in is its own method: lithium acetate, single-stranded carrier DNA and PEG, with a heat shock. It is the standard high-efficiency way to transform this organism.",
+              "src": "gietz2007",
+              "view": "fate"
+            },
+            {
+              "t": "Getting the protein out takes force, because of the cell wall. Bead-beating with glass beads in short bursts with ice in between, or a cryomill; a sonicator alone will not do it.",
+              "src": "protocols",
+              "view": "fate"
+            },
+            {
+              "t": "For a membrane target, clear the lysate at low speed first, then collect the membranes at 100,000 x g for an hour before you put any detergent or polymer near them.",
+              "src": "protocols",
+              "view": "fate"
+            }
+          ]
+        },
+        {
+          "id": "hek",
+          "name": "HEK293 cells",
+          "line": "Human cells, when the protein needs them",
+          "steps": [
+            {
+              "t": "Human cells grown in suspension. They fold, assemble and modify a protein the way a human cell does, which is why cultivated mammalian cells have become the dominant system for recombinant proteins meant for the clinic.",
+              "src": "wurm2004",
+              "view": "cell"
+            },
+            {
+              "t": "Nothing is transformed and nothing is selected. The DNA is delivered to cells that are already growing, they read it for a few days, and the culture is thrown away afterwards. That is what transient means.",
+              "src": "general",
+              "view": "cell"
+            },
+            {
+              "t": "There is no inducer either. The promoter is on from the moment the DNA arrives, so the timing is set by when you transfect and when you harvest, not by a switch you throw.",
+              "src": "general",
+              "view": "switch"
+            },
+            {
+              "t": "Polyethylenimine carries the DNA in. Every third atom of the polymer is a nitrogen that can pick up a proton, which makes it a proton sponge inside the vesicle that swallowed it, and that is thought to be how the DNA escapes.",
+              "src": "boussif1995",
+              "view": "switch"
+            },
+            {
+              "t": "It works well in suspension: with linear or branched 25 kDa PEI, up to 75 per cent of suspension-grown HEK293 cells were positive for a reporter gene, and over 20 mg per litre of a secreted protein was purified from a 3.5 litre bioreactor.",
+              "src": "durocher2002",
+              "view": "switch"
+            },
+            {
+              "t": "The lab's own route: dilute to 1.0 to 1.5 million cells per mL on the morning of transfection, then 1 ug of plasmid and 3 ug of PEI per mL of culture. The plasmid has to be transfection grade: endotoxin-free, A260/280 about 1.8.",
+              "src": "protocols",
+              "view": "course"
+            },
+            {
+              "t": "Harvest a secreted protein 4 to 6 days later, or when viability drops below about 70 per cent; an intracellular or membrane protein after 48 to 72 hours. Secreted protein is already outside the cells, so spin, filter and load it the same day.",
+              "src": "protocols",
+              "view": "fate"
+            },
+            {
+              "t": "Slow and expensive beside a flask of E. coli, but the ceiling is high. With an optimised transient protocol under serum-free conditions, antibody titres above one gram per litre have been reached in HEK293E cells.",
+              "src": "backliwal2008",
+              "view": "fate"
+            }
+          ]
+        }
+      ],
+      "quiz": [
+        {
+          "q": "IPTG acts on a lac promoter. Why does adding it to BL21(DE3) switch on a gene that sits behind a T7 promoter?",
+          "a": [
+            "IPTG binds the T7 promoter directly",
+            "It switches on the host's own copy of the T7 polymerase gene, and that polymerase then reads your gene",
+            "It makes the plasmid replicate faster, so there is more of your gene"
+          ],
+          "right": 1,
+          "why": "The lac control sits on the polymerase, not on your gene. The host carries the T7 polymerase gene under the lacUV5 promoter; induce that and the polymerase appears, and it is highly selective for the T7 promoter in front of your gene.",
+          "src": "studier1986"
+        },
+        {
+          "q": "Why is a yeast culture expanded on raffinose rather than on glucose before galactose is added?",
+          "a": [
+            "Raffinose makes the cells grow faster than glucose does",
+            "Glucose represses the GAL promoter, and any left over would block the induction",
+            "Galactose cannot dissolve in a glucose medium"
+          ],
+          "right": 1,
+          "why": "Glucose represses these promoters. Raffinose keeps GAL1 quiet while the culture grows, without leaving behind the one sugar that would stop the induction working.",
+          "src": "west1984"
+        },
+        {
+          "q": "Your target is a human protein that is secreted and carries sugars. Which host do you reach for?",
+          "a": [
+            "E. coli, with a periplasmic signal sequence",
+            "Yeast, in drop-out medium",
+            "Mammalian cells, such as suspension HEK293"
+          ],
+          "right": 2,
+          "why": "Mammalian cells fold, assemble and modify a protein the way the original cell does, which is exactly why they dominate production of recombinant proteins for the clinic. The other two can be made to secrete, but not to glycosylate like a human cell.",
+          "src": "wurm2004"
+        }
+      ]
+    },
+    {
+      "id": "grow",
+      "name": "Grow and induce",
+      "short": "From one colony to a frozen pellet",
+      "intro": [
+        {
+          "t": "The route below is the lab's standard bacterial run. The numbers are its own; the shape of it is the same in any host, and the yeast and mammalian routes differ in the medium and the switch, not in the logic.",
+          "src": "protocols"
+        }
+      ],
+      "steps": [
+        {
+          "id": "transform",
+          "name": "Transform",
+          "view": "plate",
+          "text": [
+            {
+              "t": "Put the finished plasmid into the production strain. Thaw 50 uL of chemically competent BL21(DE3) on ice, add about 50 ng of plasmid, 20 minutes on ice, 42 degrees for 45 seconds, 2 minutes back on ice.",
+              "src": "protocols"
+            },
+            {
+              "t": "Add 450 uL of rich medium and let the cells recover for 45 to 60 minutes at 37 degrees with shaking before you plate them, so that the resistance gene is already being made when they meet the antibiotic.",
+              "src": "protocols"
+            },
+            {
+              "t": "Plate on agar with the vector's antibiotic and leave it overnight at 37 degrees. A fresh plate each time: do not work from a month-old one.",
+              "src": "protocols"
+            }
+          ]
+        },
+        {
+          "id": "starter",
+          "name": "Starter culture",
+          "view": "starter",
+          "text": [
+            {
+              "t": "One single colony into 5 to 10 mL of medium with the same antibiotic. 37 degrees, 200 to 220 rpm, 12 to 16 hours.",
+              "src": "protocols"
+            },
+            {
+              "t": "One colony, not a scrape of several. Everything in the big flask tomorrow descends from the cells you pick tonight.",
+              "src": "general"
+            }
+          ]
+        },
+        {
+          "id": "expand",
+          "name": "Expand",
+          "view": "expand",
+          "text": [
+            {
+              "t": "Dilute the starter 1 to 100 into 0.5 to 1 litre of medium with antibiotic, in a baffled flask filled to no more than a fifth of its volume.",
+              "src": "protocols"
+            },
+            {
+              "t": "The empty space above the liquid is not wasted. Growing cells need oxygen, and shaking only gets air into the medium if there is room for the liquid to move.",
+              "src": "general"
+            },
+            {
+              "t": "37 degrees, 200 rpm, until the culture reaches an OD600 of 0.6 to 0.8, which takes 2 to 3 hours. That is the window: enough cells to be worth inducing, still growing fast.",
+              "src": "protocols"
+            }
+          ]
+        },
+        {
+          "id": "induce",
+          "name": "Induce",
+          "view": "induce",
+          "text": [
+            {
+              "t": "Take a 1 mL sample first and keep it. That is the before lane of every gel you will run afterwards, and without it a band proves nothing.",
+              "src": "protocols"
+            },
+            {
+              "t": "Then cool the culture and add the inducer. The lab's default is 0.1 to 0.5 mM IPTG at 18 degrees for 16 to 20 hours.",
+              "src": "protocols"
+            },
+            {
+              "t": "Or let the culture induce itself. In an auto-inducing medium the cells use the glucose first, and glucose prevents induction by the lactose that is also in the medium; when the glucose runs out they switch to the lactose and induce themselves, at high density, with no one watching the clock.",
+              "src": "studier2005"
+            },
+            {
+              "t": "Yields from auto-induction are typically several-fold higher than from conventional induction with IPTG, and many clones can be screened in parallel because a culture only has to be inoculated and grown to saturation.",
+              "src": "studier2005"
+            },
+            {
+              "t": "The lab's auto-induction route: ZYM-5052 at 37 degrees to an OD600 of about 1, then 18 to 20 degrees overnight.",
+              "src": "protocols"
+            }
+          ]
+        },
+        {
+          "id": "harvest",
+          "name": "Harvest",
+          "view": "harvest",
+          "text": [
+            {
+              "t": "Take the after sample before you spin anything. Then 4,000 to 5,000 x g for 15 to 20 minutes at 4 degrees.",
+              "src": "protocols"
+            },
+            {
+              "t": "Snap-freeze the pellets at minus 80 degrees, or go straight on to lysis. From here on everything is cold: the protein is out of the cell's hands and into yours.",
+              "src": "protocols"
+            }
+          ]
+        },
+        {
+          "id": "lyse",
+          "name": "Lyse",
+          "view": "lyse",
+          "text": [
+            {
+              "t": "Resuspend in 5 to 10 mL of buffer per gram of wet pellet: 50 mM Tris or HEPES at pH 7.5 to 8.0, 150 to 500 mM NaCl, protease inhibitors, and DNase I with 2 mM MgCl2 so the released DNA does not turn the lysate to glue.",
+              "src": "protocols"
+            },
+            {
+              "t": "Break the cells by sonication on ice, or two passes through a cell disruptor. Then clear the lysate at 20,000 to 40,000 x g for 30 to 45 minutes at 4 degrees.",
+              "src": "protocols"
+            }
+          ]
+        },
+        {
+          "id": "check",
+          "name": "Check before the column",
+          "view": "gel",
+          "text": [
+            {
+              "t": "Run four samples side by side on a gel: before induction, after induction, the cleared lysate, and the pellet left behind resuspended in the same volume.",
+              "src": "protocols"
+            },
+            {
+              "t": "A band in the pellet lane and nothing in the lysate means the problem is folding, not expression. The cells made your protein; it just came out as a lump.",
+              "src": "protocols"
+            },
+            {
+              "t": "Ten minutes here saves a day on the column. The gel room is the station where this gel is read properly.",
+              "src": "general"
+            }
+          ]
+        }
+      ],
+      "quiz": [
+        {
+          "q": "Why keep a sample of the culture from before you add the inducer?",
+          "a": [
+            "To measure how many cells the flask started with",
+            "It is the lane every later gel is read against: a band is only new if it was not there before",
+            "To go back to it if the induction fails"
+          ],
+          "right": 1,
+          "why": "Cells are full of their own proteins and a gel of them is a wall of bands. The only thing that identifies yours is that it appears after induction and was not there before.",
+          "src": "protocols"
+        },
+        {
+          "q": "Why is the big flask filled to no more than about a fifth of its volume?",
+          "a": [
+            "To leave room for air, because shaking only gets oxygen into the medium if the liquid can move",
+            "Because the medium expands as the cells grow",
+            "To keep the culture from touching the lid and being contaminated"
+          ],
+          "right": 0,
+          "why": "Growing cells need oxygen, and the only way it gets in is across the surface of a moving liquid. A full flask barely swirls, and the culture suffocates long before it reaches the density you wanted.",
+          "src": "protocols"
+        },
+        {
+          "q": "In an auto-inducing medium, what makes the cells switch themselves on at roughly the right moment?",
+          "a": [
+            "A timer in the medium that releases the inducer after a set number of hours",
+            "They use the glucose first, which prevents induction; when it runs out they switch to the lactose that is also there",
+            "The cells induce when the oxygen in the flask runs out"
+          ],
+          "right": 1,
+          "why": "Glucose prevents induction by lactose through well-studied mechanisms. So the culture grows on glucose, uses it up at high density, and only then starts on the lactose, which induces it.",
+          "src": "studier2005"
+        }
+      ]
+    },
+    {
+      "id": "fix",
+      "name": "When it does not work",
+      "short": "Read what you see, change one thing",
+      "intro": [
+        {
+          "t": "Most expressions fail the first time. The useful question is never why is this not working, it is what exactly am I looking at.",
+          "src": "general"
+        },
+        {
+          "t": "Change one variable per round and keep every gel sample. Several changes at once tell you nothing about which one mattered.",
+          "src": "protocols"
+        },
+        {
+          "t": "Pick what you are seeing. The gels below are drawn for the trainer, not photographs of real ones.",
+          "src": "example"
+        }
+      ],
+      "cases": [
+        {
+          "id": "noband",
+          "label": "No band at all",
+          "host": "E. coli",
+          "name": "Nothing appears after induction",
+          "view": "gel",
+          "gel": "----",
+          "text": [
+            {
+              "t": "The after lane looks exactly like the before lane. Either the gene is not being read, or what is made is destroyed at once.",
+              "src": "general"
+            },
+            {
+              "t": "Sequence-verify the clone first. It is the cheapest step and it catches a frame shift, a missing start codon and a plasmid that is not what the label says.",
+              "src": "protocols"
+            },
+            {
+              "t": "Then suspect the codons. The level of each transfer RNA follows how often its codon is used, so a cloned gene full of codons that E. coli rarely uses runs the host out of them.",
+              "src": "kane1995"
+            },
+            {
+              "t": "Clusters of the rare arginine, leucine, isoleucine and proline codons have been shown to reduce both the amount of protein made and its quality. A rare-codon strain or a codon-optimised gene is the answer.",
+              "src": "kane1995"
+            }
+          ]
+        },
+        {
+          "id": "pellet",
+          "label": "Only in the pellet",
+          "host": "E. coli",
+          "name": "A strong band, all of it insoluble",
+          "view": "gel",
+          "gel": "-B-B",
+          "text": [
+            {
+              "t": "The band is there after induction and it is there in the pellet, and the cleared lysate has almost none of it. The cells made plenty; it folded wrongly and fell out of solution as inclusion bodies.",
+              "src": "baneyx2004"
+            },
+            {
+              "t": "Slow it down first. Soluble protein is favoured by lower growth temperature, so the lab drops to 15 to 18 degrees and cuts the IPTG to 0.1 mM.",
+              "src": "schein1988"
+            },
+            {
+              "t": "If that is not enough, change what the protein is attached to. Compared side by side on six aggregation-prone proteins, maltose-binding protein was a far more effective solubilising partner than glutathione S-transferase or thioredoxin, and in some cases it also helped the attached protein fold into its active form.",
+              "src": "kapust1999"
+            },
+            {
+              "t": "A SUMO fusion, or co-expressed chaperones to help the new chains fold, are the other two things the lab tries before giving up on this host.",
+              "src": "protocols"
+            }
+          ]
+        },
+        {
+          "id": "stall",
+          "label": "Growth stalls",
+          "host": "E. coli",
+          "name": "The culture stops growing after induction",
+          "view": "curve",
+          "curve": "stall",
+          "text": [
+            {
+              "t": "The optical density flattens or falls within an hour of adding the inducer. Making your protein is costing the cells more than they can pay.",
+              "src": "general"
+            },
+            {
+              "t": "This is not rare. When seven membrane proteins were over-produced in this system, most of the BL21(DE3) host cells died in all seven cases, and similar effects were seen with ten globular proteins.",
+              "src": "miroux1996"
+            },
+            {
+              "t": "Mutant hosts were selected from the few survivors: C41(DE3), which grew to high saturation density and made the protein as inclusion bodies without the toxic effect, and C43(DE3) from it, for the proteins that still killed the first one.",
+              "src": "miroux1996"
+            },
+            {
+              "t": "Before changing strain, tighten the tap: 1 per cent glucose in the starter to keep the promoter quiet, a pLysS strain, and ten times less IPTG.",
+              "src": "protocols"
+            }
+          ]
+        },
+        {
+          "id": "ladder",
+          "label": "A ladder of fragments",
+          "host": "E. coli",
+          "name": "Smaller bands below the right one",
+          "view": "gel",
+          "gel": "-SS-",
+          "text": [
+            {
+              "t": "A band at the right size with a staircase of shorter ones under it. Proteases are cutting your protein, usually after the cells are broken rather than before.",
+              "src": "general"
+            },
+            {
+              "t": "A protease-deficient strain, inhibitors in the very first lysis buffer, and everything colder and faster: that is the whole recipe, and the order matters less than the speed.",
+              "src": "protocols"
+            }
+          ]
+        },
+        {
+          "id": "noinduce",
+          "label": "Yeast will not induce",
+          "host": "Yeast",
+          "name": "Galactose added, nothing happens",
+          "view": "gel",
+          "gel": "----",
+          "text": [
+            {
+              "t": "Glucose left in the medium is the usual culprit, because it represses the GAL promoters outright.",
+              "src": "west1984"
+            },
+            {
+              "t": "Expand the culture on raffinose instead, and check the galactose stock itself: a tired or wrongly made stock explains a surprising number of flat inductions.",
+              "src": "protocols"
+            }
+          ]
+        },
+        {
+          "id": "dropoff",
+          "label": "Yeast yield falls off",
+          "host": "Yeast",
+          "name": "Less protein per cell as the culture grows",
+          "view": "curve",
+          "curve": "dropoff",
+          "text": [
+            {
+              "t": "The culture grows fine and the yield per litre keeps dropping. Cells that have quietly lost the plasmid grow a little faster than the ones still carrying it, and they take over.",
+              "src": "general"
+            },
+            {
+              "t": "Keep the drop-out medium strict, or stop relying on a plasmid at all and integrate the cassette into the genome.",
+              "src": "protocols"
+            }
+          ]
+        },
+        {
+          "id": "efficiency",
+          "label": "Poor transfection",
+          "host": "HEK293",
+          "name": "Fewer than half the cells take the DNA",
+          "view": "cells",
+          "cells": "efficiency",
+          "text": [
+            {
+              "t": "Run a small parallel transfection with a fluorescent-protein plasmid and read it at 24 to 48 hours before you commit litres of culture. Below about half the cells positive, something is wrong upstream.",
+              "src": "protocols"
+            },
+            {
+              "t": "Fix the DNA first: endotoxin-free preparation, A260/280 about 1.8. Then the PEI to DNA ratio, then the cell density.",
+              "src": "protocols"
+            },
+            {
+              "t": "It is worth knowing what good looks like here: up to 75 per cent of suspension-grown cells were reported positive with 25 kDa PEI, so half is genuinely poor, not normal.",
+              "src": "durocher2002"
+            }
+          ]
+        },
+        {
+          "id": "retained",
+          "label": "Nothing in the medium",
+          "host": "HEK293",
+          "name": "Expressed, but not secreted",
+          "view": "cells",
+          "cells": "retained",
+          "text": [
+            {
+              "t": "The cells clearly made it, and the medium is empty. The protein never left, or never got into the secretory pathway in the first place.",
+              "src": "general"
+            },
+            {
+              "t": "Confirm that the signal peptide is actually there in the construct and that it is being cleaved. It may be retained inside the cell, or need a different leader sequence.",
+              "src": "protocols"
+            }
+          ]
+        },
+        {
+          "id": "inactive",
+          "label": "Right size, no activity",
+          "host": "Any host",
+          "name": "A clean band that does nothing",
+          "view": "gel",
+          "gel": "-BB-",
+          "text": [
+            {
+              "t": "The gel looks perfect. The assay reads zero. A gel tells you the size and roughly the purity of what you have, and nothing whatever about whether it is folded.",
+              "src": "general"
+            },
+            {
+              "t": "Suspect folding or a missing cofactor before you suspect the assay. Compare the size-exclusion profile and the thermal stability against a batch that is known to work.",
+              "src": "protocols"
+            },
+            {
+              "t": "This is the honest end of the station. Expression gives you material; whether it is the protein you wanted is decided later, in the cold room and on the gel.",
+              "src": "general"
+            }
+          ]
+        }
+      ],
+      "quiz": [
+        {
+          "q": "Your protein is a strong band in the pellet lane and almost absent from the cleared lysate. What do you change first?",
+          "a": [
+            "Induce harder: more IPTG, and warmer",
+            "Lower the temperature and the inducer, and try a solubility-enhancing fusion",
+            "Nothing: run it on the column and see what happens"
+          ],
+          "right": 1,
+          "why": "The cells are making plenty; it is folding that is failing. Soluble protein is favoured by lower growth temperature, so slow the synthesis down first, and if that is not enough give the protein a partner such as maltose-binding protein to keep it in solution.",
+          "src": "schein1988"
+        },
+        {
+          "q": "An expression has failed and you have four ideas about why. What do you do?",
+          "a": [
+            "Apply all four in the next round, to save a week",
+            "Change one of them and keep the gel samples from every round",
+            "Start again with a different host"
+          ],
+          "right": 1,
+          "why": "Change one variable per round and keep every gel sample. Several changes at once tell you nothing about which one mattered, and you will be no wiser after the week you saved.",
+          "src": "protocols"
+        }
+      ]
+    }
+  ],
+  "run": {
+    "name": "Run",
+    "short": "Leave the bench and go back to the lab",
+    "text": [
+      {
+        "t": "You step back from the bench. The flask goes on shaking without you.",
+        "src": "general"
+      }
+    ]
+  }
+}

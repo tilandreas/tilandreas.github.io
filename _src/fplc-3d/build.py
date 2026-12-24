@@ -11,11 +11,11 @@ root = pathlib.Path(__file__).resolve().parent            # _src/fplc-3d
 repo = root.parents[1]
 artifact = '--artifact' in sys.argv
 
-SEARCH = 'A 3D practice lab for protein purification on an FPLC chromatography system of the ÄKTA pure type. Students turn and zoom a 3D model of the instrument, name its parts, connect buffers, column, sample and fraction collector, write a method from phases, then watch the run with a live chromatogram and pool fractions. Light page with a dark teal header and a gold accent. Also called a virtual lab, 3D chromatography trainer or FPLC simulator.'
-ABOUT = 'A 3D practice lab for protein purification on an FPLC system: find the parts of the instrument, set it up, write a method and watch the run.'
+SEARCH = 'A 3D model of an FPLC chromatography system of the ÄKTA pure type. Students turn and zoom the instrument, tap a part to read what it does and what it is connected to, turn the valves and watch the liquid take another way. Light page with a dark teal header and a gold accent. Also called a virtual lab, 3D chromatography trainer or FPLC model.'
+ABOUT = 'A 3D model of an FPLC system for protein purification: tap a part to see what it does, look inside the column, turn the valves and follow the liquid.'
 
 page = (root / 'src' / 'page.html').read_text(encoding='utf-8')
-for mark, name in (('/*ENGINE*/', 'engine.js'), ('/*SCENE*/', 'scene.js'), ('/*APP*/', 'app.js')):
+for mark, name in (('/*SCENE*/', 'scene.js'), ('/*FLOW*/', 'flow.js'), ('/*PARTS*/', 'parts.js'), ('/*INSIDE*/', 'inside.js'), ('/*APP*/', 'app.js')):
     code = (root / 'src' / name).read_text(encoding='utf-8')
     assert '</script' not in code.lower(), name + ' must not contain a closing script tag'
     assert page.count(mark) == 1, mark
