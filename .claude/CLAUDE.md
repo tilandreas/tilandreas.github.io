@@ -42,6 +42,9 @@ per tool, with a link and a short description.
 - The methods are general, not the lab's own protocols. Facts come from published documents; a number
   without one is marked illustrative. Every station can be reached on foot and from the list, and every word
   is real HTML, never only in the picture. All art is original.
+- Lab editor: `python3 build.py --editor` makes a visual editor that is kept as a private artifact titled
+  "Lab editor – Sørensen lab". When a message starts with "Changes from the lab editor", save it to a file, run
+  `python3 editor/apply.py FILE`, rebuild, run all tests, publish, and update the artifact. See the `README.md`.
 - `virtual-lab.html` links to it and names the stations that are open; update that text when one opens. Not yet
   tried on a real phone.
 

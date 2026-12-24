@@ -46,8 +46,11 @@
     if (!pen || !view.w) return;
     var p = where(), vx = clamp(p.x + T / 2 - Math.floor(view.w / 2), view.w, floor.w * T), vy = clamp(p.y + T / 2 - Math.floor(view.h / 2), view.h, floor.h * T);
     view.x = vx; view.y = vy;
-    pen.fillStyle = data.palette.n; pen.fillRect(0, 0, view.w, view.h);
-    for (var y = Math.floor(vy / T); y <= Math.floor((vy + view.h) / T); y++) for (var x = Math.floor(vx / T); x <= Math.floor((vx + view.w) / T); x++) {
+    render(pen, vx, vy, view.w, view.h, p);
+  }
+  function render(pen, vx, vy, w, h, p) {   // the part of the floor from (vx, vy); the student stands on p, if given
+    pen.fillStyle = data.palette.n; pen.fillRect(0, 0, w, h);
+    for (var y = Math.floor(vy / T); y <= Math.floor((vy + h) / T); y++) for (var x = Math.floor(vx / T); x <= Math.floor((vx + w) / T); x++) {
       var c = floor.cell(x, y);
       if (!c || c.ch === ' ') continue;
       var below = floor.cell(x, y + 1);
@@ -61,8 +64,10 @@
       var t = spriteAt(o); things.push({ base: o.y + o.h - 1, s: t.s, x: t.x, y: t.y });
       if (o.kind.station) things.push({ base: 999, s: sheet.marker, x: Math.round((o.x + o.w / 2) * T - 4), y: t.y - 11 });
     });
-    var frame = me.move && me.move.done < 0.75 && !calmQuery.matches ? 1 + me.foot : 0, s = sheet[(saved.coat ? 'coated-' : 'student-') + me.dir + '-' + frame];
-    things.push({ base: p.y / T + 0.01, s: s, x: p.x, y: p.y + T - s.height - 1 });
+    if (p) {
+      var frame = me.move && me.move.done < 0.75 && !calmQuery.matches ? 1 + me.foot : 0, s = sheet[(saved.coat ? 'coated-' : 'student-') + me.dir + '-' + frame];
+      things.push({ base: p.y / T + 0.01, s: s, x: p.x, y: p.y + T - s.height - 1 });
+    }
     things.sort(function (a, b) { return a.base - b.base; });
     things.forEach(function (t) { pen.drawImage(t.s, t.x - vx, t.y - vy); });
   }
@@ -101,7 +106,7 @@
     if (!floor.walkable(x, y)) return false;
     if (!saved.coat && x === floor.coatDoor[0] && y === floor.coatDoor[1]) {
       stop();
-      open({ who: 'The guide', text: ['Wait, coat and gloves first! They hang right next to this door. The coat keeps spills off your clothes. The gloves protect your hands from your samples, and your samples from your hands.'] });
+      open({ who: 'The guide', text: [data.talks.doorRefused] });
       return false;
     }
     me.x = x; me.y = y; me.foot = 1 - me.foot; me.move = { done: 0 };
@@ -183,20 +188,19 @@
   var roles = {
     guide: function () { open({ who: 'The guide', text: guideText() }); },
     coat: function () {
-      if (saved.coat) return open({ who: 'Lab coat and gloves', text: ['You are wearing yours. Take the gloves off before you touch a door handle, a phone or your notebook, so nothing from the bench ends up there.'] });
+      if (saved.coat) return open({ who: 'Lab coat and gloves', text: [data.talks.coatAgain] });
       saved.coat = true; draw();
-      open({ who: 'Lab coat and gloves', text: ['You put on the lab coat and the gloves. The door to the lab is right beside you.'] });
+      open({ who: 'Lab coat and gloves', text: [data.talks.coatOn] });
     },
     notebook: function () {
       var done = data.stations.filter(function (s) { return saved.done.indexOf(s.id) >= 0; }).map(function (s) { return s.name; });
-      open({ who: 'Your notebook', text: ['One protein, from gene to structure. Clone the gene, let cells make the protein, purify it, check it on a gel, and freeze it on a grid.', done.length ? 'Finished so far: ' + done.join(', ') + '.' : 'No station finished yet. Purification, in the cold room, is open.'] });
+      open({ who: 'Your notebook', text: [data.talks.notebookStory, done.length ? data.talks.notebookDone + ' ' + done.join(', ') + '.' : data.talks.notebookNone] });
     }
   };
   function guideText() {
-    var how = window.matchMedia('(pointer: coarse)').matches ? 'Tap where you want to go, or use the arrows. To look at something, tap it, or stand next to it and press Look.' : 'Walk with the arrow keys, or click where you want to go. To look at something, click it, or stand next to it and press Enter.';
-    var hello = ['Welcome to the lab! ' + how];
-    if (!saved.coat) hello.push('Before you go in: put on a lab coat and gloves. They hang next to the door at the top of this room.');
-    hello.push('A gold diamond marks a station. The first one that is open is purification, in the cold room: through the mol-bio room, across the corridor, on the right.');
+    var t = data.talks, hello = [window.matchMedia('(pointer: coarse)').matches ? t.welcomeTouch : t.welcomeKeys];
+    if (!saved.coat) hello.push(t.coatFirst);
+    hello.push(t.diamond);
     return hello;
   }
   function talkTo(o) {
@@ -258,11 +262,19 @@
     window.addEventListener('resize', fit);
     if (calmQuery.addEventListener) calmQuery.addEventListener('change', draw);
   }
-  $('forget').onclick = function () { saved = { coat: false, done: [] }; stop(); me.x = floor.start[0]; me.y = floor.start[1]; me.dir = 'up'; me.move = null; list(); draw(); status(); open({ who: 'The guide', text: guideText() }); };
+  function restart() { saved = { coat: false, done: [] }; stop(); me.x = floor.start[0]; me.y = floor.start[1]; me.dir = 'up'; me.move = null; list(); fit(); draw(); status(); }
+  $('forget').onclick = function () { restart(); open({ who: 'The guide', text: guideText() }); };
 
   list(); listen();
   if (pen) { paint(); fit(); status(); open({ who: 'The guide', text: guideText() }, true); }
   else { $('frame').hidden = true; $('pad').hidden = true; $('keys').hidden = true; $('noworld').hidden = false; }
 
-  window.LabWorld = { floor: floor, me: me, view: view, saved: function () { return saved; }, talk: function () { return talk; }, busy: function () { return ticking; } };   // for the tests
+  // for the tests and the editor
+  window.LabWorld = {
+    floor: floor, me: me, view: view, sheet: sheet, render: render, spriteAt: spriteAt,
+    saved: function () { return saved; }, talk: function () { return talk; }, busy: function () { return ticking; },
+    load: function (d) { data = d; floor = LabWorld.floor = LabFloor.build(d); },
+    close: function () { close(true); },
+    restart: function () { restart(); open({ who: 'The guide', text: guideText() }, true); }
+  };
 })();

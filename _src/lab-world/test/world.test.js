@@ -56,7 +56,7 @@ for (const s of data.stations) {
   if (s.link) ok(fs.existsSync(path.join(site, s.link.href, 'index.html')), s.id + ' links to a page that exists');
 }
 ok(f.objects.filter(o => o.kind.station).length === 5, 'no bench without a station');
-const texts = data.stations.flatMap(s => [s.short, ...s.text]).concat(data.rooms.flatMap(r => Object.values(r.objects).flatMap(o => o.text || [])));
+const texts = Object.values(data.talks).concat(data.stations.flatMap(s => [s.short, ...s.text]).concat(data.rooms.flatMap(r => Object.values(r.objects).flatMap(o => o.text || []))));
 for (const t of texts) ok(!/\d/.test(t.replace(/\b3D\b/g, '')), 'a number needs a source or a mark, and these texts have neither: ' + t);
 for (const m of html.matchAll(/(?:href|src)="(\.\.\/[^"#]*)"/g)) { const t = path.join(site, m[1]); ok(fs.existsSync(t.endsWith('/') ? t + 'index.html' : t), 'link leads to a file: ' + m[1]); }
 ok(!/https?:\/\//.test(html), 'the page asks no other host for anything');
