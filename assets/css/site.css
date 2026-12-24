@@ -114,29 +114,11 @@ a:focus-visible, button:focus-visible { outline: 3px solid var(--gold); outline-
   box-shadow: 0 0 0 11px rgba(11, 90, 110, 0.08), 0 19px 45px rgba(12, 47, 56, 0.22);
 }
 
-.button {
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
-  padding: 13px 27px;
-  border: 2px solid var(--navy);
-  border-radius: 999px;
-  font-weight: 400;
-  font-size: 17px;
-  color: var(--navy);
-  text-decoration: none;
-}
-
-/* ---------- Mission ---------- */
-.mission main { padding-block: clamp(56px, 8vw, 104px); }
-.mission .wrap { align-items: flex-start; gap: 40px; }
-.lead { margin: 0; max-width: 34em; font-weight: 400; font-size: clamp(18px, 1.7vw, 21px); line-height: 1.6; }
-
 /* ---------- Research ---------- */
 .research main .wrap { gap: 56px; }
 
-/* ---------- Resources ---------- */
-.resources main .wrap { align-items: flex-start; gap: 36px; }
+/* ---------- Virtual lab ---------- */
+.virtual-lab main .wrap { align-items: flex-start; gap: 36px; }
 .resource-list { width: 100%; max-width: 832px; display: flex; flex-direction: column; border-bottom: 1px solid var(--line); }
 .resource { padding: 18px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 2px; }
 

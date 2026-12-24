@@ -8,9 +8,8 @@ which wraps each page in the shared header, menu and footer.
 
 ```
 index.html            landing page: full-screen picture, click to open the menu
-mission.html
 research.html
-resources.html
+virtual-lab.html
 about.html            people
 _config.yml           site title and copyright year
 _data/navigation.yml  the menu
@@ -50,4 +49,4 @@ Then open <http://localhost:4000>.
 - **Pictures:** put the file in `assets/images/`, with a lower-case name and hyphens (`research-gene-therapy.jpg`).
 - **New research topic:** copy a `<div class="feature">` block in `research.html`.
 - **New person:** copy the `<div class="feature person">` block in `about.html`.
-- **New page:** copy `resources.html`, change its settings and content, and add a line to `_data/navigation.yml`.
+- **New page:** copy `virtual-lab.html`, change its settings and content, and add a line to `_data/navigation.yml`.

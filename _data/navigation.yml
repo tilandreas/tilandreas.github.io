@@ -1,5 +1,4 @@
 # The menu, on the landing page and at the top of every other page.
-- { title: Mission, url: mission.html }
 - { title: Research, url: research.html }
-- { title: Resources, url: resources.html }
+- { title: Virtual lab, url: virtual-lab.html }
 - { title: About us, url: about.html }
