@@ -662,7 +662,7 @@
     "short": "Leave the bench and go back to the lab",
     "text": [
       {
-        "t": "You step back from the bench. The plasmid waits.",
+        "t": "You step back from the bench. Have the postdoc do it for you?",
         "src": "general"
       }
     ]
