@@ -15,7 +15,7 @@
   function rnd() { return 1 + Math.floor(Math.random() * 99999); }
 
   /* ---------- the pictures ---------- */
-  var LEVELS = { grid: 'Whole grid, 3 mm', square: 'One square, about 60 µm', hole: 'One hole, 1.2 µm', image: 'One image, 400 nm', fft: 'Power spectrum of an image', beam: 'Beam on a hole', picks: 'Picked proteins', klass: 'One class average', views: 'Four classes', box: 'One box' };
+  var LEVELS = { grid: 'Whole grid, 3 mm', square: 'One square, about 60 µm', hole: 'One hole, 1.2 µm', image: 'One image, 400 nm', fft: 'Power spectrum of an image', beam: 'Beam on a hole', picks: 'Picked proteins', klass: 'One class average', views: 'Four classes', box: 'One box', map: 'The 3D map', fsc: 'Two half maps compared' };
   var KINDS = {
     good: { n: 'Good ice', ok: 1, o: { t: 36, wet: 1 }, l: ['image', 'hole', 'square', 'grid'], s: 'Even grey. Every protein stands alone.' },
     fine: { n: 'A little thicker', ok: 1, o: { t: 48, wet: 1 }, l: ['image', 'hole'], s: 'Less contrast, but still easy to see.' },
@@ -34,6 +34,9 @@
     picked: { n: 'Picked well', ok: 1, hide: 1, o: {}, l: ['picks'], s: 'One circle on each protein.' }, mispicked: { n: 'Picked badly', hide: 1, o: { bad: 1 }, l: ['picks'], s: 'Circles on empty ice and on frost.' },
     roomy: { n: 'Box with room', ok: 1, hide: 1, o: { tight: 0.001 }, l: ['box'], s: 'Empty ice all around.' }, tight: { n: 'Box too small', hide: 1, o: { tight: 0.24 }, l: ['box'], s: 'The protein is cut off.' },
     allviews: { n: 'Many views', ok: 1, hide: 1, o: { set: 'many' }, l: ['views'], s: 'Seen from all sides.' }, oneview: { n: 'Only one view', hide: 1, o: { set: 'one' }, l: ['views'], s: 'All seen from the same side.' },
+    sharpmap: { n: 'Sharp map', ok: 1, o: { photo: 'fine' }, l: ['map'], s: 'Rods with small bumps: helices with side chains.' }, blob: { n: 'Blurry map', o: { photo: 'blob' }, l: ['map'], s: 'Smooth, without any detail.' },
+    stretched: { n: 'Stretched map', o: { photo: 'stretched' }, l: ['map'], s: 'Pulled in one direction. Views are missing.' },
+    curve: { n: 'Curve falls to zero', ok: 1, hide: 1, o: {}, l: ['fsc'], s: 'The two half maps agree up to one point.' }, nofall: { n: 'Curve stays up', hide: 1, o: { bad: 1 }, l: ['fsc'], s: 'It never falls to zero.' },
     coarse: { n: 'Big pixels', hide: 1, o: { t: 36, wet: 1, coarse: 1 }, l: ['image'], s: 'No fine detail.' }, low: { n: 'Little defocus', ok: 1, hide: 1, o: { t: 58, wet: 1 }, l: ['image'], s: 'Less contrast, finer detail.' }, high: { n: 'More defocus', ok: 1, hide: 1, o: { t: 26, wet: 1 }, l: ['image'], s: 'More contrast.' },
     beamok: { n: 'Beam in the middle', ok: 1, hide: 1, o: {}, l: ['beam'], s: 'The same rim of foil on all sides.' }, beamoff: { n: 'Beam off centre', hide: 1, o: { off: 1 }, l: ['beam'], s: 'Part of the hole stays dark.' },
     clipok: { n: 'Clipped well', ok: 1, hide: 1, o: {}, l: ['clip'], s: 'Flat grid, the clip all around.' }, clipbad: { n: 'Clipped badly', hide: 1, o: { bad: 1 }, l: ['clip'], s: 'Bent grid, the clip not in place.' },
@@ -71,7 +74,7 @@
   /* the nine movements of clipping and loading, in this order; the room counts them */
   function gear(name) { var f = function (d) { if (room.ok) room.gear[name](d); else d(); }; f.gear = true; return f; }
   /* the scenes of the menu. To add one: a line here, and its steps in TOUR with the same number as ch */
-  var SCENES = [['Freezing', 'From a drop of protein to a frozen grid'], ['Clipping and loading', 'Ring, cassette and autoloader'], ['Screening', 'On the Glacios: is the grid any good?'], ['Data collection', 'Hundreds of movies, overnight'], ['2D classification', 'From noise to a clear protein']];
+  var SCENES = [['Freezing', 'From a drop of protein to a frozen grid'], ['Clipping and loading', 'Ring, cassette and autoloader'], ['Screening', 'On the Glacios: is the grid any good?'], ['Data collection', 'Hundreds of movies, overnight'], ['2D classification', 'From noise to a clear protein'], ['3D map', 'From flat pictures to a shell']];
   var TOUR = [
     /* ---- scene 1: freezing ---- */
     { name: 'Hello', ch: 1, spot: 'room', beats: [
@@ -209,13 +212,42 @@
       { t: 'Press Select, and we click on the good ones.', tool: 'Select', dive: 'image', wall: 'classes', st: '20 classes', during: 'Green stays, red goes.', act: choose },
       { t: '14 classes stay. All proteins in the other 6 are thrown out.', dive: 'image', wall: 'chosen', st: '14 classes kept' },
       { t: 'We need many different views to build the protein in 3D. Only one? Back to freezing!', dive: 'image', wall: 'chosen', pair: [['allviews', 'views', 'many views'], ['oneview', 'views', 'only one']] },
-      { t: 'Done! In one run on a Glacios, 750 000 proteins went in and 694 000 stayed.', go: 'Good and bad pictures', end: true }] }
+      { t: 'Done! In one run on a Glacios, 750 000 proteins went in and 694 000 stayed.', go: 'Build the 3D map' }] },
+    /* ---- scene 6: the 3D map ---- */
+    { name: 'Idea', ch: 6, spot: 'idea', beats: [
+      { t: 'How do flat pictures become 3D? Each class shows our protein from another side.', map: { cards: 1 } },
+      { t: 'Here each one stands where it was seen from. Turn them with your finger!', map: { cards: 1 } }] },
+    { name: 'First map', ch: 6, spot: 'map', beats: [
+      { t: 'Press Build. The program finds out by itself which picture belongs where.', tool: 'Build', dive: 'image', glass: true, map: { cards: 1 }, spot: 'idea', st: '14 classes', during: 'All pictures are put together …', act: function (d) { state('Finding directions …', 1); D('goTo', 'map', 2.4); M('gather', d); } },
+      { t: 'A first map! Round and smooth. We cannot see any detail yet.', dive: 'image', glass: true, map: { level: 0 }, st: 'About 16 Å' }] },
+    { name: 'Refine', ch: 6, spot: 'map', beats: [
+      { t: 'Press Refine. Each picture is compared with the map and put in a better place.', tool: 'Refine', dive: 'image', glass: true, map: { level: 0 }, st: 'About 16 Å', during: 'A better map gives better places. Better places give a better map.', act: refine([1]) },
+      { t: 'Rods appear! Each rod is a helix of the protein. Turn it with your finger.', dive: 'image', glass: true, map: { level: 1 }, st: 'About 7 Å' },
+      { t: 'It can still get better. Press Refine again.', tool: 'Refine', dive: 'image', glass: true, map: { level: 1 }, st: 'About 7 Å', during: 'Round after round …', act: refine([2, 3]) },
+      { t: 'Now the rods have small bumps. Those are the side chains!', dive: 'image', glass: true, map: { level: 3 }, st: 'About 3 Å' },
+      { t: 'The smaller the number in Å, the finer the detail.', dive: 'image', glass: true, map: { level: 3 }, pair: [['sharpmap', 'map', '3 Å'], ['blob', 'map', '16 Å']] },
+      { t: 'Views missing? Then the map is stretched. That is why we checked the classes.', dive: 'image', glass: true, map: { level: 3 }, pair: [['sharpmap', 'map', 'all views'], ['stretched', 'map', 'views missing']] }] },
+    { name: 'Symmetry', ch: 6, spot: 'map', beats: [
+      { t: 'Our shell is built from equal parts. Press Copies to see one.', tool: 'Copies', dive: 'image', glass: true, map: { level: 3 }, st: 'About 3 Å', during: 'The gold part is one copy of the protein.', act: function (d) { M('one', d); } },
+      { t: '24 equal copies! Each picture shows all of them, so it counts 24 times.', dive: 'image', glass: true, map: { level: 3, one: 1 }, st: '24 copies' }] },
+    { name: 'Inside', ch: 6, spot: 'map', beats: [
+      { t: 'And what is inside? Press Cut.', tool: 'Cut', dive: 'image', glass: true, map: { level: 3, one: 1 }, st: '24 copies', during: 'Careful …', act: function (d) { M('cut', d); } },
+      { t: 'It is hollow! In our body, this shell stores iron. Apoferritin is the empty shell.', dive: 'image', glass: true, map: { level: 3, one: 1, cut: 1 }, st: 'Cut in half' }] },
+    { name: 'Check', ch: 6, spot: 'map', beats: [
+      { t: 'How sharp is it really? Press Check. It makes 2 maps, each from half of the proteins.', tool: 'Check', dive: 'image', glass: true, map: { level: 3 }, st: 'About 3 Å', during: 'Now it compares the two maps.', act: function (d) { state('Comparing …', 1); later(1600, d); } },
+      { t: 'Left: rough shape. Right: fine detail. Below the dashed line, the 2 maps no longer agree.', dive: 'image', wall: 'fsc', st: 'Resolution 2.7 Å' },
+      { t: 'The curve must fall to zero. If it stays up, something is wrong with the data.', dive: 'image', wall: 'fsc', pair: [['curve', 'fsc', 'falls'], ['nofall', 'fsc', 'stays up']] },
+      { t: 'Done! 2.7 Å from a Glacios. Next, we build the protein into the map.', map: { level: 3, one: 1 }, go: 'Good and bad pictures', end: true }] }
   ];
   var BEATS = []; TOUR.forEach(function (s, i) { s.beats.forEach(function (b, k) { b.step = i; b.k = k; b.i = BEATS.length; b.done = s.beats.slice(0, k).some(function (x) { return x.act; }); b.gear = BEATS.filter(function (x) { return x.act && x.act.gear; }).length; BEATS.push(b); }); });
   /* where the camera stands once a movement is over */
   var AFTER = { 'Pick up': 'freezer', Sample: 'grid', 'Blot and plunge': 'splash' };
 
-  var S = { at: 0, n: BEATS.length }, run = 0, timer = 0, room = new Room($('gl'), $('labels'), calm);
+  var S = { at: 0, n: BEATS.length }, run = 0, timer = 0, shell = { text: $('maps').textContent, pictures: $('views'), turns: JSON.parse($('turns').textContent) }, room = new Room($('gl'), $('labels'), calm, shell);
+  window.photo = function (what) { return room.ok ? room.photo(what) : null; };
+  /* a movement of the map; without 3D it is skipped */
+  function M(name, a, b) { if (room.ok) room.map[name](a, b); else (b || a)(); }
+function refine(list) { return function (d) { var mine = run, A = ['16', '7', '5', '3']; (function one(k) { if (mine !== run) return; if (k === list.length) return later(300, d); state('Round ' + (list[0] + k) + ' …', 1); M('to', list[k], function () { if (mine !== run) return; state('About ' + A[list[k]] + ' Å', 1); later(800, function () { one(k + 1); }); }); })(0); }; }
   var dive = new Dive($('dive'), $('marks'), calm);
   if (!room.ok) document.body.classList.add('no3d');
   /* without WebGL the movements are skipped and the texts still work */
@@ -224,9 +256,12 @@
   function say(text, warn) { $('words').textContent = text; $('bubble').classList.toggle('warn', !!warn); if (!calm()) { $('bubble').classList.remove('pop'); void $('bubble').offsetWidth; $('bubble').classList.add('pop'); } }
   function cards(list) { var c = $('cards'); c.textContent = ''; c.className = list.length === 1 ? 'one' : TOUR[BEATS[S.at].step].ch > 1 ? 'big' : ''; list.forEach(function (x) { c.append(x); }); frame(); }
   /* the room moves up, so that what matters is never behind the bubble */
-  function frame() { room.pad = $('ui').offsetHeight + 8; room.head = $('top').offsetHeight; var low = document.body.classList.contains('beside') && matchMedia('(max-height: 480px) and (min-width: 540px)').matches; dive.right = low ? innerWidth * 0.46 : 0; dive.pad = low ? 6 : $('talk').offsetHeight + $('nav').offsetHeight + 30; dive.head = room.head; dive.wake(); }
+  function frame() { room.pad = $('ui').offsetHeight + 8; room.head = $('top').offsetHeight; var low = document.body.classList.contains('beside') && matchMedia('(max-height: 480px) and (min-width: 540px)').matches; lens(); dive.right = low ? innerWidth * 0.46 : 0; dive.pad = low ? 6 : $('talk').offsetHeight + $('nav').offsetHeight + 30; dive.head = $('top').offsetHeight; dive.wake(); }
   function first(step) { return TOUR[step].beats[0].i; }
   /* Back goes one bubble back; on the very first bubble its place is taken by the list of scenes */
+  /* on the 3D map the window of the program is the lens: what matters has to lie inside it */
+  var port = null;
+  function lens() { if (port && BEATS[S.at].glass) { room.head = port.y; room.pad = innerHeight - port.y - port.h; } }
   function buttons(go, act) {
     var n = $('next'), b = $('back'); n.hidden = b.hidden = !go; n.textContent = go || ''; n.onclick = act || null;
     b.textContent = S.at ? 'Back' : 'Choose a scene'; b.onclick = S.at ? back : function () { menu(true); };
@@ -241,10 +276,10 @@
   /* fresh: the room is not already in the right state, because we came from another step or went back */
   function show(i, fresh) {
     clearInterval(timer); var mine = ++run, b = BEATS[i], s = TOUR[b.step]; S.at = i; save();
-    room.paused = !!b.dive;
+    room.paused = !!b.dive && !b.glass; if (room.ok) room.map.put(b.map);
     if (fresh) { var spot = b.spot || b.done && AFTER[s.name] || s.spot; pose(b.step, b.done, b.gear); if (b.dive) D('set', spot); else D('goTo', spot, i ? 1.3 : 0.01); }
     else if (b.spot && room.ok && room.spot() !== b.spot) D(b.cut ? 'set' : 'goTo', b.spot);
-    if (b.dive) dive.show(b.dive, b.pair ? { dark: true } : typeof b.see === 'function' ? b.see() : b.see); else dive.hide();
+    if (b.dive) dive.show(b.dive, b.pair ? { dark: true, glass: b.glass && room.ok } : b.glass ? { glass: room.ok, blank: true } : typeof b.see === 'function' ? b.see() : b.see); else dive.hide();
     progress(b.step); say(b.t, b.warn);
     cards(b.pair ? b.pair.map(function (p) { return card.apply(null, p); }) : []);
     var label = b.go || b.tool && 'Press ' + b.tool || (b.pair ? 'Got it' : 'Next');
@@ -297,9 +332,9 @@
   }
 
   /* ---------- the program: a made-up one, with the tools that every screening program has ---------- */
-  var SETS = { 3: ['Screening', 'Atlas', 'Height', 'Holes', 'Focus', 'Image'], 4: ['Data collection', 'Squares', 'Settings', 'Beam', 'Start', 'Check'], 5: ['Processing', 'Import', 'Pick', 'Extract', 'Classify', 'Select'] }, TOOLS = [], tools = {}, shown = 0;
+  var SETS = { 3: ['Screening', 'Atlas', 'Height', 'Holes', 'Focus', 'Image'], 4: ['Data collection', 'Squares', 'Settings', 'Beam', 'Start', 'Check'], 5: ['Processing', 'Import', 'Pick', 'Extract', 'Classify', 'Select'], 6: ['3D map', 'Build', 'Refine', 'Copies', 'Cut', 'Check'] }, TOOLS = [], tools = {}, shown = 0;
   function toolset(ch) {
-    if (shown === ch) return; shown = ch; $('title').textContent = SETS[ch][0]; TOOLS = SETS[ch].slice(1); tools = {}; $('tools').textContent = ''; dive.top = ch === 4 ? 150000 : 0; dive.plain = ch === 5;
+    if (shown === ch) return; shown = ch; $('title').textContent = SETS[ch][0]; TOOLS = SETS[ch].slice(1); tools = {}; $('tools').textContent = ''; dive.top = ch === 4 ? 150000 : 0; dive.plain = ch > 4;
     TOOLS.forEach(function (t) { tools[t] = el('button', { type: 'button', className: 'tool', textContent: t, tabIndex: -1 }); $('tools').append(tools[t]); });
   }
   [['Magnification', '150 000×'], ['Dose', '28 e⁻/Å²'], ['Movie', '30 frames'], ['Defocus', '−0.8 to −1.6 µm']].forEach(function (x) { $('sheet').append(el('p', {}, [el('span', { textContent: x[0] }), el('b', { textContent: x[1] })])); });
@@ -327,9 +362,9 @@
     (function one() { if (mine !== run) return; if (k === 12) return later(500, d); tile(k++); state('Movie ' + k * 25 + ' of 300', 1); later(330, one); })();
   }
   function state(text, busy) { $('state').textContent = text; $('state').className = busy ? 'busy' : ''; }
-  dive.moved = function (p) { var s = $('pc').style; s.left = p.x + 'px'; s.width = p.w + 'px'; s.top = p.y - $('pctop').offsetHeight + 'px'; s.height = p.h + $('pctop').offsetHeight + $('tools').offsetHeight + 'px'; };
+  dive.moved = function (p) { port = p; lens(); var s = $('pc').style; s.left = p.x + 'px'; s.width = p.w + 'px'; s.top = p.y - $('pctop').offsetHeight + 'px'; s.height = p.h + $('pctop').offsetHeight + $('tools').offsetHeight + 'px'; };
   function program(b, press) {                             // b: the beat, or nothing to close the program
-    var on = !!(b && b.dive); if (on) toolset(TOUR[b.step].ch); $('sheet').hidden = !(on && b.sheet >= 0 && !b.pair); $('wall').hidden = true; if (on && b.wall === true) wall(true); else if (on && b.wall && !b.pair) { $('wall').hidden = false; Classes.wall($('wall'), b.wall); }
+    var on = !!(b && b.dive); if (on) toolset(TOUR[b.step].ch); $('sheet').hidden = !(on && b.sheet >= 0 && !b.pair); $('wall').hidden = true; if (on && b.wall === true) wall(true); else if (on && b.wall === 'fsc' && !b.pair) { $('wall').hidden = false; Ice.paint($('wall'), 'fsc', {}, 1, 600); } else if (on && b.wall && !b.pair) { $('wall').hidden = false; Classes.wall($('wall'), b.wall); }
     [].forEach.call($('sheet').children, function (p, k) { p.className = k === b.sheet ? 'on' : ''; });
     document.body.classList.toggle('beside', on && !b.pair); $('pc').hidden = !on; if (!on) return;
     dive.bars = { top: $('pctop').offsetHeight, bottom: $('tools').offsetHeight }; $('pc').classList.toggle('off', !!b.pair); state(b.st || 'Ready');
@@ -361,11 +396,11 @@
   $('fwd').onclick = function () { at = (at + 1) % ids.length; turn = 0; page(); };
   $('prev').onclick = function () { at = (at + ids.length - 1) % ids.length; turn = 0; page(); };
   $('more').onclick = function () { turn++; page(); };
-  $('leave').onclick = function () { $('book').hidden = true; room.paused = !!BEATS[S.at].dive; if (BEATS[S.at].end) show(0, true); };
+  $('leave').onclick = function () { $('book').hidden = true; room.paused = !!BEATS[S.at].dive && !BEATS[S.at].glass; if (BEATS[S.at].end) show(0, true); };
   $('ice').onclick = function () { $('menu').hidden = true; library(); };
 
   /* ---------- the menu: go to any scene ---------- */
-  function menu(open) { $('menu').hidden = !open; room.paused = open || !!BEATS[S.at].dive; if (open) { [].forEach.call($('scenes').children, function (b, k) { b.setAttribute('aria-current', k + 1 === TOUR[BEATS[S.at].step].ch); }); $('shutMenu').focus({ preventScroll: true }); } }
+  function menu(open) { $('menu').hidden = !open; room.paused = open || !!BEATS[S.at].dive && !BEATS[S.at].glass; if (open) { [].forEach.call($('scenes').children, function (b, k) { b.setAttribute('aria-current', k + 1 === TOUR[BEATS[S.at].step].ch); }); $('shutMenu').focus({ preventScroll: true }); } }
   SCENES.forEach(function (c, k) {
     var start = TOUR.map(function (t) { return t.ch; }).indexOf(k + 1);
     $('scenes').append(el('button', { type: 'button', className: 'scene', onclick: function () { $('menu').hidden = true; show(first(start), true); } }, [el('i', { textContent: k + 1 }), el('b', { textContent: c[0] }), el('span', { textContent: c[1] })]));

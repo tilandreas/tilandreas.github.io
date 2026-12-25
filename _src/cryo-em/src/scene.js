@@ -10,11 +10,11 @@
     room: [[-30, 46, 92], [2, 17, 0], 46], freezer: [[16, 36, 56], [1, 21, 0], 42], clip: [[60.7, 6.1, 17.6], [60.02, 4.5, 15.45], 25], station: [[63.4, 10.4, 23.5], [61, 5, 14.2], 32], clipper: [[60.5, 7.15, 19.9], [60.05, 6.0, 16.5], 27], cassette: [[63.4, 8.6, 21.6], [61.65, 5, 14.6], 30], cab: [[70, 27, 45], [73.5, 6, 13], 36], inside: [[402, 8, 24], [400, 1.2, -1], 39], screen: [[33, 25, 40], [33, 9, 9], 40],
     ethane: [[7, 33, 24], [0, 13, 2], 34], glow: [[-46, 25, 38], [-46, 9, -4], 40], dish: [[24.25, 1.75, 22.35], [24.02, 0.3, 21.02], 28],
     side: [[8.5, 28, 17], [0.4, 25.2, 2], 34], grid: [[1.55, 24.25, 2.95], [0, 23.93, 2], 26], shutter: [[13, 21, 25], [0, 17, 2], 40],
-    splash: [[3.6, 16.3, 9], [0, 13.1, 2], 38], pool: [[6.5, 24, 15], [1.6, 11.6, 2], 34], desk: [[-33, 27, -92], [-34, 15, -143], 46], scope: [[20, 34, -40], [33, 16, -165], 60]
+    splash: [[3.6, 16.3, 9], [0, 13.1, 2], 38], pool: [[6.5, 24, 15], [1.6, 11.6, 2], 34], idea: [[800, 7, 40], [800, 0, 0], 46], map: [[800, 3, 26], [800, 0, 0], 33], desk: [[-33, 27, -92], [-34, 15, -143], 46], scope: [[20, 34, -40], [33, 16, -165], 60]
   };
   var HOME = 24, POOL = 11.2;                               // height of the grid in the chamber, and in the ethane
 
-  function Room(canvas, labels, calm) {
+  function Room(canvas, labels, calm, shell) {
     T = root.THREE;
     this.ok = false;
     var self = this, R;
@@ -198,6 +198,11 @@
       if (arms.held) { var r = 4.5 + arms.out * 2.9; load1.position.set(Math.cos(arm2.rotation.y) * r, ONE, -3.2 - Math.sin(arm2.rotation.y) * r); }
     }
 
+    /* the 3D map: a set of its own as well */
+    var shelf = group(800, 0, 0), map = null; box(700, 600, 2, mat(0x0f3a46, 0.95), 0, 0, -60, shelf, 0.2);
+    if (shell) { shell.T = T; shell.parent = shelf; shell.calm = calm; shell.run = function (a, b, c) { run(a, b, c); }; map = new root.Shell(shell); }
+    this.map = map; R.localClippingEnabled = true;
+
     function makeHand() {                                   // a blue glove, curled around whatever it holds along y
       var h = group(0, 0, 0), palm = solid(new T.SphereGeometry(1, 24, 18), glove, 0.5, 0, -2.6, h); palm.scale.set(2.5, 4.1, 2); h.remove(palm); h.add(palm);
       function seg(a, b, r) { var d = new T.Vector3().subVectors(b, a), m = cyl(r, d.length(), glove, 0, 0, 0, h, r * 0.94, true, 14); m.position.copy(a).addScaledVector(d, 0.5); m.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), d.normalize()); solid(new T.SphereGeometry(r, 14, 10), glove, b.x, b.y, b.z, h); }
@@ -255,7 +260,7 @@
     /* a slow phone first loses the fine pixels, then the shadows */
     var slow = 0, level = 0;
     this.speed = 1; this.pad = 0; this.head = 0; var pad = 0;
-    this.lighter = function (ratio) { level = ratio ? 2 : level + 1; if (level === 1) R.setPixelRatio(1); else { R.setPixelRatio(ratio || 0.8); lamp.castShadow = false; } W = 0; };
+    this.lighter = function (ratio) { level = ratio ? 2 : level + 1; if (level === 1) R.setPixelRatio(1); else { R.setPixelRatio(ratio || 0.8); lamp.castShadow = false; if (map) map.slim(); } W = 0; };
     var v = new T.Vector3(), last = 0;
     function frame(ms) {
       if (dead) return; requestAnimationFrame(frame);
@@ -275,6 +280,7 @@
       var half = Math.tan(fov * Math.PI / 360) * (a < 1.25 ? Math.min(1.7, 1.25 / a) : 1) * H / free;
       cam.fov = Math.min(100, 2 * Math.atan(half) * 180 / Math.PI);
       cam.setViewOffset(W, H, 0, H / 2 - (self.head + free / 2), W, H);
+      var far = spot === 'map' || spot === 'idea'; bulb.position.x = far ? 408 : 1; shelf.visible = far; if (map && far) map.tick(dt);
       burst *= 0.97; if (!calm()) vapour(dt, ms / 1000);
       R.render(S, cam);
       hots.forEach(function (h) {
@@ -287,6 +293,7 @@
     var down = null, ray = new T.Raycaster();
     canvas.addEventListener('pointerdown', function (e) { down = { x: e.clientX, y: e.clientY, lx: look.tx, ly: look.ty, far: 0 }; canvas.setPointerCapture(e.pointerId); });
     canvas.addEventListener('pointermove', function (e) {
+      if (down && map && (spot === 'map' || spot === 'idea')) { map.turn(e.clientX - (down.px || down.x), e.clientY - (down.py || down.y)); down.px = e.clientX; down.py = e.clientY; down.far = 99; return; }
       if (!down) return; var dx = e.clientX - down.x, dy = e.clientY - down.y; down.far = Math.max(down.far, Math.hypot(dx, dy));
       var k = cam.fov / 60; look.tx = Math.max(-1.1 * k, Math.min(1.1 * k, down.lx + dx * 0.0042 * k)); look.ty = Math.max(-0.5 * k, Math.min(0.45 * k, down.ly + dy * 0.0042 * k));
     });
@@ -301,6 +308,15 @@
     /* ---------- what the game can ask for ---------- */
     function stain(k) { var c = paperTex.canvas.getContext('2d'); c.fillStyle = '#f7f5ee'; c.fillRect(0, 0, 256, 256); if (k > 0) { var r = 8 + 34 * Math.sqrt(k), g = c.createRadialGradient(128, 128, 0, 128, 128, r); g.addColorStop(0, '#b3d3d8'); g.addColorStop(0.85, '#c3dcdf'); g.addColorStop(1, 'rgba(195,220,223,0)'); c.fillStyle = g; c.beginPath(); c.arc(128, 128, r, 0, 6.283); c.fill(); } paperTex.needsUpdate = true; }
     function water(k) { drop.visible = k > 0.03; drop.scale.set(Math.max(0.03, 0.5 * k), 0.98, 0.98); }
+    /* a picture of the map for the cards: 'fine', 'blob' or 'stretched' */
+    var album = {};
+    this.photo = function (what) {
+      if (!map) return null; if (album[what]) return album[what];
+      var c = document.createElement('canvas'), n = 440, look = new T.PerspectiveCamera(30, 1, 1, 400), was = map.level(), q = map.ball.quaternion.clone(), sc = map.ball.scale.clone(), bx = bulb.position.x, ratio = R.getPixelRatio(), sv = shelf.visible; c.width = c.height = n;
+      map.colour(false); map.put({ level: what === 'fine' ? 3 : what === 'blob' ? 0 : what === 'rods' ? 1 : 2 }); map.ball.quaternion.setFromEuler(new T.Euler(0.35, 0.5, 0)); if (what === 'stretched') map.stretch(1.55);
+      bulb.position.x = 408; shelf.visible = true; look.position.set(800, 3, what === 'stretched' ? 38 : 29); look.lookAt(800, 0, 0); R.setPixelRatio(1); R.setSize(n, n, false); R.render(S, look); c.getContext('2d').drawImage(canvas, 0, 0);
+      R.setPixelRatio(ratio); W = 0; bulb.position.x = bx; shelf.visible = sv; map.put(was < 0 ? null : { level: was }); map.ball.quaternion.copy(q); map.ball.scale.copy(sc); return album[what] = c;
+    };
     this.set = set; this.goTo = goTo; this.hot = hot;
     this.spot = function () { return spot; };
     this.busy = function () { return acts.length > 0; };
@@ -357,7 +373,7 @@
     };
     /* the colours above are written as they look on a screen; the light is computed in linear colour */
     function lin(c) { return c.convertSRGBToLinear(); }
-    var seen = []; S.traverse(function (o) { var m = o.material; if (m && m.color && seen.indexOf(m) < 0) { seen.push(m); lin(m.color); } });
+    var seen = []; S.traverse(function (o) { var m = o.material; if (m && m.color && seen.indexOf(m) < 0 && !(map && map.ball.children.indexOf(o) > -1)) { seen.push(m); lin(m.color); } });
     lin(S.background); lin(S.fog.color);
     /* clipping and loading. n: how many of the nine movements below are done */
     var geared = 0; this.gearDone = function () { return geared; };

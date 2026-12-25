@@ -10,16 +10,18 @@ import base64, hashlib, pathlib
 root = pathlib.Path(__file__).resolve().parent
 three = root.parent / 'fplc-3d' / 'node_modules' / 'three' / 'build' / 'three.min.js'
 assert three.is_file(), 'three.js is missing: run "npm install" in _src/fplc-3d'
-SEARCH = ('A first-person 3D walk-through of cryo-EM: plunge-freezing a grid, clipping, screening, data collection and 2D classification. A guided tour with no choices: the student stands at a lab bench and is led through a standard protocol, '
+SEARCH = ('A first-person 3D walk-through of cryo-EM: plunge-freezing a grid, clipping, screening, data collection, 2D classification and the 3D map. A guided tour with no choices: the student stands at a lab bench and is led through a standard protocol, '
           'from cooling the ethane to plunging, then loads a Glacios microscope and zooms from the whole grid to a square, a hole and single proteins. A robot explains each step in speech bubbles, next to simulated pictures of good and bad ice. Dark teal room with gold labels. Also called a virtual lab or vitrification simulator.')
 page = (root / 'src' / 'page.html').read_text(encoding='utf-8')
 parts = {
-    '<!--HEAD-->': '<title>Cryo-EM: from grid to classes</title>\n<meta name="claude:search" content="%s">\n<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">' % SEARCH,
+    '<!--HEAD-->': '<title>Cryo-EM: from grid to map</title>\n<meta name="claude:search" content="%s">\n<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">' % SEARCH,
     '<!--SPRITES-->': base64.b64encode((root / 'src' / 'particles.png').read_bytes()).decode(),
     '<!--VIEWS-->': base64.b64encode((root / 'src' / 'classes.png').read_bytes()).decode(),
+    '<!--MAPS-->': base64.b64encode((root / 'src' / 'maps.bin').read_bytes()).decode(),
+    '<!--TURNS-->': (root / 'src' / 'classes.json').read_text(encoding='utf-8'),
     '<!--THREE-->': '<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" integrity="sha384-%s" crossorigin="anonymous"></script>' % base64.b64encode(hashlib.sha384(three.read_bytes()).digest()).decode(),
 }
-for mark, name in (('/*MODEL*/', 'model.js'), ('/*ICE*/', 'ice.js'), ('/*SCENE*/', 'scene.js'), ('/*CLASSES*/', 'classes.js'), ('/*DIVE*/', 'dive.js'), ('/*APP*/', 'app.js')):
+for mark, name in (('/*MODEL*/', 'model.js'), ('/*ICE*/', 'ice.js'), ('/*MAP*/', 'map.js'), ('/*SCENE*/', 'scene.js'), ('/*CLASSES*/', 'classes.js'), ('/*DIVE*/', 'dive.js'), ('/*APP*/', 'app.js')):
     code = (root / 'src' / name).read_text(encoding='utf-8')
     assert '</script' not in code.lower(), name
     parts[mark] = code

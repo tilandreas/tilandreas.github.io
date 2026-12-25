@@ -16,6 +16,7 @@
     var chip = document.createElement('span'); chip.className = 'mag'; layer.appendChild(chip);
     this.top = 0;                                           // another magnification for the last picture
     var proteins = []; this.proteins = function () { pic(3); return proteins; }; this.plain = false;      // plain: no magnification in the corner
+    var glass = false;                                      // glass: the picture area is a window on the 3D room
     var drift = 0, wob = 0, blank = false, port = { x: 0, y: 0, w: 1, h: 1 }; this.bars = { top: 0, bottom: 0 }; this.moved = function () {};         // bars: the program's own rows above and below the picture
     this.pad = 0; this.head = 0; this.right = 0; this.speed = 1;                     // right: kept free for the bubble when the phone lies on its side
     var dim = 0, dark = 0;
@@ -35,10 +36,10 @@
       c.save(); c.beginPath(); c.rect(port.x, port.y, port.w, port.h); c.clip(); c.fillStyle = '#04090b'; c.fillRect(0, 0, W, H);
       var i = Math.min(3, Math.floor(depth + 1e-6)), q = Math.max(0, depth - i), r;
       if (q < 1e-4) {
-        if (i) put(i - 1, place(i - 1, 1 / DOWN[i - 1].f), 0.3);                                                         // what lies around it
+        if (i && !glass) put(i - 1, place(i - 1, 1 / DOWN[i - 1].f), 0.3);                                                         // what lies around it
         r = place(i, 1); if (wob > 0) r.x += Math.sin(wob * 16) * wob * r.s * 0.055;                                    // the picture shifts while the stage tilts
         if (drift > 0) { var z = 1 - drift; r.x += (Math.sqrt(z) - 1 + Math.sin(z * 70) * 0.05) * r.s * 0.09; r.y += (Math.sqrt(z) - 1) * r.s * 0.05; }     // the ice moves, fast at first
-        if (!blank) put(i, r, 1);
+        if (!blank && !glass) put(i, r, 1);
         if (i === 0 && reveal < 1) {                                                                                   // the atlas comes in tile by tile
           var n = 5, shown = Math.floor(reveal * n * n), t = r.s / n; c.fillStyle = '#04090b';
           for (var a = shown; a < n * n; a++) { var row = Math.floor(a / n), col = row % 2 ? n - 1 - a % n : a % n; c.fillRect(r.x + col * t - 0.5, r.y + row * t - 0.5, t + 1, t + 1); }
@@ -51,7 +52,7 @@
       }
       var m = Math.exp(Math.log(mag(i)) * (1 - q) + Math.log(mag(Math.min(3, i + 1))) * q), step = m < 1000 ? 10 : m < 10000 ? 100 : 1000;
       chip.textContent = '×' + (q ? Math.round(m / step) * step : mag(i)).toLocaleString('en-GB').replace(',', ' '); chip.style.transform = 'translate(' + (port.x + 8).toFixed(1) + 'px,' + (port.y + port.h - 34).toFixed(1) + 'px)'; chip.style.visibility = dark || blank || self.plain ? 'hidden' : '';
-      c.restore();
+      c.restore(); if (glass) c.clearRect(port.x, port.y, port.w, port.h);
       if (dim > 0) { c.fillStyle = 'rgba(4,9,11,' + dim + ')'; c.fillRect(0, 0, W, H); }
       if (flash > 0) { c.fillStyle = 'rgba(255,255,255,' + flash + ')'; c.fillRect(0, 0, W, H); }
       canvas.style.opacity = layer.style.opacity = alpha;
@@ -92,7 +93,7 @@
     this.show = function (level, o, done) {
       o = o || {}; var i = LEVELS.indexOf(level); canvas.hidden = layer.hidden = false;
       layer.textContent = ''; layer.appendChild(chip); marks = o.marks || []; tags = marks.map(function (m) { if (!m.label) return null; var t = document.createElement('span'); t.className = 'tag' + (m.below ? ' below' : '') + (m.kind ? ' ' + m.kind : ''); t.textContent = m.label; t.style.visibility = 'hidden'; layer.appendChild(t); return t; });
-      from = depth; to = i; sec = Math.max(0.01, Math.abs(to - from) * 1.9); k = want && from !== to ? 0 : 1; if (k === 1) depth = to; want = 1; reveal = o.reveal ? 0 : 1; wob = o.wobble ? 1 : 0; drift = o.drift ? 1 : 0; blank = !!o.blank; flash = o.flash ? 0.9 : 0; dark = o.dark ? 0.72 : 0; then = done || null; wake();
+      from = depth; to = i; sec = Math.max(0.01, Math.abs(to - from) * 1.9); k = want && from !== to ? 0 : 1; if (k === 1) depth = to; want = 1; reveal = o.reveal ? 0 : 1; wob = o.wobble ? 1 : 0; drift = o.drift ? 1 : 0; blank = !!o.blank; glass = !!o.glass; flash = o.flash ? 0.9 : 0; dark = o.dark ? 0.72 : 0; then = done || null; wake();
     };
     this.at = function (x, y) { var r = place(Math.round(depth), 1); return [r.x + x * r.s, r.y + y * r.s]; };
     this.hide = function () { if (!want) return; want = 0; then = null; layer.textContent = ''; layer.appendChild(chip); marks = []; tags = []; k = 1; wake(); };

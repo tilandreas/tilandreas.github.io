@@ -179,6 +179,15 @@
     if (o.bad) { at = []; for (i = 0; i < 26; i++) at.push([r(), r()]); }
     at.forEach(function (q) { disc(c, q[0] * s, q[1] * s, s * 0.032); c.stroke(); });
   };
+  draw.map = function (c, s, o, r) { var p = root.photo && root.photo(o.photo); if (p) c.drawImage(p, 0, 0, s, s); else root.Classes.card(c, s, { bad: o.photo === 'fine' ? '' : 'blur' }, r); };
+  /* the curve that compares two half maps; the dashed line is 0.143 */
+  draw.fsc = function (c, s, o) {
+    var l = s * 0.1, b = s * 0.9, w = s * 0.84, h = s * 0.8, x, i; c.fillStyle = '#0a2a33'; c.fillRect(0, 0, s, s); c.strokeStyle = '#6f9aa6'; c.lineWidth = s * 0.008; c.beginPath(); c.moveTo(l, b - h); c.lineTo(l, b); c.lineTo(l + w, b); c.stroke();
+    c.setLineDash([s * 0.025, s * 0.02]); c.strokeStyle = '#e3b341'; c.beginPath(); c.moveTo(l, b - 0.143 * h); c.lineTo(l + w, b - 0.143 * h); c.stroke(); c.setLineDash([]);
+    c.strokeStyle = o.bad ? '#ff9d86' : '#7fd6a4'; c.lineWidth = s * 0.02; c.lineJoin = 'round'; c.beginPath();
+    for (i = 0; i <= 100; i++) { x = i / 100; var y = o.bad ? 0.38 + 0.6 / (1 + Math.exp((x - 0.42) * 13)) + Math.sin(i * 0.5) * 0.02 : 0.985 / (1 + Math.exp((x - 0.6) * 13.8)) + Math.sin(i * 0.7) * 0.008 * x; c[i ? 'lineTo' : 'moveTo'](l + x * w, b - Math.max(0, y) * h); } c.stroke();
+    if (!o.bad) { disc(c, l + 0.73 * w, b - 0.143 * h, s * 0.026); c.fillStyle = '#fff'; c.fill(); }
+  };
   draw.klass = draw.views = draw.box = function (c, s, o, r) { root.Classes.card(c, s, o, r); };
   /* drawings of the clipped grid and of the cassette, for the good and bad cards */
   draw.clip = function (c, s, o) {

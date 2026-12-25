@@ -1,7 +1,7 @@
-# Cryo-EM: from grid to classes
+# Cryo-EM: from grid to map
 
-A first-person 3D walk-through of cryo-EM for students who are new to it. This is a sample with five
-scenes: freezing, clipping and loading, screening, data collection, 2D classification. **It is not on the site.** The lab tries it as a private artifact first; `build.py` writes only to
+A first-person 3D walk-through of cryo-EM for students who are new to it. This is a sample with six
+scenes: freezing, clipping and loading, screening, data collection, 2D classification, the 3D map. **It is not on the site.** The lab tries it as a private artifact first; `build.py` writes only to
 `dist/`, which Git ignores.
 
 ## What was agreed with the lab (25 December 2026)
@@ -16,8 +16,8 @@ scenes: freezing, clipping and loading, screening, data collection, 2D classific
   speech bubble, labels sit on the things themselves, and pictures come as cards. Keep a bubble under about 90
   characters. `test/fit.js` fails when anything is cut off or needs scrolling.
 - Many good and bad examples, always marked as simulated or real.
-- Still to build, each as a scene: a line in `SCENES` and its steps in `TOUR` with the next number as `ch`, and the menu follows: a short 3D
-  reconstruction, model building. Then the door from the EM suite of the lab world.
+- Still to build, each as a scene: a line in `SCENES` and its steps in `TOUR` with the next number as `ch`, and the menu follows: model
+  building. Then the door from the EM suite of the lab world.
 
 ## Files
 
@@ -27,6 +27,8 @@ scenes: freezing, clipping and loading, screening, data collection, 2D classific
   next (`DOWN`) follow the drawings in `ice.js`: change one and the other has to follow.
 - `src/classes.js` the 2D classification. Boxes and averages are really computed; the sorting is acted out.
   `src/classes.png` 14 sharper views of 7A4M, made by `tools/classes.py`.
+- `src/map.js` the 3D map; `src/maps.bin` its surface at 16, 7, 5 and 3 Å for one copy, made by `tools/maps.py`;
+  `src/classes.json` the direction of each class view, made by `tools/classes.py`.
 - `src/particles.png` 16 views computed from PDB 7A4M by `tools/particles.py`.
 
 ## Commands
@@ -68,6 +70,9 @@ The page's Sources window says what is published, what is simulated and what is 
   GP2 and collected on a Glacios: motion correction and defocus, bad movies out, picking, extraction, 2D classification;
   750 421 proteins in, 693 767 kept. A box twice as wide as the protein: Hamdi (256 pixels of 0.96 Å). Many different
   views: Passmore & Russo. The program is the made-up one again, not a copy of cryoSPARC's screens.
+- The 3D map: calculated from 7A4M, not from the simulated pictures. A first map, refinement in rounds, symmetry (24 copies)
+  and two half maps compared at 0.143 with 2.7 Å: Hamdi and others. That the pictures find their direction is acted out;
+  the class pictures do stand in the directions they were calculated from.
 - If the lab sends its own numbers, change `PROTOCOL` in `src/model.js`, the bubbles in `src/app.js` and the Sources window.
 - Blot time against ice thickness and the amount of protein are illustrative.
 - No real micrographs yet. Not tried on a real phone.
