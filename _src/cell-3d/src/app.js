@@ -30,14 +30,15 @@
   }
 
   /* ------------------------------------------------------------------ the speech bubble */
-  var lastY = null, wantFocus = false, box = [0, 0], tail = null;
-  function bubble(on) {                                                   // on: the film of the part is playing
+  var lastY = null, wantY = 0, wantFocus = false, box = [0, 0], tail = null;
+  function bubble(on) { if (view) view.held = false; $('bubble').classList.remove('wide');                                                   // on: the film of the part is playing
     var b = $('bubble'), w = WORDS[sel]; b.textContent = ''; b.hidden = true; if (!w) return;
     tail = el('i'); b.appendChild(tail); b.appendChild(el('h2', w.name)).tabIndex = -1; b.appendChild(el('p', w.text));
     var x = el('button', '×', 'x', back); x.setAttribute('aria-label', on ? 'Stop the film' : 'Close'); b.appendChild(x);
     film = view && view.story(sel); step = -1; dots = [];
     if (film && on) {
-      var row = el('div', '', 'dots'); film.steps.forEach(function (s, i) { var d = el('button', '', '', function () { playFrom(i); }); d.setAttribute('aria-label', 'Step ' + (i + 1) + ': ' + s.text); row.appendChild(d); dots.push(d); }); b.appendChild(row);
+      var row = el('div', '', 'dots'); film.steps.forEach(function (s, i) { var d = el('button', '', '', function () { playFrom(i); }); d.setAttribute('aria-label', 'Step ' + (i + 1) + ': ' + s.text); row.appendChild(d); dots.push(d); });
+      var m = el('button', 'Read more', 'more', function () { read($('bubble').querySelector('.text') === null); }); m.hidden = true; row.appendChild(m); b.appendChild(row);
     } else if (film) {
       if (seen[sel] && film.next) b.appendChild(el('button', film.next.text, 'how', function () { choose(film.next.id, true); }));
       b.appendChild(el('button', seen[sel] ? 'See it again' : 'See how it works', 'how', function () { wantFocus = true; playFrom(0); bubble(true); }));
@@ -50,13 +51,24 @@
   var film = null, step = -1, dots = [];
   function leave() { view.play(null); wantFocus = $('bubble').contains(document.activeElement); bubble(); view.go(sel, calm ? 0 : 1300); }
   function back() { if (view && view.playing() >= 0) leave(); else { choose(null); $('view').focus({ preventScroll: true }); } }
-  function playFrom(i) { var s = film.steps[i]; view.play(sel, moving ? s.at : s.still, calm ? 0 : 1600); }
+  /* the longer text of a step, with its sources; the film waits while it is open */
+  function size() { var b = $('bubble'), h = b.hidden; b.hidden = false; box = [b.offsetWidth, b.offsetHeight]; b.hidden = h; }
+  function read(on) {
+    var b = $('bubble'), old = b.querySelector('.text'), m = b.querySelector('.more'), more = film && step >= 0 && film.steps[step].more; if (old) old.remove(); on = !!(on && more); view.held = on; b.classList.toggle('wide', on);
+    if (m) { m.textContent = on ? 'Go on' : 'Read more'; m.setAttribute('aria-expanded', on ? 'true' : 'false'); }
+    if (on) {
+      var d = el('div', '', 'text'), p = el('p', 'Sources: ', 'from'); more.text.forEach(function (t) { d.appendChild(el('p', t)); });
+      more.from.forEach(function (k, i) { var s = window.Words.SOURCES[k], a = el('a', s[0]); a.href = 'https://doi.org/' + s[1]; a.target = '_blank'; a.rel = 'noopener'; if (i) p.appendChild(document.createTextNode('; ')); p.appendChild(a); }); p.appendChild(document.createTextNode('.')); d.appendChild(p); b.insertBefore(d, b.querySelector('.dots'));
+    }
+    size(); if (view) view.touch();
+  }
+  function playFrom(i) { read(false); var s = film.steps[i]; view.play(sel, moving ? s.at : s.still, calm ? 0 : 1600); }
   function advance() {
     if (!film) return; var t = view.playing(), i, n = -1; if (t < 0) return;
     for (i = 0; i < film.steps.length; i++) if (t >= film.steps[i].at) n = i;
     if (n === step) return; step = n; if (moving) view.look(film.steps[n].view || film.view, 1500); $('bubble').querySelector('p').textContent = film.steps[n].text;
     dots.forEach(function (d, k) { if (k === n) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current'); });
-    var b = $('bubble'), h = b.hidden; b.hidden = false; box = [b.offsetWidth, b.offsetHeight]; b.hidden = h;
+    read(false); $('bubble').querySelector('.more').hidden = !film.steps[n].more; size();
   }
   /* the arrow in the whole cell: it points at the first part of the route whose film has not been seen */
   function guide() {
@@ -66,13 +78,15 @@
   }
   function tall() { return window.innerWidth < 700; }
   /* It stands above the part on a phone and to the right of it on a wide screen, and follows the part when the cell turns. */
-  function follow() {
+  function follow(dt) {
     var b = $('bubble'), p, W = window.innerWidth, H = window.innerHeight, x, y, gap; if (!sel) return;
     if (view.busy()) { b.hidden = true; return; }
     p = view.screen(sel); if (!p) { b.hidden = true; return; }
     if (film && view.playing() >= 0) {                                      // beside or above the stage, with the tail towards what happens
       p = view.screen(film.focus) || p; var e = view.screen(tall() ? film.top : film.side) || p;
-      if (tall()) { x = W / 2 - box[0] / 2; y = e.y - box[1]; } else { x = e.x; y = lastY = lastY === null ? p.y - box[1] / 2 : lastY + (p.y - box[1] / 2 - lastY) * 0.06; }
+      if (tall()) { x = W / 2 - box[0] / 2; y = e.y - box[1]; } else { x = e.x; y = p.y - box[1] / 2;
+        if (lastY === null) lastY = wantY = y; if (Math.abs(y - wantY) > 60) wantY = y;      // it stands still until the action has moved well away, so that its buttons are easy to hit
+        lastY = Math.abs(wantY - lastY) < 0.5 ? wantY : lastY + (wantY - lastY) * (1 - Math.exp(-dt * 6)); y = lastY; }
     } else { lastY = null;
     gap = Math.max(26, Math.min(p.r * (tall() ? 0.5 : 0.85), Math.min(W, H) * (tall() ? 0.24 : 0.38)));
     if (tall()) { x = p.x - box[0] / 2; y = p.y - gap - box[1]; } else { x = p.x + gap; y = p.y - gap * 0.2 - box[1] / 2; }
@@ -137,7 +151,7 @@ $('view').classList.toggle('hit', !!(tapped(id, at) && view.playing() < 0 && tap
     (function loop(now) {
       requestAnimationFrame(loop);                                      // first, so that one failed picture does not stop the next
       var dt = was ? Math.max(0, Math.min(0.1, (now - was) / 1000)) : 0; was = now;   // the first time can lie before the start
-      if (view.frame(now, dt)) { label(); advance(); follow(); guide(); }
+      if (view.frame(now, dt)) { label(); advance(); follow(dt); guide(); }
     })(performance.now());
     window.Cell = { view: view, choose: choose, state: function () { return { sel: sel, open: open, names: names, moving: moving }; } };
   }

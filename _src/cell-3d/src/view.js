@@ -130,7 +130,7 @@
 
     /* ---------------------------------------------------------------- camera */
     var cam = { x: 0, y: -0.6, z: 0, d: 60, turn: 0.3, tilt: 0.95 }, goal = null, size = { w: 1, h: 1 }, free = null, px0 = 1, dirty = true;
-    var level = 0, LEVELS = [2, 1.5, 1.15, 0.85], fancy = true, locked = false, moving = true, openGoal = 0, picked = null, time = 0;
+    var level = 0, LEVELS = [2, 1.5, 1.15, 0.85, 0.35],                 /* the last is for the tests only */ fancy = true, locked = false, moving = true, openGoal = 0, picked = null, time = 0;
     function lens() { return Math.tan(camera.fov * Math.PI / 360); }
     /* how far away the camera must stand to show w by h units in the part of the canvas that nothing covers */
     function reach(w, h) { var f = free || { w: size.w, h: size.h }; return Math.max(w * size.h / f.w, h * size.h / f.h) / lens(); }
@@ -159,6 +159,7 @@
     };
     /* a step can move the camera closer; not when the visitor has taken over */
     this.look = function (v, ms) { if (!touched) fly({ x: v.p.x, y: v.p.y, z: v.p.z, d: reach(v.r * 0.86, v.r) }, ms); };
+    this.touch = function () { dirty = true; };
     this.story = function (id) { return stories[id] || null; };
     this.playing = function () { return story ? playing : -1; };
     this.zoom = function (k) { fly({ d: cam.d * k }, 260); };
@@ -170,7 +171,7 @@
 
     this.resize = function () {
       size.w = Math.max(1, host.clientWidth); size.h = Math.max(1, host.clientHeight); px0 = Math.min(LEVELS[level], Math.max(level ? 0 : 1.5, root.devicePixelRatio || 1));
-      if (level === 3) fancy = false;
+      if (level >= 3) fancy = false;
       renderer.setPixelRatio(px0); renderer.setSize(size.w, size.h, false);
       if (gl2) {
         var w = Math.round(size.w * px0), h = Math.round(size.h * px0), aw = Math.ceil(w / 2), ah = Math.ceil(h / 2);
@@ -240,7 +241,7 @@
       var op = shared.uOpen.value; if (op !== openGoal) { shared.uOpen.value = moving ? Math.max(0, Math.min(1, op + (openGoal > op ? 1 : -1) * dt / 1.9)) : openGoal; dirty = true; }
       if (me.hover && !goal && now - hoverAt > 110 && !list().length) { hoverAt = now; var h = me.hover; if (me.last !== h) { me.last = h; hoverCb(me.at(h.x, h.y, 2), h); dirty = true; } }
       if (moving) { time += dt; shared.uTime.value = time; cell.place(time); dirty = true; }
-      if (story && moving) { playing += dt; if (playing >= story.long) { if (me.ended) me.ended(); else me.play(null); } dirty = true; }
+      if (story && moving && !me.held) { playing += dt; if (playing >= story.long) { if (me.ended) me.ended(); else me.play(null); } dirty = true; }
       if (story && dirty) story.set(playing, time);
       if (!dirty) return false;
       cell.objects.forEach(function (o) { if (o.userData.lid) o.visible = shared.uOpen.value < 1; if (o.userData.ghost || o.userData.rim) o.visible = shared.uOpen.value > 0; });

@@ -24,6 +24,17 @@
     filament: { name: 'Intermediate filaments', text: 'Make the cell strong against pulling.' },
     cytosol: { name: 'Cytosol', text: 'The crowded fluid between the organelles.' }
   };
-  var NOTE = 'A typical animal cell. Small things are drawn much too large, and colours, shapes and numbers are illustrative. The texts are general textbook knowledge; sources will be added. The films are simplified: in a cell, for example, much of the RNA is processed while it is still being copied, and a protein starts to fold on its way into the ER.';
-  root.Words = { WORDS: WORDS, NOTE: NOTE };
+  var NOTE = 'A typical animal cell. Small things are drawn much too large, and colours, shapes and numbers are illustrative. The films are simplified: in a cell, for example, much of the RNA is processed while it is still being copied. The texts behind “Read more” name their sources. The other texts are general textbook knowledge; their sources will be added.';
+  /* the papers behind "Read more" in the films */
+  var SOURCES = {
+    warner: ['Warner, Knopf and Rich, PNAS 1963', '10.1073/pnas.49.1.122'],
+    bergman: ['Bergman and Kuehl, J. Supramol. Struct. 1979', '10.1002/jss.400110103'],
+    chen: ['Chen et al., PNAS 1995', '10.1073/pnas.92.14.6229'],
+    zhao: ['Zhao et al., Genome Biology 2021', '10.1186/s13059-020-02256-0'],
+    bertolini: ['Bertolini et al., Science 2021', '10.1126/science.abc7151'],
+    gemmer: ['Gemmer et al., Nature 2023', '10.1038/s41586-022-05638-5'],
+    wruck: ['Wruck et al., Nature Communications 2025', '10.1038/s41467-025-61500-y'],
+    mitsikosta: ['Mitsikosta et al., Nature Communications 2026', '10.1038/s41467-026-78090-y']
+  };
+  root.Words = { WORDS: WORDS, NOTE: NOTE, SOURCES: SOURCES };
 })(typeof self !== 'undefined' ? self : this);

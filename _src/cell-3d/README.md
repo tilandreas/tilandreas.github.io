@@ -23,7 +23,7 @@ In a film only what matters in a step is bright: `lit` in the step says how brig
 - `src/view.js`: materials, light, shadow, shading in corners, blur in the distance, camera, and finding what was tapped.
 - `src/film.js`: what the films share: a stage, moving rods, balls and lumps, and the list `root.Stories`.
 - `src/rer.js`: the film of the rough ER. The message meets a ribosome, the signal and the signal particle bring it to the ER, the
-  protein is threaded inside and folds. The messenger RNA and the signal particle stay outside; the tests check it.
+  protein is threaded inside and folds as it comes, more ribosomes follow (a polysome), and the chains of two neighbours (a disome) pair up. The messenger RNA and the signal particle stay outside; the tests check it.
 - `src/golgi.js`: the film of the Golgi. A vesicle comes from the ER, the sac rises with the protein in it, the sugars are rebuilt, and
   two vesicles leave: one opens at the cell surface, one joins a lysosome.
 - `src/nucleus.js`: the film of the nucleus. A gene opens, is copied, the introns are cut out, and the messenger RNA leaves through a
@@ -37,11 +37,15 @@ starts it with “See how it works”; it plays once and goes back to the part. 
 
 An element needs the same id in `IDS` in `anatomy.js`, in `WORDS` in `words.js`, and an `anchor`. The tests check it.
 
+A step can have `more`: a few sentences behind “Read more” in the bubble, with keys of papers in `SOURCES` in `words.js`. The film waits while
+they are open. Every claim in such a text comes from the papers it names (abstracts, and the full text of Bertolini 2021 and Gemmer 2023).
+Mind the limit found there: pairing of growing chains is shown for proteins of the cytosol and nucleus, and only proposed for the ER.
+
 ## Build and test
 
     python3 build.py              # writes virtual-lab/cell-3d/index.html
     python3 build.py --artifact   # dist/index.html: one file for a Claude artifact, three.js from a CDN
-    python3 test/walk.py phone    # also: desktop, nowebgl, live
+    python3 test/walk.py phone    # also: desktop, nowebgl, live. Add look or films for one half
     python3 test/shots.py phone whole golgi closed film8.2 erfilm18.2 gfilm14.8   # pictures in shots/
 
 three.js 0.128.0 is shared with the FPLC trainer (`virtual-lab/fplc-3d/three.min.js`), so nothing has to be installed.
