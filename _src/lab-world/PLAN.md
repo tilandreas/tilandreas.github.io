@@ -10,7 +10,7 @@ the lab.
 
 | Question | Answer |
 | --- | --- |
-| Look | Flat pixel art, seen from above |
+| Look | In 3D through the student's own eyes, since 25 December 2026. The flat pixel art seen from above stays as the map view |
 | Depth of the four new stations, first version | Tour and quiz only: walk up, read what happens there, answer questions |
 | First pull request | This plan |
 | Cloning methods | Gibson, restriction, Golden Gate |
@@ -51,7 +51,8 @@ are generic machines of a type, as in the FPLC trainer.
 - **List:** a "Go to a station" list under the world names every station and opens it directly. The
   world is never a condition for reaching the teaching.
 - Reduced motion: the camera snaps instead of easing, and idle animation stops.
-- No WebGL. If the canvas cannot be drawn at all, the list and the station panels still work.
+- In 3D: up and down walk, left and right turn, A and D step aside, a drag looks around, a tap walks there. The 3D view
+  needs WebGL; without it, and with reduced motion, the page opens on the map. If the canvas cannot be drawn at all, the list and the station panels still work.
 
 ## Accessibility
 
@@ -286,8 +287,10 @@ from any published game, and `virtual-lab.html` links to it.
 | 3 | The lab editor, and the link from `virtual-lab.html` | merged, live |
 | 4 | The supplied sprite style, and the cloning bench | merged, live |
 | 5 | Protein expression station | merged, live |
-| 6 | SDS-PAGE station | to do |
-| 7 | Cryo-EM station | to do |
+| 6 | The lab in 3D (`src/pov.js`, `src/models.js`), with the map as the second view | on a branch, for the lab to try |
+| 7 | SDS-PAGE station | to do |
+| 8 | Cryo-EM station | to do |
+| 9 | The two benches in 3D, if the lab wants it: they are still pixel art | to decide |
 
 One station per session, so each can be read against its sources on its own. Nothing merges to `main`
 without the lab's say-so.
@@ -323,6 +326,10 @@ Where things stand on 24 December 2026, at the end of the session that built the
   the **lab editor** (`c8593b31-2c9d-4de3-b6bc-e6fbf622607d`, built by `python3 build.py --editor`). Update both
   after a change, so the lab can try it before it goes live. Both were updated with the expression station.
 
+- **The 3D view** was built on 25 December 2026 on a branch and is not merged. It has a preview page of its own, "Lab
+  world 3D – preview", so the two pages above still show the lab as it is live. Update them once it is merged. It has
+  been seen only in headless Chrome without a graphics card: speed on a real phone is not known.
+
 ### Starting a session on this
 
 Read `.claude/CLAUDE.md`, then this file, then `README.md` in this folder. Then:
@@ -331,6 +338,7 @@ Read `.claude/CLAUDE.md`, then this file, then `README.md` in this folder. Then:
     python3 build.py && python3 build.py --editor
     node test/world.test.js && node test/cloning.test.js && node test/expression.test.js && node test/editor.test.js
     python3 test/walk.py desktop        # also phone, calm, nocanvas
+    python3 test/pov.py desktop         # also phone, calm, nowebgl
     python3 test/cloning.py desktop     # also phone, nocanvas
     python3 test/expression.py desktop  # also phone, nocanvas
     python3 test/editor.py desktop      # also phone

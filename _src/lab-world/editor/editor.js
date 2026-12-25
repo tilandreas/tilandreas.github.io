@@ -4,7 +4,7 @@
   var $ = function (id) { return document.getElementById(id); }, T = 16, M = LabModel;
   var base = JSON.parse($('data').textContent), KEY = 'lab-editor-draft';
   var state = M.open(base), past = [], future = [], now, picked = -1, placing = null, zoom = 2;
-  var TALKS = { welcomeTouch: 'The guide: welcome, on a phone', welcomeKeys: 'The guide: welcome, on a computer', coatFirst: 'The guide: put on a coat', diamond: 'The guide: what the diamonds are', doorRefused: 'At the door without a coat', coatOn: 'Putting on the coat', coatAgain: 'The coat rack, with the coat on', notebookStory: 'Notebook: the story', notebookNone: 'Notebook: nothing finished yet', notebookDone: 'Notebook: before the list of finished stations' };
+  var TALKS = { welcomeTouch: 'The guide: welcome, on a phone', welcomeKeys: 'The guide: welcome, on a computer', welcomeTouch3d: 'The guide: welcome in 3D, on a phone', welcomeKeys3d: 'The guide: welcome in 3D, on a computer', coatFirst: 'The guide: put on a coat', diamond: 'The guide: what the diamonds are', doorRefused: 'At the door without a coat', coatOn: 'Putting on the coat', coatAgain: 'The coat rack, with the coat on', notebookStory: 'Notebook: the story', notebookNone: 'Notebook: nothing finished yet', notebookDone: 'Notebook: before the list of finished stations' };
   function el(tag, props, kids) { var e = document.createElement(tag); for (var k in props) if (k in e) e[k] = props[k]; else e.setAttribute(k, props[k]); (kids || []).forEach(function (c) { e.append(c); }); return e; }
 
   /* ---------- draft ---------- */

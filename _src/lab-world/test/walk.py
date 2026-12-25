@@ -6,7 +6,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / 'fplc-3d' / 'test'))
 from playwright.sync_api import sync_playwright
 from common import serve, chrome
-PAGE = 'http://local.test/virtual-lab/lab/'
+PAGE = 'http://local.test/virtual-lab/lab/#map'   # the lab from above; pov.py walks through it in 3D
 SHOTS = HERE.parent / 'shots'
 mode = sys.argv[1]; shots = len(sys.argv) > 2
 phone = mode in ('phone', 'nocanvas')

@@ -28,8 +28,14 @@ does not publish. `PLAN.md` says what the lab world is, what it is not, and what
   not in one of these.
 - `src/talks.json`: what the guide, the coat rack and the notebook say.
 - `src/world.js`: what is where, what you can walk on, shortest paths. No page access, so it runs in Node.
-- `src/app.js`: drawing, walking, talking, the station list. `src/page.html`: markup and styles.
-- `build.py`: puts it all in one page. No libraries. `test/`: see below.
+- `src/app.js`: drawing the map, walking, talking, the station list, and the switch between the two views.
+  `src/page.html`: markup and styles.
+- `src/pov.js`: the lab in 3D through the student's eyes: the building from `world.js`, the light, the camera, walking,
+  what is ahead and what is under a tap. It knows no texts; `app.js` asks it and does the rest.
+- `src/models.js`: the furniture in 3D, one function per sprite name, from simple shapes. A sprite without a model
+  stands in the 3D lab as a flat picture, and `world.test.js` fails if one is in use.
+- `build.py`: puts it all in one page. The one library is three.js r128, which the page loads from
+  `virtual-lab/fplc-3d/`, where the FPLC trainer serves it. `test/`: see below.
 
 ## Build and test
 
@@ -37,12 +43,20 @@ does not publish. `PLAN.md` says what the lab world is, what it is not, and what
     node test/world.test.js
     node test/cloning.test.js
     node test/expression.test.js
-    python3 test/walk.py phone         # also: desktop, calm (reduced motion), nocanvas
+    python3 test/walk.py phone         # the map. also: desktop, calm (reduced motion), nocanvas
+    python3 test/pov.py phone          # the 3D view. also: desktop, calm, nowebgl
     python3 test/cloning.py phone      # also: desktop, nocanvas
     python3 test/expression.py phone   # also: desktop, nocanvas
 
 The browser tests need Python with Playwright and a Chrome or Chromium, and share `common.py` with the FPLC
 trainer. Add `shots` for pictures in `shots/`. Do not edit the built page by hand; commit it with the sources.
+
+## The two views
+
+The page opens in 3D. It opens on the map when the device asks for less motion, when WebGL or three.js is missing, and
+at the address `#map`, which the other browser tests use. The button under the picture switches, and the student keeps
+the same place. Both views use the same rooms, texts and rules. A new piece of furniture needs a sprite in `art/` and a
+model in `src/models.js`. The benches are still pixel art scenes.
 
 ## The lab editor
 

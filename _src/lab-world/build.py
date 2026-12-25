@@ -5,7 +5,8 @@ python3 build.py --editor writes dist/editor.html, the lab editor: the same page
 python3 build.py --preview writes dist/preview.html: the same page, with the stylesheet, the fonts and the links to
 the site folded in, so that it stands alone as the private page the lab tries a change on before it goes live.
 
-One page, no libraries. The art (art/*.txt), the rooms (rooms/*.json) and the stations (src/stations.json) go into it as data.
+The 3D view needs three.js r128: the page loads the copy that the FPLC trainer already serves, the preview has it inside, and
+the editor goes without and shows the lab from above. The art (art/*.txt), the rooms (rooms/*.json) and the stations (src/stations.json) go into it as data.
 """
 import base64, hashlib, json, pathlib, re, sys
 
@@ -59,7 +60,7 @@ page = read('src', 'page.html')
 for mark, text in (('/*DATA*/', json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')),
                    ('/*WORLD*/', read('src', 'world.js')), ('/*BENCH*/', read('src', 'bench.js')),
                    ('/*CLONING*/', read('src', 'cloning.js')), ('/*EXPRESSION*/', read('src', 'expression.js')),
-                   ('/*APP*/', read('src', 'app.js'))):
+                   ('/*MODELS*/', read('src', 'models.js')), ('/*POV*/', read('src', 'pov.js')), ('/*APP*/', read('src', 'app.js'))):
     assert page.count(mark) == 1, mark
     assert '</script' not in text.lower(), mark
     page = page.replace(mark, text)
@@ -77,12 +78,16 @@ def put(old, new):
     page = page.replace(old, new)
 
 
-def standalone():
+THREE = '<script src="../fplc-3d/three.min.js"></script>'   # the copy the FPLC trainer already serves
+
+
+def standalone(three=''):
     """One file that needs nothing beside it: the site's stylesheet and fonts go in, links to the site become full addresses."""
     css = (repo / 'assets/css/site.css').read_text(encoding='utf-8')
     font = lambda m: 'url(data:font/woff2;base64,' + base64.b64encode((repo / 'assets/fonts' / m[1]).read_bytes()).decode() + ')'
     put('<link rel="stylesheet" href="../../assets/css/site.css">', '<style>' + re.sub(r'url\(\.\./fonts/([^)]+)\)', font, css) + '</style>')
     put('<link rel="icon" href="../../assets/images/favicon.svg" type="image/svg+xml">\n', '')
+    put(THREE, three)
     global page
     page = page.replace('../../index.html', 'https://soerensenlab.com/').replace('../../virtual-lab.html', 'https://soerensenlab.com/virtual-lab.html').replace('../fplc-3d/', 'https://soerensenlab.com/virtual-lab/fplc-3d/')
     assert '"../' not in page
@@ -97,7 +102,8 @@ if '--editor' in sys.argv:
     put('/*MODEL*/', read('editor', 'model.js')); put('/*EDITOR*/', read('editor', 'editor.js'))
     write(root / 'dist' / 'editor.html', page)
 elif '--preview' in sys.argv:
-    standalone()
+    standalone('<script>' + (repo / 'virtual-lab/fplc-3d/three.min.js').read_text(encoding='utf-8') + '</script>')
+    put('<title>Lab world – Sørensen lab</title>', '<title>Lab world 3D – preview</title>\n<meta name="claude:search" content="' + 'A small protein lab to walk through in 3D, in first person: walk between rooms, look at the machines and open the stations for cloning, protein expression and purification. A button switches to a pixel art map from above. Also called a virtual lab or lab game.' + '">')
     write(root / 'dist' / 'preview.html', page)
 else:
     write(repo / 'virtual-lab' / 'lab' / 'index.html', page)

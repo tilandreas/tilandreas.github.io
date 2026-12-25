@@ -33,8 +33,19 @@ main { max-width: 1240px; margin: 0 auto; padding: 22px 16px 72px; display: flex
 .frame { background: #1d1b2e; border-radius: 10px; overflow: hidden; }
 #world { background: #1d1b2e; text-align: center; line-height: 0; }
 #world:focus-visible { outline-offset: -3px; }
+#world { position: relative; }
+#pov { display: block; cursor: grab; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
+#pov.drag { cursor: grabbing; }
+#mini { position: absolute; top: 10px; right: 10px; width: 112px; padding: 5px; border-radius: 8px; background: rgba(12, 47, 56, 0.78); pointer-events: none; }
+#prompt { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: 90%; padding: 7px 16px; border-radius: 999px; background: rgba(12, 47, 56, 0.88); color: #ffffff; font-weight: 500; font-size: 16px; line-height: 1.3; pointer-events: none; }
+#prompt::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 9px; background: var(--gold); transform: rotate(45deg); vertical-align: 1px; }
+@media (max-width: 639px) { #mini { width: 78px; top: 6px; right: 6px; } }
 #view { image-rendering: pixelated; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
 .state { display: flex; flex-wrap: wrap; gap: 0 14px; padding: 6px 12px; min-height: 36px; align-items: center; color: #dbe7ea; font-size: 14px; }
+.under { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 8px; }
+#flip { flex: none; min-height: 36px; margin: 4px 0; padding: 4px 12px; border: 1px solid #7e9aa3; border-radius: 8px; background: none; color: #ffffff; font-size: 14px; cursor: pointer; }
+#flip:hover { background: #30586a; }
+body.scene #flip { display: none; }
 .state b { font-weight: 500; color: var(--gold); }
 
 /* the thumb controls: on touch screens and small windows, and out of the way while a text is open */
@@ -161,8 +172,8 @@ details ul { padding-left: 20px; }
   <div class="left">
     <div class="frame" id="frame">
       <canvas id="arena" hidden aria-hidden="true"></canvas>
-      <div id="world" tabindex="0" role="application" aria-label="The lab, seen from above. Arrow keys walk, Enter talks to what is in front of you. Every station is also in the list Go to a station." aria-describedby="state"><canvas id="view" aria-hidden="true"></canvas></div>
-      <div class="state" id="state" aria-live="polite"><b id="room"></b><span id="front"></span></div>
+      <div id="world" tabindex="0" role="application" aria-label="The lab, seen from above. Arrow keys walk, Enter talks to what is in front of you. Every station is also in the list Go to a station." aria-describedby="state"><canvas id="view" aria-hidden="true"></canvas><canvas id="pov" aria-hidden="true" hidden></canvas><canvas id="mini" aria-hidden="true" hidden></canvas><div id="prompt" aria-hidden="true" hidden></div></div>
+      <div class="under"><div class="state" id="state" aria-live="polite"><b id="room"></b><span id="front"></span></div><button type="button" id="flip" hidden></button></div>
     </div>
     <p id="noworld" hidden>Your browser cannot draw the lab. Nothing is lost: every station is in the list.</p>
     <div class="pad" id="pad">
@@ -184,7 +195,7 @@ details ul { padding-left: 20px; }
       <ul class="steps" id="list"></ul>
       <div id="people" role="group" aria-labelledby="peoplehead"><h2 id="peoplehead">Who is walking?</h2>
         <button type="button" data-who="goggles" aria-pressed="true" aria-label="The scientist with goggles"><canvas width="20" height="28" aria-hidden="true"></canvas></button><button type="button" data-who="ponytail" aria-pressed="false" aria-label="The scientist with a ponytail"><canvas width="20" height="28" aria-hidden="true"></canvas></button></div>
-      <p class="small" id="keys">On a keyboard: arrow keys or W A S D to walk, Enter or Space to look, Escape to close. With a mouse or a finger: tap where you want to go, or tap a bench.</p>
+      <p class="small" id="keys" data-pov="On a keyboard: the up and down arrows walk, left and right turn, W A S D walk and step aside, Enter or Space to look, Escape to close. With a mouse or a finger: drag to look around, tap where you want to go, or tap a bench." data-map="On a keyboard: arrow keys or W A S D to walk, Enter or Space to look, Escape to close. With a mouse or a finger: tap where you want to go, or tap a bench."></p>
     </section>
   </div>
 </div>
@@ -192,7 +203,8 @@ details ul { padding-left: 20px; }
 <details id="about">
   <summary>About this lab and what it says</summary>
   <h3>What it is</h3>
-  <p>An original world drawn for this site. It has no points, no levels and no timer. The rooms follow a generic protein lab, not a real floor plan, and the instruments are generic machines of their type.</p>
+  <p>An original world drawn for this site. It has no points, no levels and no timer. The rooms follow a generic protein lab, not a real floor plan, and the instruments are generic machines of their type. Their shapes, colours and sizes in the 3D view are illustrative.</p>
+  <p>You can walk through it in 3D or look at it from above, and switch with the button under the picture. If your device asks for less motion, the lab opens from above, and the 3D view moves in single steps.</p>
   <h3>Where the facts come from</h3>
   <p>The short texts in the rooms, and the purification station here, are general knowledge written without numbers. They do not come from a specific document and have not been checked against one. The FPLC 3D trainer has its own list of sources.</p>
   <p>The cloning bench and the protein expression bench each list the documents they cite, under the questions, and mark every paragraph: a number that no document stands behind says so. The expression bench also uses this lab's own written protocols for its numbers, which is marked where it is used and named in the list.</p>
@@ -205,7 +217,10 @@ details ul { padding-left: 20px; }
 </main>
 
 <script type="application/json" id="data">/*DATA*/</script>
+<script src="../fplc-3d/three.min.js"></script>
 <script>/*WORLD*/</script>
+<script>/*MODELS*/</script>
+<script>/*POV*/</script>
 <script>/*BENCH*/</script>
 <script>/*CLONING*/</script>
 <script>/*EXPRESSION*/</script>
