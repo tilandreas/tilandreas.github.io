@@ -22,10 +22,10 @@ assets/
   css/site.css        the styles of all pages; for the virtual lab tools the fonts and the base
   js/landing.js       the landing page: draws the virus and the noise, opens the menu
   models/             the virus on the landing page, as a small 3D model
-  fonts/              Archivo, with its licence; Outfit for the cell in 3D
+  fonts/              Archivo, with its licence; Outfit for the cell in 3D and cryo-EM
   images/             pictures and the favicon
-_src/                 sources, not published: the three virtual lab tools, and how the structures are drawn
-virtual-lab/          the three tools, built from _src/
+_src/                 sources, not published: the four virtual lab tools, and how the structures are drawn
+virtual-lab/          the four tools, built from _src/
 skerry-flight/        a flight simulator, copied from its own repository; reached by direct link only
 CNAME                 the custom domain; GitHub Pages needs it here in the root
 Gemfile               the Jekyll version for previewing locally

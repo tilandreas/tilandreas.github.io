@@ -49,7 +49,7 @@ page under `virtual-lab/`, with its sources under `_src/`. The menu's Virtual la
 in the root, which is separate from that folder. It lists the tools: one `<article class="bench">`
 per tool, with a picture (4:3, 1440 by 1080), a link and a short description. The cell in 3D also stands in the menu of
 the landing page, as "3D cell": take a new picture of it (`assets/images/tool-cell-3d.webp`) when its look changes. It has a
-look of its own, dark teal with gold and the font Outfit, which stays in `site.css` and `assets/fonts/` only for that page.
+look of its own, dark teal with gold and the font Outfit, which stays in `site.css` only for that page; the cryo-EM walk-through uses the same font files.
 
 ## Lab world
 
@@ -60,7 +60,7 @@ look of its own, dark teal with gold and the font Outfit, which stays in `site.c
   motion it opens on the map. It loads three.js from `virtual-lab/fplc-3d/three.min.js`. The lab fills the window under
   the banner (body class `game`); texts, buttons and the list lie over it; the README's "The page" says how. Five stations follow one protein
   from gene to structure. Cloning and protein expression each open a bench of their own inside the page;
-  purification leads to the FPLC 3D trainer; the other two say "coming".
+  purification leads to the FPLC 3D trainer and cryo-EM to its walk-through; SDS-PAGE says "coming".
 - A bench is a facing-off scene on a canvas with three jobs and a Run, built on `src/bench.js`: the canvas and
   its wipe, the animation loop, the source marks, the questions, the menu, the meter, the banner and the way
   back. A station module exports `make(bench)` and returns `height`, `paint`, `pose`, `start`, `win`, `state`
@@ -94,6 +94,19 @@ look of its own, dark teal with gold and the font Outfit, which stays in `site.c
   stations that are open. So do `diamond` and `notebookNone` in `src/talks.json`, and `src/page.html` ("Where the facts
   come from") says how many are still being built. Update all of them when one opens: no test does. Not yet tried on a
   real phone.
+
+## Cryo-EM: from grid to model
+
+- Page: `virtual-lab/cryo-em/`, written by the build. Sources: `_src/cryo-em/`; read its `README.md`. Listed in `virtual-lab.html`,
+  and the cryo-EM station of the lab world leads to it.
+- A first-person 3D walk-through in seven scenes: freezing (Leica GP2), clipping and loading, screening and data collection on a
+  Glacios with a simplified EPU, 2D classification, the 3D map and model building. Students choose nothing: a robot guides them
+  through a standard protocol in short speech bubbles, with good and bad examples. Nothing may scroll on a phone.
+- Its look is its own, like the cell in 3D: dark teal with gold and the font Outfit. It takes only the font files and the favicon
+  from the site, not `site.css`, and shares `three.min.js` with the FPLC trainer.
+- Commands, from `_src/cryo-em/`: `python3 build.py`, `node test/model.test.js`, `node test/fit.js`, `node test/play.js` with `phone`, `desktop`, `calm`
+  and `no3d` (in halves with `TO=70` and `FROM=70`). Never edit the built page by hand. `python3 build.py --artifact` makes the private
+  artifact titled "Cryo-EM: from grid to model", where the lab tries a change first.
 
 ## FPLC 3D trainer
 

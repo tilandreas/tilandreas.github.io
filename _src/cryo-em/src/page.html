@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--HEAD-->
+<style>
+/* One screen that never scrolls. The 3D room fills it, and a small robot explains it in speech bubbles at the bottom.
+   Dark like an EM room: the site's navy and teal, its gold for what can be pressed, white for what is said. */
+:root { color-scheme: dark; --bg: #07191f; --panel: #0c2f38; --ink: #f1f7f8; --soft: #b3ced5; --line: #2b5f6d; --gold: #e3b341; --paper: #fff; --text: #14262c; --good: #7fd6a4; --bad: #ff9d86; --side: min(47vw, 25vh, 230px); }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; margin: 0; overflow: hidden; }
+body { position: relative; background: var(--bg); color: var(--ink); font: 400 17px/1.35 Outfit, system-ui, sans-serif; }
+p, ol, ul, figure, h1, h2 { margin: 0; padding: 0; } button { font: inherit; color: inherit; cursor: pointer; } a { color: #9fdcea; }
+:focus-visible { outline: 3px solid var(--paper); outline-offset: 2px; } [hidden] { display: none !important; } canvas { display: block; }
+#view, #gl { position: absolute; inset: 0; width: 100%; height: 100%; } #gl { touch-action: none; cursor: grab; } #gl:active { cursor: grabbing; }
+.no3d #view { background: linear-gradient(#17414d, #07191f); }
+#dive { pointer-events: none; position: absolute; inset: 0; width: 100%; height: 100%; } #labels, #marks { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.hot, .btn { min-height: 48px; padding: 8px 20px; border: 0; border-radius: 24px; background: var(--gold); color: var(--text); font-weight: 600; white-space: nowrap; }
+.hot { position: absolute; left: 0; top: 0; min-height: 44px; pointer-events: auto; box-shadow: 0 3px 14px rgba(0, 0, 0, 0.45); } .hot:hover, .btn:hover { background: #f3cd6b; }
+.tag { position: absolute; left: 0; top: 0; padding: 5px 12px; border-radius: 12px; background: var(--paper); color: var(--text); font-weight: 600; font-size: 16px; white-space: nowrap; font-variant-numeric: tabular-nums; box-shadow: 0 3px 12px rgba(0, 0, 0, 0.3); } .tag:empty { display: none; }
+.tag::after { content: ""; position: absolute; left: 50%; top: 100%; margin: -1px 0 0 -7px; border: 7px solid transparent; border-top-color: var(--paper); border-bottom: 0; }
+#marks .tag { font-size: 15px; padding: 3px 10px; } .tag.ok { background: var(--good); } .tag.no { background: var(--bad); } .tag.ok::after { border-top-color: var(--good); } .tag.no::after { border-top-color: var(--bad); }
+.tag.below::after { top: auto; bottom: 100%; margin: 0 0 -1px -7px; border: 7px solid transparent; border-top: 0; border-bottom-color: var(--paper); } .tag.below.ok::after { border-bottom-color: var(--good); } .tag.below.no::after { border-bottom-color: var(--bad); }
+.tag.ready { background: var(--good); } .tag.ready::after { border-top-color: var(--good); }
+#top { position: absolute; inset: 0 0 auto; padding: 6px 12px 8px; background: linear-gradient(rgba(7, 25, 31, 0.92), rgba(7, 25, 31, 0.6)); }
+#top div { display: flex; align-items: center; gap: 8px; } h1 { flex: 1; font-size: 19px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.plain { min-height: 44px; padding: 6px 12px; border: 0; border-radius: 10px; background: none; color: #bfe6ee; font-size: 15.5px; white-space: nowrap; } .plain:hover { background: rgba(255, 255, 255, 0.1); }
+#steps { display: flex; gap: 4px; list-style: none; } #steps li { flex: 1; height: 5px; border-radius: 3px; background: rgba(255, 255, 255, 0.22); } #steps .done { background: #62bfd2; } #steps .now { background: var(--gold); }
+#ui { position: absolute; inset: auto 0 0; padding: 0 12px 12px; display: grid; gap: 10px; justify-items: center; pointer-events: none; } #ui > * { pointer-events: auto; }
+#cards { display: flex; gap: 10px; justify-content: center; width: 100%; } #cards:empty { display: none; }
+.card { width: var(--side); border-radius: 12px; overflow: hidden; background: var(--paper); color: var(--text); border: 4px solid var(--paper); box-shadow: 0 5px 18px rgba(0, 0, 0, 0.4); } .card canvas { width: 100%; aspect-ratio: 1; border-radius: 7px; }
+.big .card { width: min(47vw, 38vh, 330px); } .card figcaption { padding: 4px 4px 1px; font-size: 15px; line-height: 1.2; text-align: center; white-space: nowrap; } .fix b { display: block; } .card.ok { background: var(--good); border-color: var(--good); } .card.no { background: var(--bad); border-color: var(--bad); }
+.one .card.side { width: min(88vw, 400px); } .card .film { aspect-ratio: 720 / 200; background: #06161b; }
+#talk { display: grid; grid-template-columns: 62px minmax(0, 1fr); gap: 0 12px; align-items: end; width: 100%; max-width: 600px; } #robot { width: 62px; display: block; }
+#bubble { position: relative; padding: 11px 15px; border-radius: 16px; background: var(--paper); color: var(--text); min-height: 62px; display: flex; align-items: center; font-size: 18px; box-shadow: 0 5px 18px rgba(0, 0, 0, 0.35); }
+#bubble::before { content: ""; position: absolute; left: -11px; bottom: 20px; border: 8px solid transparent; border-left: 0; border-right: 12px solid var(--paper); } #bubble.warn { background: #ffe08a; } #bubble.warn::before { border-right-color: #ffe08a; }
+#nav { display: flex; gap: 10px; width: 100%; max-width: 600px; min-height: 48px; } #next { flex: 1; } .btn.ghost { background: rgba(12, 47, 56, 0.92); color: var(--ink); box-shadow: inset 0 0 0 1px #5b95a4; font-weight: 500; }
+.pop { animation: pop 0.28s ease-out; } @keyframes pop { from { transform: scale(0.94); opacity: 0.3; } } #lids { animation: blink 4.6s infinite; transform-origin: 50% 31px; } @keyframes blink { 0%, 95%, 100% { transform: none; } 97.5% { transform: scaleY(0.1); } }
+@media (prefers-reduced-motion: reduce) { *, *::before { animation: none !important; } }
+#book { position: absolute; inset: 0; z-index: 4; display: grid; grid-template-rows: auto minmax(0, 1fr) auto auto; justify-items: center; gap: 10px; padding: 6px 12px 12px; background: var(--bg); } #book > div { width: 100%; max-width: 600px; }
+.head { display: flex; align-items: center; gap: 8px; } .head h2 { flex: 1; font-size: 19px; font-weight: 600; } #num { color: var(--soft); font-size: 15px; }
+#stage { display: grid; place-items: center; container-type: size; } #frame { position: relative; width: min(100cqw, 100cqh); aspect-ratio: 1; padding: 5px; border-radius: 14px; } #frame.ok { background: var(--good); } #frame.no { background: var(--bad); } #pic { width: 100%; height: 100%; border-radius: 9px; }
+#kind { position: absolute; left: 5px; top: 5px; padding: 5px 14px; border-radius: 9px 0 12px; color: var(--text); font-weight: 700; } .ok #kind { background: var(--good); } .no #kind { background: var(--bad); } #zoom { position: absolute; right: 12px; bottom: 12px; padding: 2px 9px; border-radius: 8px; background: rgba(0, 0, 0, 0.72); font-size: 14px; }
+#note { background: var(--paper); color: var(--text); border-radius: 16px; padding: 9px 15px 11px; min-height: 84px; } #note b { display: block; font-size: 20px; font-weight: 600; } .turn { display: grid; grid-template-columns: 1fr 1.5fr 1fr; gap: 9px; } .turn .btn { padding: 8px 6px; }
+dialog { width: min(94vw, 560px); padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--ink); } dialog::backdrop { background: rgba(2, 10, 13, 0.75); }
+#tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 12px; } #tabs button { min-height: 44px; padding: 4px; border: 0; border-radius: 10px; background: #164653; font-size: 14px; line-height: 1.1; } #tabs [aria-pressed="true"] { background: var(--paper); color: var(--text); font-weight: 600; }
+#open { min-height: 44px; padding: 6px 18px; }
+.where { padding: 12px 4px; font-size: 15px; white-space: nowrap; color: var(--soft); text-underline-offset: 0.3em; }
+#menu { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 10px; background: rgba(4, 16, 21, 0.95); } #menu > div { width: 100%; max-width: 620px; display: grid; gap: 8px; } #menu h2 { font-size: 20px; font-weight: 600; margin-top: 4px; }
+.list { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 7px; margin-top: 4px; } .list .btn { padding: 8px; }
+#scenes { display: grid; gap: 9px; } .scene { display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: center; gap: 0 12px; padding: 12px 14px; border: 0; border-radius: 14px; background: #164653; text-align: left; line-height: 1.2; } .scene:hover { background: #1f5c6d; }
+.scene i { grid-row: 1 / span 2; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--gold); color: var(--text); font-style: normal; font-weight: 700; font-size: 21px; } .scene b { font-size: 20px; font-weight: 600; align-self: end; } .scene span { font-size: 15px; color: var(--soft); align-self: start; }
+.scene[aria-current="true"] { background: var(--paper); color: var(--text); } .scene[aria-current="true"] span { color: #45606a; }
+#pc { position: absolute; border-radius: 10px; box-shadow: 0 0 0 1px #4a7f8e; pointer-events: none; transition: opacity 0.25s; } #pc.off { opacity: 0.25; }
+#pctop { position: absolute; inset: 0 0 auto; display: flex; align-items: center; justify-content: space-between; gap: 10px; height: 32px; padding: 0 10px; border-radius: 10px 10px 0 0; background: #1b4d5b; font-size: 15px; white-space: nowrap; } #pctop b { font-weight: 600; }
+#state { display: flex; align-items: center; gap: 7px; } #state::before { content: ""; width: 10px; height: 10px; border-radius: 50%; background: var(--good); } #state.busy::before { background: var(--gold); }
+#tools { position: absolute; inset: auto 0 0; display: grid; gap: 4px; padding: 5px; border-radius: 0 0 10px 10px; background: #1b4d5b; } .tool { min-height: 44px; padding: 2px; border: 0; border-radius: 7px; background: #0f3a46; color: #a9ccd5; font-size: 13.5px; line-height: 1.12; overflow-wrap: normal; } .tool.use { pointer-events: auto; background: var(--gold); color: var(--text); font-weight: 600; }
+#sheet, #wall { position: absolute; left: 0; width: 100%; top: 32px; height: calc(100% - 86px); background: #07191f; } #wall { object-fit: contain; }
+#sheet { display: grid; grid-auto-rows: 1fr; gap: 6px; padding: 8px; } #sheet p { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 12px; border-radius: 9px; background: #103f4b; color: var(--soft); font-size: 16px; white-space: nowrap; } #sheet b { font-size: 18px; font-weight: 600; color: var(--ink); } #sheet .on { background: var(--paper); color: var(--text); } #sheet .on b { color: var(--text); }
+#strip { position: absolute; left: 8px; right: 8px; top: 40px; display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 1px; } #strip span { padding: 3px 0; text-align: center; font-size: 14px; font-weight: 600; color: #7fa6b1; } #strip .in { background: #1f5c6d; color: var(--ink); } #strip .big { background: var(--gold); color: var(--text); }
+#mouse { position: absolute; left: 0; top: 0; width: 28px; height: 28px; margin: -2px 0 0 -3px; transition: transform 0.6s ease-in-out; filter: drop-shadow(0 2px 3px rgba(0, 0, 0, 0.5)); } #mouse.down path { fill: var(--gold); }
+.mag { position: absolute; left: 0; top: 0; padding: 2px 9px; border-radius: 8px; background: rgba(0, 0, 0, 0.78); font-weight: 600; font-size: 16px; font-variant-numeric: tabular-nums; }
+dialog section { font-size: 15px; display: grid; gap: 8px; align-content: start; min-height: 250px; } dialog .btn { width: 100%; margin-top: 12px; }
+@media (max-height: 640px) and (orientation: portrait) { .scene { padding: 5px 10px; grid-template-columns: 38px minmax(0, 1fr); } .scene i { width: 36px; height: 36px; font-size: 18px; } .scene b { grid-row: 1 / span 2; align-self: center; } .scene span { display: none; } #scenes { gap: 6px; } }
+@media (max-height: 500px) and (orientation: portrait) { #menu h2 { font-size: 17px; margin: 0; } .scene { padding: 1px 10px; min-height: 44px; } .scene i { width: 32px; height: 32px; } #scenes { gap: 5px !important; } }
+@media (max-width: 350px) { .scene { padding: 7px 10px; } .scene b { font-size: 18px; } .scene span { font-size: 14px; } #scenes { gap: 6px; } #menu > div { gap: 6px; } .list .btn { font-size: 14.5px; padding: 6px 4px; } #tabs { gap: 3px; } #tabs button { font-size: 12.5px; padding: 2px 0; } .tool { font-size: 12px; padding: 0; } dialog { padding: 12px; } }
+@media (max-width: 350px) { h1 { font-size: 17px; } .where { font-size: 13.5px; padding: 14px 2px; } #open { padding: 6px 13px; } }
+@media (max-width: 340px), (max-height: 540px) and (orientation: portrait) { #bubble { font-size: 16px; padding: 8px 13px; } :root { --side: min(44vw, 22vh); } .card figcaption { font-size: 14px; } }
+@media (max-height: 480px) and (min-width: 540px) {                 /* a phone on its side: pictures left, words right */
+  :root { --side: min(24vw, 50vh); } #ui { grid-template-columns: auto minmax(0, 1fr); justify-items: stretch; align-items: end; gap: 8px 12px; } #cards { grid-row: 1 / span 2; width: auto; justify-content: start; } #cards:empty ~ * { grid-column: 1 / -1; justify-self: center; } #cards:not(:empty) ~ * { grid-column: 2; }
+  .hot { display: none; } .beside #ui { left: auto; width: 46vw; padding-left: 4px; } .beside #talk { grid-template-columns: 44px minmax(0, 1fr); } .beside #robot { width: 44px; } #pctop { height: 24px; font-size: 13.5px; } #tools { padding: 3px; } #strip { top: 28px; } #sheet, #wall { top: 24px; height: calc(100% - 74px); } #sheet { gap: 3px; padding: 4px; } #sheet p { font-size: 14px; } #sheet b { font-size: 15px; }
+  #menu > div { max-width: none; } #scenes { grid-template-columns: repeat(4, minmax(0, 1fr)); } .scene { grid-template-columns: 34px minmax(0, 1fr); padding: 9px; gap: 0 8px; } .scene i { width: 34px; height: 34px; font-size: 17px; } .scene b { font-size: 14.5px; } .scene span { display: none; }
+  .big .card { width: min(24vw, 50vh); } .one .card.side { width: 44vw; } #bubble { font-size: 16.5px; padding: 8px 14px; min-height: 52px; } #robot { width: 50px; } #talk { grid-template-columns: 50px minmax(0, 1fr); }
+  #book { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr); } #book .head { grid-column: 1 / -1; max-width: none; } #stage { grid-row: 2 / span 2; } #note { align-self: end; } dialog section { min-height: 0; font-size: 14px; gap: 5px; } dialog { width: 96vw; max-width: none; padding: 10px 14px; } #tabs { margin-bottom: 8px; } dialog .btn { margin-top: 8px; min-height: 44px; }
+}
+</style>
+</head>
+<body>
+<div id="view"><canvas id="gl" aria-hidden="true"></canvas><div id="labels"></div><canvas id="dive" aria-hidden="true" hidden></canvas><div id="marks" hidden></div><div id="pc" hidden><div id="pctop"><b id="title">Screening</b><span id="state" aria-live="polite">Ready</span></div><div id="sheet" hidden></div><canvas id="wall" hidden></canvas><p id="strip" hidden aria-label="The sequence; the light letters lie in the picture"></p><div id="tools"></div><svg id="mouse" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2v18l5-4.500 3 6.500 3.500-1.600-3-6.300 7-.6z" fill="#fff" stroke="#0c2f38" stroke-width="1.600" stroke-linejoin="round"/></svg></div></div>
+<header id="top"><div><h1 id="name">Freeze a grid</h1><!--WHERE--><button class="btn ghost" id="open" type="button">Menu</button></div><ol id="steps"></ol></header>
+<main id="ui">
+<div id="cards"></div>
+<div id="talk">
+<svg id="robot" viewBox="0 0 64 66" aria-hidden="true"><path d="M32 4v9" stroke="#8fa1a8" stroke-width="3"/><circle cx="32" cy="5" r="4.5" fill="#e3b341"/><rect x="3" y="24" width="9" height="16" rx="4" fill="#0b7485"/><rect x="52" y="24" width="9" height="16" rx="4" fill="#0b7485"/><rect x="8" y="12" width="48" height="39" rx="14" fill="#e9f1f2"/><path d="M8 37v0a14 14 0 0 0 14 14h20a14 14 0 0 0 14-14v0a14 10 0 0 1-14 9H22a14 10 0 0 1-14-9z" fill="#bdd0d5"/><rect x="14" y="19" width="36" height="24" rx="9" fill="#0c2f38"/><g id="lids" fill="#7fe0f2"><circle cx="24.500" cy="29.500" r="4"/><circle cx="39.500" cy="29.500" r="4"/></g><path d="M27 36.500q5 4 10 0" stroke="#7fe0f2" stroke-width="2.400" fill="none" stroke-linecap="round"/><path d="M15 66q0-13 17-13t17 13z" fill="#e9f1f2"/><path d="M25 58h14" stroke="#0b7485" stroke-width="4" stroke-linecap="round"/></svg>
+<div id="bubble" aria-live="polite"><p id="words">Setting up the lab …</p></div>
+</div>
+<div id="nav"><button class="btn ghost" id="back" type="button" hidden>Back</button><button class="btn" id="next" type="button" hidden>Next</button></div>
+</main>
+<div id="book" hidden>
+<div class="head"><h2>Good and bad</h2><span id="num"></span><button class="plain" id="leave" type="button">Close</button></div>
+<div id="stage"><div id="frame"><canvas id="pic" role="img"></canvas><span id="kind"></span><span id="zoom"></span></div></div>
+<div id="note" aria-live="polite"><b id="what"></b><span id="sign"></span></div>
+<div class="turn"><button class="btn ghost" id="prev" type="button">Back</button><button class="btn ghost" id="more" type="button">Another one</button><button class="btn" id="fwd" type="button">Next</button></div>
+</div>
+<div id="menu" hidden><div>
+<h2>Choose a scene</h2>
+<div id="scenes"></div>
+<div class="list foot"><button class="btn ghost" id="ice" type="button">Good and bad</button><button class="btn ghost" id="about" type="button">Sources</button><button class="btn" id="shutMenu" type="button">Close</button></div>
+</div></div>
+<dialog id="sources" aria-label="Sources">
+<div id="tabs"><button type="button">Freeze</button><button type="button">Screen</button><button type="button">Data</button><button type="button">Made up</button><button type="button">Not sure</button></div>
+<section><p>Settings, for apoferritin on a Leica GP2: Haynes 2024, <a href="https://doi.org/10.1016/j.jsb.2024.108068">10.1016/j.jsb.2024.108068</a>.</p><p>Handling, ethane, warnings: Passmore &amp; Russo 2016, <a href="https://doi.org/10.1016/bs.mie.2016.04.011">10.1016/bs.mie.2016.04.011</a>.</p><p>Order of the steps, −160 °C: GP2 paper 2022, <a href="https://doi.org/10.1039/d2fd00060a">10.1039/d2fd00060a</a>.</p><p>Ice like glass: Dubochet 1988, <a href="https://doi.org/10.1017/s0033583500004297">10.1017/s0033583500004297</a>.</p></section>
+<section><p>Clipping, NanoCab and docking: Franken 2022, <a href="https://doi.org/10.1016/j.xpro.2022.101696">10.1016/j.xpro.2022.101696</a>.</p><p>EPU, its tasks and their order: Thompson 2019, <a href="https://doi.org/10.1038/s41596-018-0084-8">10.1038/s41596-018-0084-8</a>.</p><p>Screening on a Glacios, all numbers: Sawh-Gopal 2023, <a href="https://doi.org/10.3791/66007">10.3791/66007</a>. The 6 hours are with automatic screening.</p><p>How the Glacios loads by itself: Hamdi 2020, see Data. Judging ice: see Freeze.</p></section>
+<section><p>All settings and numbers, the 2.7 Å map and the steps of model building, on a Glacios with a Falcon 3EC camera: Hamdi 2020, <a href="https://doi.org/10.1371/journal.pone.0232540">10.1371/journal.pone.0232540</a>.</p><p>2D classification in cryoSPARC, 750 000 in, 694 000 out: Fromm 2026, <a href="https://doi.org/10.1107/S2059798326006327">10.1107/S2059798326006327</a>.</p><p>Beam, regular checks, lining up frames: Passmore &amp; Russo 2016, <a href="https://doi.org/10.1016/bs.mie.2016.04.011">10.1016/bs.mie.2016.04.011</a>.</p></section>
+<section><p>EPU is shown in a simple form: its tasks and their order, not its real screens. The processing program and the speeds of blotting and cooling are made up.</p><p>All pictures of ice are simulated. None is a real micrograph.</p><p>Real: mouse apoferritin. Structure by Nakane 2020, <a href="https://doi.org/10.1038/s41586-020-2829-0">10.1038/s41586-020-2829-0</a>, PDB 7A4M. Shapes, maps, atoms and per cent are calculated from it. The 1000 boxes are really added up; the sorting is acted out.</p></section>
+<section><p>The machines and tools are simplified drawings, not exact copies. The C-ring is blue so that you can see it. How grids must sit in the cassette is common practice, not from a manual.</p><p>Which side of the grid the paper touches, and where the grid box stands, have not been checked against a manual.</p><p>Magnifications depend on the camera. Get training before you do this yourself.</p></section>
+<button class="btn" id="shut" type="button">Close</button>
+</dialog>
+<img id="sprites" hidden alt="" src="data:image/png;base64,<!--SPRITES-->">
+<img id="views" hidden alt="" src="data:image/png;base64,<!--VIEWS-->">
+<script type="text/plain" id="maps"><!--MAPS--></script>
+<script type="application/json" id="model"><!--MODEL--></script>
+<script type="application/json" id="turns"><!--TURNS--></script>
+<noscript><p style="position: fixed; inset: 0; z-index: 99; padding: 24px; background: #07191f">This page needs JavaScript. The other tools are on the <a href="https://soerensenlab.com/virtual-lab.html">Virtual lab page</a>.</p></noscript>
+<!--THREE-->
+<script>/*MODEL*/</script>
+<script>/*ICE*/</script>
+<script>/*MAP*/</script>
+<script>/*BUILD*/</script>
+<script>/*SCENE*/</script>
+<script>/*CLASSES*/</script>
+<script>/*DIVE*/</script>
+<script>/*APP*/</script>
+</body>
+</html>
