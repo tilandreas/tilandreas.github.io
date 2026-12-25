@@ -50,11 +50,16 @@
   {
     "id": "cryo-em",
     "name": "Cryo-EM",
-    "ready": false,
-    "short": "Freeze the protein on a grid.",
+    "ready": true,
+    "short": "Freeze the protein and see its atoms.",
     "text": [
       "The last step in this lab: freeze a thin film of the protein on a small grid, so that an electron microscope can take pictures of it.",
-      "This station is still being built. It will follow the grid up to the microscope, but not into it."
-    ]
+      "Many pictures together give a map of the protein in 3D, and into that map you build its atoms.",
+      "Now walk through it. A robot takes you from the plunge-freezer to the finished model and shows you good and bad examples on the way."
+    ],
+    "link": {
+      "href": "../cryo-em/",
+      "label": "Open the cryo-EM walk-through"
+    }
   }
 ]

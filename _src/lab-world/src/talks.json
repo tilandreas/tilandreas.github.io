@@ -1,6 +1,6 @@
 {
   "welcome": "Welcome to the lab! You are going to follow one protein, from gene to structure. Every step on the way has a station of its own.",
-  "diamond": "A gold diamond marks a station that is open: cloning in the mol-bio room, protein expression in the growth room, and purification in the cold room. The button Stations, at the top, takes you straight to any of them.",
+  "diamond": "A gold diamond marks a station that is open: cloning in the mol-bio room, protein expression in the growth room, purification in the cold room, and cryo-EM in the EM suite. The button Stations, at the top, takes you straight to any of them.",
   "coatFirst": "First the lab coat and gloves: they hang right there, next to the door.",
   "howTouch3d": "Tap a thing and you walk up to it. Drag to look around, and use the arrows to walk by yourself.",
   "howKeys3d": "Click a thing and you walk up to it, or use the arrow keys: up and down walk, left and right turn. Drag to look around.",
@@ -10,6 +10,6 @@
   "coatOn": "You put on the lab coat and the gloves. The coat keeps spills off your clothes. The gloves protect your hands from your samples, and your samples from your hands. The door to the lab is right beside you.",
   "coatAgain": "You are wearing yours. Take the gloves off before you touch a door handle, a phone or your notebook, so nothing from the bench ends up there.",
   "notebookStory": "One protein, from gene to structure. Clone the gene, let cells make the protein, purify it, check it on a gel, and freeze it on a grid.",
-  "notebookNone": "No station finished yet. Cloning, protein expression and purification are open.",
+  "notebookNone": "No station finished yet. Cloning, protein expression, purification and cryo-EM are open.",
   "notebookDone": "Finished so far:"
 }

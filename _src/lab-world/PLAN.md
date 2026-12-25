@@ -204,6 +204,10 @@ percentage or voltage is written.
 
 ### 5. Cryo-EM — EM suite
 
+*(Changed at the lab's request on 25 December 2026: this becomes a first-person 3D game on its own page, from freezing
+to model building, at `virtual-lab/cryo-em/`, with its sources in `_src/cryo-em/`. The station leads to it. The text below
+is the earlier plan.)*
+
 Teaches: how a purified protein becomes a grid, and why the grid is where most projects fail.
 
 Tour: the grid and its holey film; glow discharge to make the surface wettable and why it is done right
@@ -292,7 +296,7 @@ from any published game, and `virtual-lab.html` links to it.
 | 6 | The lab in 3D (`src/pov.js`, `src/models.js`), with the map as the second view | merged, live |
 | 6b | The lab fills the window, and the two benches in 3D (`src/plasmid3d.js`, `src/flask3d.js`) | merged, live |
 | 7 | SDS-PAGE station | to do |
-| 8 | Cryo-EM station | to do |
+| 8 | Cryo-EM station: leads to a 3D walk-through of its own, `virtual-lab/cryo-em/` | merged, live |
 
 One station per session, so each can be read against its sources on its own. Nothing merges to `main`
 without the lab's say-so.
@@ -303,8 +307,7 @@ without the lab's say-so.
    specifications and a glow discharger's manual. The expression sources are settled; the pET manual and a
    published yeast protocol are no longer needed, because the lab's own protocol document and the primary
    papers cover that station.
-2. **How far cryo-EM goes.** Grid preparation only, as planned here, or also screening and a word on data
-   collection.
+2. **How far cryo-EM goes.** Settled: from the grid to the finished model, on a page of its own.
 3. **The room layout** follows a generic institute floor. Photographs of the lab would let the rooms match
    the real one.
 4. **Not yet tried on a real phone** — the same open point as the FPLC trainer.
@@ -365,10 +368,8 @@ reading a gel, and the honest limit that one band is not a folded protein. **Sou
 paper for the discontinuous system, and a published manual for whichever gel system the station describes.
 No percentage or voltage until a document carries it.
 
-**B. Cryo-EM station.** Same shape, and the last one. Grid and holey film, glow discharge, application,
-blotting, plunging into liquid ethane, vitrification against crystalline ice, clipping and storage; stop at
-the grid. **Sources first:** the Vitrobot manual (its host is not in this environment's allowlist; ask for
-it, or cite published methods papers instead), grid specifications, and a glow discharger manual.
+**B. Cryo-EM station.** Done, in another shape than planned: it leads to a walk-through of its own at
+`virtual-lab/cryo-em/`, from the grid to the finished model. Its sources and notes are in `_src/cryo-em/`.
 
 **C. The editor's missing powers.** It moves furniture and edits texts. It cannot move walls or doors,
 rename rooms, or draw pixel art, and it does not reach a station's own bench texts. Any of these is a
