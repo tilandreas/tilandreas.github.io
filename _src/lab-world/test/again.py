@@ -5,7 +5,7 @@ HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / 'fplc-3d' / 'test')); sys.path.insert(0, str(HERE))
 from playwright.sync_api import sync_playwright
 from common import serve, chrome
-from lab import choose
+from lab import choose, labels
 PAGE = 'http://local.test/virtual-lab/lab/'
 mode = sys.argv[1]; phone = mode == 'phone'; calm = mode == 'calm'
 fails, count = [], [0]
@@ -64,18 +64,28 @@ with sync_playwright() as pw:
             js("LabWorld.pov().pace(5)"); place(x, y, d); js(f"LabWorld.pov().face({find('o.kind.station === ' + repr(sid))})"); still(); q = js(f"LabWorld.pov().where({find('o.kind.station === ' + repr(sid))}, true)"); r = p.locator('#pov').bounding_box()
             if not q or not (0 < q[0] < 1 and 0 < q[1] < 1): ok(False, 'the diamond is in view: ' + sid, q); continue
             p.touchscreen.tap(r['x'] + q[0] * r['width'], r['y'] + q[1] * r['height']); p.wait_for_timeout(200); still(); ok(p.locator('#battle').is_visible(), 'a tap on a diamond leads to its station: ' + sid, (at(), q)); p.locator('#leave').tap() if p.locator('#battle').is_visible() else None; still(); js("LabWorld.close()")
+        # ---------- a tap on the floor behind a bench, through an open door, walks there and does not open what stands on the bench
+        place(16, 18, 'up'); js("LabWorld.pov().turnBy(0.55, 0)"); p.wait_for_timeout(700); r = p.locator('#pov').bounding_box()
+        q = js("(() => { const P = LabWorld.pov(), a = []; for (let i = 1; i < 40; i++) for (let j = 1; j < 60; j++) { const h = P.drawn(i / 40, j / 60); if (h && h[1] < 0.03 && h[2] < 15.9) a.push([i / 40, j / 60]); } return a[a.length >> 1]; })()"); ok(bool(q), 'the corridor shows through the door', q)
+        if q: p.touchscreen.tap(r['x'] + q[0] * r['width'], r['y'] + q[1] * r['height']); p.wait_for_timeout(200); still(); ok(who() is None and at()[1] <= 15, 'a tap on the floor behind a bench goes there', (who(), at(), q)); js("LabWorld.close()")
+        # ---------- the list scrolls away under its heading, not under the button that closes it
+        p.locator('#stations').tap(); p.wait_for_timeout(350); x, y = middle('#shut'); p.touchscreen.tap(x, y); p.wait_for_timeout(100); ok(not p.locator('#panel').is_visible(), 'the button that closes the list can be reached')
+        p.locator('#stations').tap(); p.wait_for_timeout(350); p.locator('#things summary').tap(); js("document.getElementById('panel').scrollTop = 230"); p.wait_for_timeout(100)
+        ok(js("(() => { const x = document.getElementById('shut').getBoundingClientRect(), e = document.elementFromPoint(x.left - 8, x.top + x.height / 2); return e.className === 'panel' && document.elementFromPoint(x.left + 9, x.top + 9).id === 'shut'; })()"), 'nothing shows behind the button that closes the list'); p.locator('#shut').tap(); p.wait_for_timeout(100)
         # ---------- at both benches: Next at the end of a part shows the beginning of the next one, and the marks match the list
         for sid in ('cloning', 'expression'):
             choose(p, sid, 300); still(); D = js(f"JSON.parse(document.getElementById('data').textContent)['{sid}'].menu")
             for job, topic in enumerate(D):
-                p.locator('#battle .bmenu button').nth(job).tap(); p.wait_for_timeout(120); off, pressed = [], 0
+                p.locator('#battle .bmenu button').nth(job).tap(); p.wait_for_timeout(120); off, pressed, words = [], 0, labels(p)
                 while pressed < 40:   # as a student does it: read to the end of the part, then press what stands there
                     n = p.locator('#battle .stage .row .primary, #battle .partbox .row .primary').first
                     if not n.count() or 'questions' in n.inner_text(): break
                     js("document.querySelector('#battle .stage, #battle .partbox').scrollIntoView({ block: 'end', behavior: 'instant' })"); p.wait_for_timeout(40); n.tap(); pressed += 1; p.wait_for_timeout(420)
                     m = js("(() => { const b = document.getElementById('battle'), h = b.querySelector('.stage h4, .partbox h4').getBoundingClientRect(), top = b.querySelector('.bmenu').getBoundingClientRect().bottom, r = b.getBoundingClientRect(); return [Math.round(h.top - top), Math.round(r.bottom - h.bottom), b.querySelector('.stage h4, .partbox h4').textContent]; })()")
                     if m[0] < -2 or m[1] < 0: off.append(m)
-                ok(pressed > 2 and not off, f'every part starts at its beginning: {topic["name"]}', (pressed, off))
+                    words += [w for w in labels(p) if w not in words]
+                ok(pressed > 2 and not off, f'every part starts at its beginning: {topic["name"]}', (pressed, off)); ok(words == [], 'the words in the diagrams fit and can be read: ' + topic['name'], words)
+                n.tap(); p.wait_for_timeout(600); ok(js("(() => { const b = document.getElementById('battle').getBoundingClientRect(), a = [...document.querySelectorAll('#battle .answers button')].map(e => e.getBoundingClientRect()); return a.length > 1 && a.every(r => r.bottom <= b.bottom + 1); })()"), 'To the questions shows the question with its answers: ' + topic['name'])
                 tags = js("[...document.querySelectorAll('#battle .bbody a.tag')].map(a => a.getAttribute('href')).filter(h => !document.querySelector(h))"); ok(tags == [], 'every mark in the text is in the list: ' + topic['name'], tags)
                 # one wrong answer, and back to the questions after another look at the parts
                 for i, q in enumerate(topic['quiz']):
@@ -105,6 +115,9 @@ with sync_playwright() as pw:
             # ---------- a long way to a bench: the scene there is alive when the student arrives
             place(15, 21, 'up'); p.keyboard.down('ArrowLeft'); p.wait_for_timeout(5600); p.keyboard.up('ArrowLeft'); js(f"LabWorld.pov().face({find('o.kind.station === ' + repr('cloning'))})"); still()
             js("document.getElementById('act').click()"); still(); a = js("LabWorld.pov().info().frame"); p.wait_for_timeout(1500); e = js("LabWorld.pov().info().frame"); ok(p.locator('#battle').is_visible() and e - a >= 3, 'the scene at a bench moves after a long walk', e - a); p.keyboard.press('Escape'); still(); js("LabWorld.close()")
+        # ---------- a wall: one is told, and sees more of it than its colour
+        place(18, 28, 'right'); p.locator('#world').focus(); p.keyboard.down('ArrowUp'); p.wait_for_timeout(300 if calm else 2200); ok('No way through' in (label() or ''), 'the picture says that there is no way through', label()); p.keyboard.up('ArrowUp'); still()
+        p.locator('#flip').click(); p.wait_for_timeout(100); place(12, 19, 'up'); place(11, 19, 'left'); p.locator('#flip').click(); p.wait_for_timeout(200); d = js("LabWorld.pov().direction()"); ok(d != 'left', 'the 3D view does not open on a wall', d)
         # ---------- on the map: no label during a walk, and the keys belong to what a click has opened
         p.locator('#flip').click(); p.wait_for_timeout(150); place(15, 21, 'up'); ok(label() == 'Cloning bench', 'the map names what is beside the student', label())
         p.locator('#world').focus(); p.keyboard.down('ArrowDown'); p.wait_for_timeout(230); seen = label(); p.keyboard.up('ArrowDown'); still(); ok(seen is None or calm, 'and not what was left behind', seen)

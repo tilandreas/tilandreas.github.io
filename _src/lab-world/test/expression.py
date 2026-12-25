@@ -38,7 +38,7 @@ with sync_playwright() as pw:
         ok(js("document.documentElement.scrollWidth <= innerWidth"), 'no sideways scroll')
     def seen(sel):
         """does the beginning of what a press has changed lie inside the box one reads in?"""
-        p.wait_for_timeout(420 if mode != 'nocanvas' else 60)
+        p.wait_for_timeout(420)
         q = js("""sel => { const e = document.querySelector('#battle ' + sel).getBoundingClientRect(), b = document.getElementById('battle').getBoundingClientRect(), t = document.body.classList.contains('game') ? b : { top: 0, bottom: innerHeight }; return [e.top - t.top, t.bottom - e.top]; }""", sel)
         ok(q[0] >= -1 and q[1] > 60, 'what changed is in view: ' + sel, q)
     def answer(topic, wrong_first=False):

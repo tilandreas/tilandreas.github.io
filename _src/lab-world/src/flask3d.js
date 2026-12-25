@@ -9,7 +9,7 @@
   var HIGH = 0.75, NECK = 0.068, GLASS = 0.01, MEAN = 0.5536;   // the flask. In the direction MEAN its dents are as deep as they are on average
   var SEAT = [0.03, 1.145, 0.29], LIP = [0.432, 1.41];   // where the flask stands, and the point over the tube at which it pours
   var TUBE = [0.465, 0.942, 0.3], LONG = 0.38, WIDE = 0.074, LEAN = 0.42;   // where the tube stands, its size, and how far it leans out when it is spun
-  var MANY = 48, BORN = [0, 12, 24, 48];   // the cells: all of them, and those there are at each step
+  var MANY = 48, BORN = [6, 12, 24, 48];   // the cells: all of them, and those there are at each step
 
   function ramp(t, a, b) { return Math.max(0, Math.min(1, (t - a) / (b - a))); }
   function span(t, a, b) { t = ramp(t, a, b); return t * t * (3 - 2 * t); }
@@ -149,8 +149,8 @@
       paint({ P: cut, R: pool, spin: spin, body: body, murk: murk, skin: hue('#4aa3a6'), line: hue('#1f5a66'), pale: hue('#e0bd8a'), gold: hue('#f5a524') }, CELL, { depthWrite: true }), 7);
     var cells = [], n;   // they lie like the seeds of a sunflower, on three decks, and go round at one speed, so that they keep apart. go: when a cell leaves the flask
     for (i = 0; i < MANY; i++) {
-      n = i * 37 % MANY;   // the first twelve are spread over the whole flask as well
-      cells.push({ step: i < BORN[1] ? 1 : i < BORN[2] ? 2 : 3, angle: n * 2.4 % (2 * Math.PI), far: Math.pow((n + 0.5) / MANY, 0.4), deck: n % 3 / 2,
+      n = i * 37 % MANY;   // the first few are spread over the whole flask as well
+      cells.push({ step: i < BORN[0] ? 0 : i < BORN[1] ? 1 : i < BORN[2] ? 2 : 3, angle: n * 2.4 % (2 * Math.PI), far: Math.pow((n + 0.5) / MANY, 0.4), deck: n % 3 / 2,
         high: spread(i, 0.8191), late: spread(i, 0.31), side: spread(i, 0.41), go: 0.6 + 0.78 * spread(i, 0.618), x: 0, y: 0, z: 0 });
     }
     // the stars: beside the tube, how large, and beside the flask. The two on the right of the tube stand so far out that a tall window leaves them out and does not cut them
@@ -216,7 +216,7 @@
           if (u > 0) { r = wall(py, 0) - GLASS - 0.02; px = Math.min(px + u / Math.max(0.2, Math.sin(turn)), Math.sqrt(Math.max(0, r * r - pz * pz))); }
           small *= (1 - run * (1 - 0.9 * span(wet, 0, 0.03))) * (1 - span(py * Math.cos(turn) - px * Math.sin(turn) - deep, 0.008, 0.024));   // out of sight where there is no liquid
         }
-        if (c.step > 1 && born < 1) { var from = cells[i - BORN[c.step - 1]]; px = from.x + (px - from.x) * born; py = from.y + (py - from.y) * born; pz = from.z + (pz - from.z) * born; }   // a new cell comes out of an older one
+        if (born < 1) { var from = cells[i - BORN[c.step - 1]]; px = from.x + (px - from.x) * born; py = from.y + (py - from.y) * born; pz = from.z + (pz - from.z) * born; }   // a new cell comes out of an older one
         c.x = px; c.y = py; c.z = pz;
         if (f >= c.go) {
           u = (f - c.go) / 0.17; clear = 0.85;
@@ -230,7 +230,7 @@
             doll.rotation.set(0, yaw * (1 - pale) - (last ? 0 : a2 - Math.PI / 2) * pale, 0.6 * (i % 3 - 1) * (1 - pale));
           }
         }
-        doll.position.set(px, py, pz); doll.scale.setScalar((c.step > 1 ? +(born > 0) : born) * small); put(rods, i, span(gilt * 2 - spread(i, 0.37), 0, 1), clear, pale, home);
+        doll.position.set(px, py, pz); doll.scale.setScalar(born > 0 ? small : 0); put(rods, i, span(gilt * 2 - spread(i, 0.37), 0, 1), clear, pale, home);
       }
 
       /* the shade under both, a warm glow behind the pellet, and stars: around the flask when a job is done, around the tube at the end */

@@ -110,13 +110,13 @@
     function para(p) { return el('p', { textContent: p.t }, [mark(p.src)]); }
     function paras(list) { return list.map(para); }
 
-    function read(e) {   // the focus goes to a new piece of text, so that it is read, and the keys go on scrolling from there
+    function read(e, all) {   // the focus goes to a new piece of text, so that it is read, and the keys go on scrolling from there; all: what belongs to it and has to be in view as well
       if (!e || !e.isConnected) return;
-      e.tabIndex = -1; e.focus({ preventScroll: true }); reveal(e);
+      e.tabIndex = -1; e.focus({ preventScroll: true }); reveal(all || e);
     }
     /* Brings what a press has changed into view: on a phone it is often below the edge. What is not on the page yet stays quiet. */
     function reveal(e) { if (e && e.isConnected) e.scrollIntoView({ block: e.offsetHeight > panel.clientHeight - 90 ? 'start' : 'nearest', behavior: calm() ? 'auto' : 'smooth' }); }   // of what is taller than the box, the beginning
-    function toQuiz() { read(body.querySelector('.qh, .quiz .note')); }   // or to what came of them
+    function toQuiz() { var q = body.querySelector('.quiz'); read(q.firstChild, q); }   // the question with its answers or, once all are answered, what came of them
     /* The button at the end of a part, a step or a case: to the next one, and after the last one to the questions. */
     function onward(buttons, i, name) {
       return el('button', { type: 'button', className: 'btn primary', textContent: i + 1 < buttons.length ? 'Next: ' + name(i + 1) : 'To the questions', onclick: function () {
@@ -139,7 +139,7 @@
             var next = data.menu.filter(function (m) { return !done[m.id]; })[0];
             if (next) box.append(el('button', { type: 'button', className: 'btn primary', textContent: 'Next job: ' + next.name, onclick: function () { tab(next.id); } }));
           }
-          if (again) read(box.firstChild);
+          if (again) read(box.firstChild, box);
           return;
         }
         var q = qs[at];
@@ -151,24 +151,24 @@
               var ok = i === q.right;
               if (ok) right++;
               answers.textContent = '';
-              box.append(el('p', { className: 'note ' + (ok ? 'good' : 'bad'), textContent: (ok ? 'Yes. ' : 'Not that one. ') + q.why }, [mark(q.src)]));
-              box.append(el('button', { type: 'button', className: 'btn primary', textContent: at + 1 < qs.length ? 'Next question' : 'Finish', onclick: function () { at++; draw(true); } }));
-              read(box.querySelector('.note'));
+              var why = el('p', { className: 'note ' + (ok ? 'good' : 'bad'), textContent: (ok ? 'Yes. ' : 'Not that one. ') + q.why }, [mark(q.src)]);
+              var after = el('div', { className: 'after' }, [why, el('button', { type: 'button', className: 'btn primary', textContent: at + 1 < qs.length ? 'Next question' : 'Finish', onclick: function () { at++; draw(true); } })]);
+              box.append(after); read(why, after);
             }
           }));
         });
         box.append(answers);
-        if (again) read(box.querySelector('.qh'));
+        if (again) read(box.querySelector('.qh'), box);
       }
       draw();
       return box;
     }
 
     /* ---------- the bench itself ---------- */
-    var head = el('h2', { id: 'battleHead', tabIndex: -1 }), bar = el('div', { className: 'meter', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(data.menu.length), 'aria-valuenow': '0', 'aria-label': 'Jobs done' }, [el('i', {})]);
+    var head = el('h2', { id: 'battleHead', tabIndex: -1 }), bar = el('div', { className: 'meter', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(data.menu.length), 'aria-valuenow': '0', 'aria-label': 'Jobs done' }, [el('i', {})]), tally = el('span', { className: 'small', 'aria-hidden': 'true' });
     var banner = el('p', { className: 'win', role: 'status', hidden: true }), endRow = el('div', { className: 'row' }), say = el('div', { className: 'say', 'aria-live': 'polite' }), menu = el('div', { className: 'bmenu' }), body = el('div', { className: 'bbody' }), refs = el('div', { className: 'refs' });
 
-    function progress() { bar.setAttribute('aria-valuenow', count()); bar.firstChild.style.width = (count() / data.menu.length * 100) + '%'; }
+    function progress() { bar.setAttribute('aria-valuenow', count()); bar.firstChild.style.width = (count() / data.menu.length * 100) + '%'; tally.textContent = count() + ' of ' + data.menu.length + ' jobs done'; }
     function count() { return data.menu.filter(function (m) { return done[m.id]; }).length; }
     function finish(which) {
       if (done[which]) return;
@@ -237,7 +237,7 @@
 
     head.textContent = data.opponent.name;
     panel.textContent = ''; panel.classList.remove('won');
-    panel.append(head, el('p', { className: 'small', textContent: data.opponent.sub }), bar, banner, say, endRow, menu, body, refs);
+    panel.append(head, el('p', { className: 'small', textContent: data.opponent.sub }), el('div', { className: 'jobs' }, [bar, tally]), banner, say, endRow, menu, body, refs);
     buttons(); tell(data.opponent.meet); sources();
     progress();
     enter(function () { if (scene.start && !o.solid) scene.start(); });   // in 3D pov.js moves it by its own clock

@@ -44,7 +44,8 @@ main > * { min-width: 0; }
 .battle h3 { margin-top: 6px; font-weight: 600; font-size: 17px; }
 .battle h4 { margin: 0; font-weight: 600; font-size: 16px; }
 .battle p { max-width: 60ch; }
-.meter { height: 10px; border: 1px solid var(--navy); border-radius: 999px; overflow: hidden; background: var(--bg-white); }
+.jobs { display: flex; align-items: center; gap: 12px; }
+.meter { flex: 1; height: 10px; border: 1px solid var(--navy); border-radius: 999px; overflow: hidden; background: var(--bg-white); }
 .meter i { display: block; height: 100%; background: var(--gold); transition: width .4s ease; }
 .say p { font-weight: 400; }
 .btn.big { min-height: 52px; font-size: 17px; }
@@ -76,7 +77,8 @@ main > * { min-width: 0; }
 .stage { max-width: 760px; display: grid; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-white); }
 .dia { width: 100%; max-width: 460px; height: auto; background: var(--bg-pale); border-radius: 6px; }
 .dia .dl { font: 400 9px 'Outfit', system-ui, sans-serif; fill: #1d1b2e; text-anchor: middle; }
-.quiz { max-width: 760px; display: grid; gap: 10px; }
+.dia .on { fill: #ffffff; }   /* on a dark colour */
+.quiz { max-width: 760px; } .quiz, .after { display: grid; gap: 10px; justify-items: start; } .quiz > *, .after > p { width: 100%; }
 .answers { display: grid; gap: 8px; }
 .answers .btn { grid-template-areas: "name tag"; }
 .note { padding: 10px 12px; border-radius: 8px; background: var(--bg-mist); font-size: 15.5px; }
@@ -203,13 +205,14 @@ body.pov .cross .turn { display: block; } body.pov .cross .go { display: none; }
 .game.talking #pad.pad, .game.scene #pad.pad { display: none; }
 
 /* the stations and the help: a dialog over the right side */
-.game #panel { position: fixed; inset: 0 0 0 auto; width: min(430px, 100%); height: 100%; overflow: auto; overscroll-behavior: contain; background: var(--bg-pale); color: var(--ink); }
+.game #panel { position: fixed; inset: 0 0 0 auto; width: min(430px, 100%); height: 100%; overflow: auto; scroll-padding: 78px 0 14px; overscroll-behavior: contain; background: var(--bg-pale); color: var(--ink); }
 .game #panel:not([open]) { display: none; }
 #panel::backdrop { background: rgba(12, 47, 56, 0.55); }
 .game .panel { min-height: 100%; align-content: start; padding: 16px 18px 28px; }
 .game .panel .card { margin-top: -16px; padding: 0; border: 0; background: none; }
-.game #shut { position: sticky; top: 12px; z-index: 1; display: grid; place-items: center; justify-self: end; width: 44px; height: 44px; margin-bottom: -60px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-white); cursor: pointer; }
-.game .panel #listhead { min-height: 44px; display: flex; align-items: center; padding-right: 56px; }
+.game .panel::before { content: ''; grid-area: 1 / 1; align-self: start; position: sticky; top: 0; z-index: 1; height: 68px; margin: -16px -18px -68px; background: var(--bg-pale); border-bottom: 1px solid var(--line); }   /* everything scrolls away under this strip; only the heading lies on it */
+.game #shut { grid-area: 1 / 1; position: sticky; top: 12px; z-index: 3; display: grid; place-items: center; justify-self: end; width: 44px; height: 44px; margin-bottom: -60px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-white); cursor: pointer; }
+.game .panel #listhead { position: relative; z-index: 2; min-height: 44px; display: flex; align-items: center; margin-bottom: 8px; padding-right: 56px; }
 body.pov #people { display: none; }   /* nobody sees themselves in the 3D view */
 @media (prefers-reduced-motion: no-preference) { .game #panel[open] { animation: panel 0.22s ease-out; } @keyframes panel { from { transform: translateX(40px); opacity: 0; } } }
 
@@ -234,7 +237,9 @@ body.pov #people { display: none; }   /* nobody sees themselves in the 3D view *
 .game .battle.open .bmenu i { font-size: 0; } .game .battle.open .bmenu i::after { content: '✓'; font-size: 15px; }   /* the word has no room there */
 .battle .job { font-size: 19px; }
 .game .battle .job { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* the row above says it */
-.game .stage > .row, .game .partbox > .row { position: sticky; bottom: 0; margin: 0 -14px -12px; padding: 8px 14px 12px; background: inherit; border-radius: 0 0 8px 8px; }   /* Next stays under the thumb */
+.game .stage > .row, .game .partbox > .row { position: sticky; bottom: 0; margin: 6px -14px -12px; padding: 8px 14px 12px; background: inherit; border-radius: 0 0 8px 8px; }   /* Next stays under the thumb */
+.game .stage > .row::before, .game .partbox > .row::before { content: ''; position: absolute; left: 0; right: 0; bottom: 100%; height: 16px; background: linear-gradient(to top, var(--bg-white), rgba(255, 255, 255, 0)); pointer-events: none; }   /* and the words under it fade out instead of being cut through */
+.game .partbox > .row::before { background: linear-gradient(to top, var(--bg-pale), rgba(244, 247, 248, 0)); }
 /* the parts of the gene in one row where they fit, and in their own proportions where they do not */
 .game .blocks .block:not(.tall) { min-width: 40px; padding: 6px 2px; font-size: clamp(12px, 0.95vw, 13.5px); }
 .game .blocks::after { content: ''; flex: 999 1 0; }

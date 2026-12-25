@@ -130,12 +130,14 @@
         g.append(svg('rect', { x: tx, y: TOP, width: Math.max(2, tw), height: TH, rx: 1, fill: colour }));
         g.append(svg('rect', { x: bx, y: BOT, width: Math.max(2, bw), height: TH, rx: 1, fill: colour }));
       }
-      // the cut leaves the top strand of the piece on the left long, and the bottom strand of the piece on the right long
-      strands(lx, lw, C.navy, 0, cut ? ov : 0);
-      strands(fx, fw, C.link, cut ? -ov : 0, cut ? ov : 0);
-      strands(rx, rw, C.navy, cut ? -ov : 0, 0);
+      /* The top strand runs from 5′ on the left to 3′ on the right. The common cloning enzymes and the type IIS ones leave the 5′ ends
+         long: at the right end of a piece that is the bottom strand. Gibson's exonuclease chews the 5′ ends back, so there it is the other one. */
+      var three = way === 'gibson', long = cut ? (three ? ov : -ov) : 0, A = three ? TOP : BOT, B = three ? BOT : TOP;
+      strands(lx, lw, C.navy, 0, long);
+      strands(fx, fw, C.link, -long, long);
+      strands(rx, rw, C.navy, -long, 0);
       if (cut) {   // the single-stranded ends themselves, in the colour of the end they belong to
-        [[lx + lw - ov, TOP, C.gold], [fx, BOT, C.gold], [fx + fw - ov, TOP, C.flame], [rx, BOT, C.flame]].forEach(function (q) {
+        [[lx + lw - ov, A, C.gold], [fx, B, C.gold], [fx + fw - ov, A, C.flame], [rx, B, C.flame]].forEach(function (q) {
           g.append(svg('rect', { x: q[0], y: q[1], width: ov, height: TH, rx: 1, fill: q[2] }));
         });
       }
@@ -147,7 +149,7 @@
         } else if (way === 'golden') {
           [[fx + 4, 1], [fx + fw - 16, -1]].forEach(function (q) {
             g.append(svg('rect', { x: q[0], y: TOP, width: 12, height: 17, fill: C.gold }));
-            g.append(svg('path', { d: 'M ' + (q[0] + (q[1] > 0 ? 13 : -1)) + ' 38 l ' + (q[1] * 8) + ' -5 l 0 10 z', fill: C.ink }));
+            g.append(svg('path', { d: 'M ' + (q[0] + (q[1] > 0 ? 13 : -1)) + ' 33 l ' + (q[1] * 9) + ' 5.5 l ' + (q[1] * -9) + ' 5.5 z', fill: C.white, stroke: C.ink, 'stroke-width': 1 }));   // it points into the fragment
           });
           label(g, W / 2, 62, 'type IIS sites, pointing in: the enzyme cuts past itself');
         } else {
@@ -161,7 +163,9 @@
       if (step === 'anneal') label(g, W / 2, 62, 'the matching ends pair up');
       if (step === 'ligate') {
         label(g, W / 2, 62, way === 'gibson' ? 'polymerase fills, ligase seals' : 'ligase seals the nicks');
-        [fx, fx + fw].forEach(function (x) { g.append(svg('circle', { cx: x, cy: TOP + TH + 1, r: 3.5, fill: C.gold, stroke: C.ink })); });
+        [fx, fx + fw - ov].forEach(function (x) {   // one nick in each strand, the length of the overhang apart
+          [[x, B], [x + ov, A]].forEach(function (q) { g.append(svg('circle', { cx: q[0], cy: q[1] + TH / 2, r: 2.8, fill: C.white, stroke: C.ink })); });
+        });
       }
       if (way === 'golden' && joined) label(g, W / 2, 74, 'the recognition sites left with the offcuts');
       if (way === 'gibson' && step === 'ligate') label(g, W / 2, 74, 'nothing left between the parts');
@@ -195,10 +199,10 @@
         g.append(svg('path', { d: 'M 128 30 l 10 8 l -6 2 l 10 8', fill: 'none', stroke: C.gold, 'stroke-width': 2 }));
         label(g, 150, 12, 'one brief, intense pulse'); label(g, 60, 42, 'cuvette, salt washed out'); label(g, 245, 42, 'field strength × length');
       } else if (kind === 'select') {
-        g.append(svg('circle', { cx: 150, cy: 38, r: 32, fill: C.agar, stroke: C.navy, 'stroke-width': 2 }));
-        [[-16, -8], [4, -14], [14, 6], [-8, 12], [20, -4], [-20, 2]].forEach(function (q) { g.append(svg('circle', { cx: 150 + q[0], cy: 38 + q[1], r: 3.5, fill: C.white, stroke: C.line })); });
-        label(g, 150, 76, 'agar + antibiotic: only cells with the marker grow');
-        label(g, 54, 38, 'one colony'); label(g, 54, 50, '= one cell');
+        g.append(svg('circle', { cx: 150, cy: 35, r: 30, fill: C.agar, stroke: C.navy, 'stroke-width': 2 }));
+        [[-16, -8], [4, -14], [14, 6], [-8, 12], [20, -4], [-20, 2]].forEach(function (q) { g.append(svg('circle', { cx: 150 + q[0], cy: 35 + q[1], r: 3.5, fill: C.white, stroke: C.line })); });
+        label(g, 150, 79, 'agar + antibiotic: only cells with the marker grow');
+        label(g, 62, 33, 'one colony'); label(g, 62, 45, '= one cell');
       } else if (kind === 'grow') {
         g.append(svg('path', { d: 'M 52 14 l 16 0 l 0 14 l 12 30 l -40 0 l 12 -30 z', fill: C.glass, stroke: C.navy, 'stroke-width': 2 }));
         g.append(svg('path', { d: 'M 45 46 l 30 0 l 5 12 l -40 0 z', fill: C.agar, stroke: C.navy, 'stroke-width': 2 }));
@@ -208,11 +212,11 @@
         g.append(svg('path', { d: 'M 92 26 l -10 4 l 10 4 z', fill: C.ink }));
         label(g, 60, 72, 'one colony, picked'); label(g, 232, 30, 'overnight, with the same'); label(g, 232, 42, 'antibiotic in the medium');
       } else if (kind === 'harvest') {
-        g.append(svg('rect', { x: 128, y: 10, width: 44, height: 30, fill: C.glass, stroke: C.navy, 'stroke-width': 2 }));
-        g.append(svg('rect', { x: 130, y: 30, width: 40, height: 8, fill: C.steel }));
-        g.append(svg('path', { d: 'M 128 40 l 22 22 l 22 -22 z', fill: C.white, stroke: C.navy, 'stroke-width': 2 }));
-        ring(150, 24, 6);
-        label(g, 150, 8, 'cleared lysate'); label(g, 62, 34, 'DNA binds the silica'); label(g, 62, 46, 'in chaotropic salt'); label(g, 240, 40, 'wash, then elute');
+        g.append(svg('rect', { x: 128, y: 15, width: 44, height: 30, fill: C.glass, stroke: C.navy, 'stroke-width': 2 }));
+        g.append(svg('rect', { x: 130, y: 35, width: 40, height: 8, fill: C.steel }));
+        g.append(svg('path', { d: 'M 128 45 l 22 22 l 22 -22 z', fill: C.white, stroke: C.navy, 'stroke-width': 2 }));
+        ring(150, 26, 5.5);
+        label(g, 150, 10, 'cleared lysate'); label(g, 62, 34, 'DNA binds the silica'); label(g, 62, 46, 'in chaotropic salt'); label(g, 240, 40, 'wash, then elute');
       } else {
         ring(50, 38, 12);
         [[150, 'E. coli or yeast'], [240, 'mammalian or insect cells']].forEach(function (q) {
@@ -221,7 +225,7 @@
         });
         g.append(svg('path', { d: 'M 68 38 L 110 38', stroke: C.ink, 'stroke-width': 2 }));
         g.append(svg('path', { d: 'M 106 34 l 8 4 l -8 4 z', fill: C.ink }));
-        label(g, 50, 64, 'pure plasmid'); label(g, 195, 20, 'transformation'); label(g, 258, 20, 'transfection');
+        label(g, 50, 64, 'pure plasmid'); label(g, 150, 17, 'transformation'); label(g, 240, 17, 'transfection');
       }
       return s;
     }

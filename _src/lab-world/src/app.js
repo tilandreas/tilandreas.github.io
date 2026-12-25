@@ -39,8 +39,9 @@
       pov = LabPov.make({
         canvas: $('pov'), mini: $('mini'), data: data, floor: floor, DIRS: DIRS, guide: guide,
         calm: calm, coat: function () { return saved.coat; }, blocked: refuse, veil: veil, state: stateOf,
+        stuck: function () { if (!talk && !ahead()) remark('No way through here. Turn left or right.'); },
         reading: function () { return !!(talk || scene || $('panel').open); },
-        moved: function () { if (performance.now() - pointed > 200) unpoint(); var at = pov.at(); me.x = at[0]; me.y = at[1]; me.dir = pov.direction(); status(); },
+        moved: function () { unpoint(); var at = pov.at(); me.x = at[0]; me.y = at[1]; me.dir = pov.direction(); status(); },
         lost: lost
       });
     }
@@ -73,8 +74,14 @@
     $('keys').textContent = yes ? $('keys').dataset.pov : $('keys').dataset.map;
     var says = yes ? { up: 'Walk forward', left: 'Turn left', right: 'Turn right', down: 'Walk back' } : { up: 'Walk up', left: 'Walk left', right: 'Walk right', down: 'Walk down' };
     Array.prototype.forEach.call(document.querySelectorAll('.cross button'), function (b) { b.setAttribute('aria-label', says[b.dataset.d]); });
-    if (pov) { pov.show(yes); if (yes) pov.place(me.x, me.y, me.dir); }
+    if (pov) { pov.show(yes); if (yes) { me.dir = outlook(); pov.place(me.x, me.y, me.dir); } }
     fit(); status();
+  }
+  function outlook() {   // whoever stands with the nose to a wall on the map would see nothing but that wall in 3D: there the view goes to where the room is longest
+    function way(d) { for (var n = 0, x = me.x + DIRS[d][0], y = me.y + DIRS[d][1]; floor.walkable(x, y); n++) { x += DIRS[d][0]; y += DIRS[d][1]; } return n; }
+    var c = floor.cell(me.x + DIRS[me.dir][0], me.y + DIRS[me.dir][1]), best = me.dir;
+    if (!c || c.ch === '#') for (var d in DIRS) if (way(d) > way(best)) best = d;
+    return best;
   }
   function pictures() {   // which of the three canvases shows: the map, the lab in 3D, or the drawing of a bench
     var bench = !!scene && !scene.solid;
@@ -117,6 +124,7 @@
   }
   function render(pen, vx, vy, w, h, p) {   // the part of the floor from (vx, vy); the student stands on p, if given
     pen.fillStyle = data.palette.A; pen.fillRect(0, 0, w, h);
+    pen.fillStyle = data.palette.B; for (var i = -(vx % T); i < w; i += T) pen.fillRect(i, 0, 1, h); for (i = -(vy % T); i < h; i += T) pen.fillRect(0, i, w, 1);   // outside the building: the paper of the plan
     var x0 = Math.floor(vx / T), x1 = Math.floor((vx + w) / T), y0 = Math.floor(vy / T), y1 = Math.floor((vy + h) / T), x, y, c;
     function open(x, y) { var c = floor.cell(x, y); return !!c && c.ch !== '#' && c.ch !== ' '; }
     function put(name, x, y) { pen.drawImage(sheet[name], x * T - vx, y * T - vy); }
@@ -187,8 +195,8 @@
   }
   function nameOf(o) { return o.kind.name; }
   function put(el, text) { if (el.textContent !== text) el.textContent = text; }
-  var hovered = null, pointed = 0;   // what the mouse points at, and when it last said so
-  function unpoint() { if (hovered) { hovered = null; $('pov').style.cursor = ''; } }   // when the mouse lies still and the student moves on, it points at nothing
+  var hovered = null;   // what the mouse points at
+  function unpoint() { if (hovered) { hovered = null; $('pov').style.cursor = ''; } }   // it moves away under the mouse as soon as the student moves
   function label(o, remark) {   // the label in the picture: a thing one can look at, or only a remark
     var words = remark || (o ? nameOf(o) : ''), b = $('prompt');
     put(b.firstChild, words); put(b.lastChild, o && o === hovered ? 'Click' : 'Enter');
@@ -198,7 +206,7 @@
     clearTimeout(status.later);
     if (scene) return label(null);
     var walking = me.move && (me.path.length || held.length), near = talk ? null : ahead();
-    label(talk || walking && !in3d() ? null : hovered || near);   // on the map nothing is ahead during a walk
+    label(talk || me.move && me.path.length ? null : hovered || near);   // on a walk over the map nothing is named on the way
     // the label follows at once; the line that is read aloud waits until the student stops
     if (in3d() && pov.busy()) { status.later = setTimeout(status, 200); return; }
     if (walking) return;
@@ -243,9 +251,9 @@
   function press(dir) { close(true); me.path = []; me.then = null; if (held.indexOf(dir) < 0) held.push(dir); marks(); if (in3d()) pov.hold(held); else go(); }
   function release(dir) { held = held.filter(function (d) { return d !== dir; }); marks(); if (in3d()) pov.hold(held); }
   function marks() { Array.prototype.forEach.call(document.querySelectorAll('.cross button'), function (b) { b.classList.toggle('on', held.indexOf(b.dataset.d) >= 0); }); }
-  function walkTo(path, then) {
+  function walkTo(path, then, o) {   // o: the thing it leads to
     close(true); held = []; marks();
-    if (in3d()) return pov.walk(path, function () { status(); if (then) then(); });
+    if (in3d()) return pov.walk(path, function () { status(); if (then) then(); }, o);
     me.path = path; me.then = then || null; go();
   }
 
@@ -273,9 +281,9 @@
   }
   function goTo(tx, ty, o) {   // walk up to a thing and look at it, or walk to a free square
     var c = floor.cell(tx, ty);
-    if (o && floor.talks(o)) { var p = floor.pathTo(me.x, me.y, o); if (p) return walkTo(p, function () { lookAt(o); }); }
+    if (o && floor.talks(o)) { var p = floor.pathTo(me.x, me.y, o); if (p) return walkTo(p, function () { lookAt(o); }, o); }
     if (c && !c.solid) { var q = floor.path(me.x, me.y, function (x, y) { return x === tx && y === ty; }); if (q) walkTo(q); }
-    else if (o && (p = floor.pathTo(me.x, me.y, o))) walkTo(p, function () { if (in3d()) pov.face(o); });   // it has nothing to say, but the student may go there
+    else if (o && (p = floor.pathTo(me.x, me.y, o))) walkTo(p, function () { if (in3d()) pov.face(o); }, o);   // it has nothing to say, but the student may go there
   }
 
   function lookAt(o) {
@@ -286,8 +294,8 @@
   /* ---------- talking ---------- */
   function station(id) { return data.stations.filter(function (s) { return s.id === id; })[0]; }
   function el(tag, props, kids) { var e = document.createElement(tag); for (var k in props) if (k in e) e[k] = props[k]; else e.setAttribute(k, props[k]); (kids || []).forEach(function (c) { e.append(c); }); return e; }
-  /* A text: who says it, its pages, and perhaps a link at the end (link), what to do when it was read to the end (last), where
-     the focus goes afterwards (from), and in 3D what to look at during each page (looks). quiet leaves the focus alone. */
+  /* A text: who says it, its pages, and perhaps a link at the end (link), what to do when it was read to the end (last) or the
+     link is followed (gone), where the focus goes afterwards (from), and in 3D what to look at during each page (looks). quiet leaves the focus alone. */
   function open(t, quiet) {
     if (talk) close(true);
     panel(false);
@@ -301,7 +309,7 @@
     $('who').textContent = t.who; $('says').textContent = t.text[t.page]; $('says').scrollTop = 0;
     moves.textContent = '';
     if (!end) moves.append(el('button', { type: 'button', className: 'btn primary', textContent: 'Next', onclick: function () { t.page++; show(); } }));
-    if (end && t.link) moves.append(el('a', { className: 'btn primary', href: t.link.href, textContent: t.link.label, onclick: keepForTheWayBack }));
+    if (end && t.link) moves.append(el('a', { className: 'btn primary', href: t.link.href, textContent: t.link.label, onclick: function () { if (t.gone) t.gone(); keepForTheWayBack(); } }));
     moves.append(el('button', { type: 'button', className: 'btn' + (end && !t.link ? ' primary' : ''), textContent: 'Close', onclick: function () { close(); } }));
     if (t.page) moves.append(el('button', { type: 'button', className: 'btn', textContent: 'Back', onclick: function () { t.page--; show(); } }));
     if (t.text.length > 1) moves.append(el('span', { className: 'small', textContent: (t.page + 1) + ' of ' + t.text.length }));
@@ -360,7 +368,8 @@
     if (scene) { scene.from = null; leaveScene(null); }
     var s = station(id), bench = benchFor(s);
     if (bench) return enterScene(s, from, bench);
-    open({ who: s.name, text: s.text, link: s.link, from: from, last: function () { if (s.ready && saved.done.indexOf(id) < 0) { saved.done.push(id); list(); aim(); draw(); } } });
+    open({ who: s.name, text: s.text, link: s.link, from: from, last: s.link ? null : did, gone: did });
+    function did() { if (s.ready && saved.done.indexOf(id) < 0) { saved.done.push(id); list(); aim(); draw(); } }   // with a page of its own, going there is what counts
   }
   var roles = {
     guide: function () { guide.dir = { up: 'down', down: 'up', left: 'right', right: 'left' }[me.dir]; open({ who: 'The guide', text: guideText() }); },
@@ -615,12 +624,12 @@
       if (e.pointerType !== 'mouse' || asked || scene || talk) return;
       var px = e.clientX, py = e.clientY;
       asked = requestAnimationFrame(function () {
-        asked = 0; if (!in3d() || scene || talk || id !== null) return;
+        asked = 0; if (!in3d() || scene || talk || id !== null || pov.busy()) return;
         var r = c.getBoundingClientRect(), hit = pov.pick((px - r.left) / r.width, (py - r.top) / r.height);
         point(hit && floor.talks(hit.o) ? hit.o : null);
       });
     }
-    function point(o) { pointed = performance.now(); c.style.cursor = o ? 'pointer' : ''; if (o === hovered) return; hovered = o; status(); }
+    function point(o) { c.style.cursor = o ? 'pointer' : ''; if (o === hovered) return; hovered = o; status(); }
   }
   function restart() { if (scene) leaveScene([]); panel(false); close(true); saved = { coat: false, done: [], who: saved.who }; work = {}; stop(); me.x = floor.start[0]; me.y = floor.start[1]; me.dir = 'up'; me.move = null; if (in3d()) pov.place(me.x, me.y, me.dir); list(); choose(); aim(); fit(); draw(); status(); }
   $('forget').onclick = function () { restart(); greet(); };

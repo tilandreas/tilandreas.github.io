@@ -24,8 +24,8 @@ does not publish. `PLAN.md` says what the lab world is, what it is not, and what
   source marks, the questions, the menu of jobs, the meter, the banner and the way back to the lab. A station
   module exports `make(bench)` and returns a scene: `height`, `paint`, `pose`, `start`, `win`, `state`, `panel`.
 - `src/cloning.js`, `src/expression.js`: the two benches themselves — the facing-off scene on a canvas, the
-  diagrams (SVG, with their labels as real text) and the panels. New shared machinery belongs in `bench.js`,
-  not in one of these.
+  diagrams (SVG, with their labels as real text) and the panels. A label on a dark colour gets the class `dl on`, and
+  `labels()` in `test/lab.py` finds words that do not fit. New shared machinery belongs in `bench.js`, not in one of these.
 - `src/plasmid3d.js`, `src/flask3d.js`: the same two scenes in the 3D lab: what hovers above the bench. Each only
   shows what `pose()` of its station says; see "A bench in 3D" below.
 - `src/talks.json`: what the guide, the coat rack and the notebook say.
@@ -33,9 +33,11 @@ does not publish. `PLAN.md` says what the lab world is, what it is not, and what
 - `src/app.js`: drawing the map, walking, talking, the station list, the line that says what to do next, full
   screen, and the switch between the two views. `src/page.html`: markup and styles, for both layouts.
 - `src/pov.js`: the lab in 3D through the student's eyes: the building from `world.js`, the light, the camera, walking,
-  what is ahead and what is under a tap. It knows no texts; `app.js` asks it and does the rest.
+  what is ahead and what is under a tap. It knows no texts; `app.js` asks it and does the rest. A tap follows the line of
+  sight over the real heights of the furniture (`Relief`), so that a tap between two machines goes to what one sees there.
 - `src/models.js`: the furniture in 3D, one function per sprite name, from simple shapes. A sprite without a model
-  stands in the 3D lab as a flat picture, and `world.test.js` fails if one is in use.
+  stands in the 3D lab as a flat picture, and `world.test.js` fails if one is in use. From a thing higher than 1.7 squares
+  the student stands back further, to see it whole.
 - `build.py`: puts it all in one page. The one library is three.js r128, which the page loads from
   `virtual-lab/fplc-3d/`, where the FPLC trainer serves it. `test/`: see below.
 
@@ -71,6 +73,8 @@ to something that only it shows, such as `#tools` or `.cross`, so that the secon
   enlarged so much that nothing else fits. `covered()` in `app.js` says what it hides, and both views move their middle.
 - `#panel`, a `<dialog>`, has the stations, everything else in the lab, the keys and the notes about the lab. Choosing
   a station there takes the student to it.
+- A bench is done when its three jobs are done. A station that leads to a page of its own (`link` in `stations.json`) is
+  done when the student has gone there; reading its text alone is not enough.
 - Full screen uses the browser's own where it exists. On an iPhone and an iPad, and where it is refused, the button only
   takes the banner away (class `bare`).
 - `test/window.py` goes through the sizes and fails when two things overlap. Run it after any change to the layout.

@@ -108,8 +108,8 @@
       g.append(svg('path', { d: 'M ' + x2 + ' ' + y2 + ' l ' + (-7 * Math.cos(a - 0.4)) + ' ' + (-7 * Math.sin(a - 0.4)) + ' l ' + (-7 * Math.cos(a + 0.4) + 7 * Math.cos(a - 0.4)) + ' ' + (-7 * Math.sin(a + 0.4) + 7 * Math.sin(a - 0.4)) + ' z', fill: c }));
     }
     function ring(g, cx, cy, r, c) { g.append(svg('circle', { cx: cx, cy: cy, r: r, fill: 'none', stroke: c || C.gold, 'stroke-width': 3 })); }
-    function host(g, kind, cx, cy, scale) {
-      var k = scale || 1;
+    function host(g, kind, cx, cy, scale, colour) {
+      var k = scale || 1, n = function (v) { return v * k; };
       if (kind === 'ecoli') {
         g.append(svg('rect', { x: cx - 34 * k, y: cy - 13 * k, width: 68 * k, height: 26 * k, rx: 13 * k, fill: C.teal, stroke: C.navy, 'stroke-width': 2 }));
         g.append(svg('path', { d: 'M ' + (cx + 34 * k) + ' ' + cy + ' q 8 -6 14 0 q 6 6 12 0', fill: 'none', stroke: C.navy, 'stroke-width': 1.5 }));
@@ -118,7 +118,7 @@
         g.append(svg('circle', { cx: cx + 20 * k, cy: cy - 15 * k, r: 9 * k, fill: C.teal, stroke: C.navy, 'stroke-width': 2 }));
         g.append(svg('circle', { cx: cx - 5 * k, cy: cy + 2 * k, r: 8 * k, fill: C.navy }));
       } else {
-        g.append(svg('path', { d: 'M ' + (cx - 24 * k) + ' ' + cy + ' q 2 -20 24 -18 q 24 -2 24 18 q 0 18 -24 17 q -26 1 -24 -17 z', fill: C.teal, stroke: C.navy, 'stroke-width': 2 }));
+        g.append(svg('path', { d: 'M ' + (cx - 24 * k) + ' ' + cy + ' q ' + [2, -20, 24, -18].map(n).join(' ') + ' q ' + [24, -2, 24, 18].map(n).join(' ') + ' q ' + [0, 18, -24, 17].map(n).join(' ') + ' q ' + [-26, 1, -24, -17].map(n).join(' ') + ' z', fill: colour || C.teal, stroke: C.navy, 'stroke-width': k < 0.6 ? 1.5 : 2 }));
         g.append(svg('circle', { cx: cx + 2 * k, cy: cy, r: 9 * k, fill: C.navy }));
       }
     }
@@ -140,23 +140,23 @@
         else { label(g, 215, 26, 'human cell, no wall'); label(g, 215, 40, 'floating in suspension'); label(g, 215, 54, 'folds and modifies as we do'); }
       } else if (step === 'switch') {
         if (who === 'ecoli') {
-          box(g, 14, 16, 120, 16, C.mist); label(g, 74, 28, 'host chromosome');
-          box(g, 24, 18, 44, 12, C.gold, 1); label(g, 46, 27, 'lac');
-          box(g, 70, 18, 56, 12, C.link, 1); label(g, 98, 27, 'T7 polymerase');
-          g.append(svg('circle', { cx: 150, cy: 24, r: 9, fill: C.flame, stroke: C.navy, 'stroke-width': 1.5 })); label(g, 150, 12, 'IPTG');
-          arrow(g, 74, 36, 74, 54, C.link);
-          box(g, 14, 58, 120, 16, C.mist); label(g, 74, 84, 'your plasmid');
-          box(g, 24, 60, 40, 12, C.teal, 1); label(g, 44, 69, 'T7 promoter');
-          box(g, 66, 60, 60, 12, C.link, 1); label(g, 96, 69, 'your gene');
+          box(g, 8, 15, 134, 17, C.mist); label(g, 75, 11, 'host chromosome');
+          box(g, 14, 17, 40, 13, C.gold, 1); label(g, 34, 26.5, 'lac');
+          box(g, 56, 17, 80, 13, C.link, 1); label(g, 96, 26.5, 'T7 polymerase', 'dl on');
+          g.append(svg('circle', { cx: 158, cy: 23.5, r: 8, fill: C.flame, stroke: C.navy, 'stroke-width': 1.5 })); label(g, 158, 11, 'IPTG');
+          arrow(g, 96, 34, 62, 53, C.link);   // the polymerase goes to its promoter
+          box(g, 8, 55, 134, 17, C.mist); label(g, 75, 82, 'your plasmid');
+          box(g, 14, 57, 64, 13, C.teal, 1); label(g, 46, 66.5, 'T7 promoter', 'dl on');
+          box(g, 80, 57, 56, 13, C.link, 1); label(g, 108, 66.5, 'your gene', 'dl on');
           label(g, 230, 38, 'IPTG frees the lac promoter,'); label(g, 230, 52, 'the polymerase appears,'); label(g, 230, 66, 'and it reads only T7 promoters');
         } else if (who === 'yeast') {
-          box(g, 70, 30, 44, 14, C.gold, 1); label(g, 92, 40, 'shared UAS');
-          box(g, 14, 30, 52, 14, C.link, 1); label(g, 40, 40, 'GAL10');
-          box(g, 118, 30, 52, 14, C.link, 1); label(g, 144, 40, 'GAL1');
-          arrow(g, 66, 54, 20, 54, C.navy); arrow(g, 118, 54, 164, 54, C.navy);
-          label(g, 92, 22, 'head to head, 680 bases apart');
-          label(g, 240, 28, 'galactose: both on'); label(g, 240, 46, 'glucose: both off');
-          label(g, 240, 64, 'raffinose: off, and out of the way');
+          box(g, 59, 28, 58, 14, C.gold, 1); label(g, 88, 38, 'shared UAS');
+          box(g, 8, 28, 48, 14, C.link, 1); label(g, 32, 38, 'GAL10', 'dl on');
+          box(g, 120, 28, 48, 14, C.link, 1); label(g, 144, 38, 'GAL1', 'dl on');
+          arrow(g, 56, 51, 14, 51, C.navy); arrow(g, 120, 51, 162, 51, C.navy);
+          label(g, 88, 20, 'head to head, 680 bases apart');
+          label(g, 231, 26, 'galactose: both on'); label(g, 231, 44, 'glucose: both off');
+          label(g, 231, 66, 'raffinose: off, and out of the way');
         } else {
           g.append(svg('circle', { cx: 40, cy: 40, r: 13, fill: C.gold, stroke: C.navy, 'stroke-width': 1.5 }));
           label(g, 40, 68, 'DNA + PEI');
@@ -172,11 +172,11 @@
         g.append(svg('path', { d: 'M 24 70 L 24 14', stroke: C.line, 'stroke-width': 1.5 }));
         var cut = who === 'hek' ? 70 : who === 'yeast' ? 130 : 110;
         g.append(svg('path', { d: 'M 24 70 Q ' + (cut - 30) + ' 66 ' + cut + ' 44 T 276 26', fill: 'none', stroke: C.link, 'stroke-width': 2.5 }));
-        g.append(svg('path', { d: 'M ' + cut + ' 12 L ' + cut + ' 74', stroke: C.flame, 'stroke-width': 2, 'stroke-dasharray': '3 3' }));
-        label(g, 14, 40, 'cells', 'dl');
-        if (who === 'ecoli') { label(g, cut, 8, 'induce at OD600 0.6–0.8'); label(g, 200, 48, '0.1–0.5 mM IPTG, 18 °C'); label(g, 200, 62, '16–20 h, then harvest'); }
-        else if (who === 'yeast') { label(g, cut, 8, 'galactose at OD600 1–2'); label(g, 215, 48, '2 % galactose, 30 °C'); label(g, 215, 62, '16–24 h, then harvest'); }
-        else { label(g, cut, 8, 'transfect, day 0'); label(g, 190, 48, 'secreted: harvest day 4–6'); label(g, 190, 62, 'inside the cell: 48–72 h'); }
+        g.append(svg('path', { d: 'M ' + cut + ' 14 L ' + cut + ' 74', stroke: C.flame, 'stroke-width': 2, 'stroke-dasharray': '3 3' }));
+        label(g, 12, 40, 'cells');
+        if (who === 'ecoli') { label(g, cut, 10, 'induce at OD600 0.6–0.8'); label(g, 200, 48, '0.1–0.5 mM IPTG, 18 °C'); label(g, 200, 62, '16–20 h, then harvest'); }
+        else if (who === 'yeast') { label(g, cut, 10, 'galactose at OD600 1–2'); label(g, 215, 48, '2 % galactose, 30 °C'); label(g, 215, 62, '16–24 h, then harvest'); }
+        else { label(g, cut, 10, 'transfect, day 0'); label(g, 190, 48, 'secreted: harvest day 4–6'); label(g, 190, 62, 'inside the cell: 48–72 h'); }
       } else {
         if (who === 'ecoli') {
           host(g, 'ecoli', 76, 30, 0.8);
@@ -190,15 +190,15 @@
           host(g, 'yeast', 70, 40);
           g.append(svg('circle', { cx: 70, cy: 40, r: 26, fill: 'none', stroke: C.gold, 'stroke-width': 3 }));
           label(g, 70, 78, 'the wall, in gold');
-          [[150, 26], [165, 40], [150, 54], [135, 40]].forEach(function (q) { g.append(svg('circle', { cx: q[0], cy: q[1], r: 5, fill: C.white, stroke: C.navy })); });
-          label(g, 150, 70, 'glass beads, in bursts, on ice');
+          [[166, 22], [181, 36], [166, 50], [151, 36]].forEach(function (q) { g.append(svg('circle', { cx: q[0], cy: q[1], r: 5, fill: C.white, stroke: C.navy })); });
+          label(g, 170, 78, 'glass beads, in bursts, on ice');
           label(g, 245, 34, 'a sonicator alone'); label(g, 245, 48, 'will not open it');
         } else {
           host(g, 'hek', 80, 40);
-          [[120, 26], [140, 36], [128, 52], [160, 44]].forEach(function (q) { g.append(svg('circle', { cx: q[0], cy: q[1], r: 4, fill: C.gold })); });
+          [[120, 24], [140, 36], [126, 54], [154, 52]].forEach(function (q) { g.append(svg('circle', { cx: q[0], cy: q[1], r: 4, fill: C.gold })); });
           arrow(g, 104, 38, 124, 34, C.navy);
           label(g, 80, 72, 'the cells keep growing');
-          label(g, 240, 34, 'secreted into the medium:'); label(g, 240, 48, 'spin, filter, straight to the column');
+          label(g, 232, 34, 'secreted into the medium:'); label(g, 232, 48, 'spin, filter, straight to the column');
         }
       }
       return s;
@@ -229,23 +229,24 @@
         arrow(g, 86, 38, 126, 38);
         g.append(svg('path', { d: 'M 142 12 l 20 0 l 0 40 q -10 10 -20 0 z', fill: C.glass, stroke: C.navy, 'stroke-width': 2 }));
         g.append(svg('path', { d: 'M 142 36 l 20 0 l 0 16 q -10 10 -20 0 z', fill: C.teal }));
-        label(g, 152, 68, '5–10 mL'); label(g, 240, 32, 'one colony, 12–16 h,'); label(g, 240, 46, '200–220 rpm, with antibiotic');
+        label(g, 152, 68, '5–10 mL'); label(g, 236, 32, 'one colony, 12–16 h,'); label(g, 236, 46, '200–220 rpm, with antibiotic');
       } else if (kind === 'expand') {
         flaskShape(70, 70, 28, null);
-        g.append(svg('path', { d: 'M 48 54 l 44 0 l 8 16 l -60 0 z', fill: C.teal }));
-        g.append(svg('path', { d: 'M 42 70 l 56 0', stroke: C.navy, 'stroke-width': 2 }));
+        g.append(svg('path', { d: 'M 41.6 66 l 56.8 0 l 3.2 4 l -63.2 0 z', fill: C.teal }));   // a fifth of a cone is a thin layer
+        g.append(svg('path', { d: 'M 52 70 l 4 -7 l 4 7 M 80 70 l 4 -7 l 4 7', fill: C.glass, stroke: C.navy, 'stroke-width': 1.5 }));   // the baffles
+        g.append(svg('path', { d: 'M 38 70 l 64 0', stroke: C.navy, 'stroke-width': 2 }));
         label(g, 70, 82, 'a fifth full, baffled');
         g.append(svg('path', { d: 'M 120 30 q 10 -8 20 0 q 10 8 20 0', fill: 'none', stroke: C.link, 'stroke-width': 2 }));
         label(g, 150, 20, 'air in, as it swirls');
         label(g, 230, 44, '0.5–1 L at 37 °C, 200 rpm,'); label(g, 230, 58, 'to OD600 0.6–0.8 in 2–3 h');
       } else if (kind === 'induce') {
         flaskShape(80, 70, 26, null);
-        g.append(svg('path', { d: 'M 58 56 l 42 0 l 7 14 l -56 0 z', fill: C.teal }));
+        g.append(svg('path', { d: 'M 53.4 66 l 53.2 0 l 3 4 l -59.2 0 z', fill: C.teal }));
         g.append(svg('circle', { cx: 80, cy: 14, r: 7, fill: C.flame, stroke: C.navy, 'stroke-width': 1.5 }));
         arrow(g, 80, 22, 80, 34, C.flame);
-        label(g, 150, 20, 'IPTG');
-        g.append(svg('rect', { x: 150, y: 44, width: 22, height: 30, rx: 2, fill: C.glass, stroke: C.navy, 'stroke-width': 2 }));
-        label(g, 161, 84, '1 mL kept');
+        label(g, 104, 17, 'IPTG');
+        g.append(svg('rect', { x: 150, y: 38, width: 22, height: 30, rx: 2, fill: C.glass, stroke: C.navy, 'stroke-width': 2 }));
+        label(g, 161, 80, '1 mL kept');
         label(g, 243, 44, 'the before sample,'); label(g, 243, 58, 'taken first, every time');
       } else if (kind === 'harvest') {
         g.append(svg('path', { d: 'M 70 14 l 36 0 l -4 40 l -28 0 z', fill: C.glass, stroke: C.navy, 'stroke-width': 2 }));
@@ -253,7 +254,7 @@
         label(g, 88, 70, 'the pellet');
         g.append(svg('circle', { cx: 190, cy: 40, r: 26, fill: 'none', stroke: C.line, 'stroke-width': 10 }));
         g.append(svg('path', { d: 'M 190 14 a 26 26 0 0 1 22 12', fill: 'none', stroke: C.link, 'stroke-width': 10 }));
-        label(g, 190, 78, '4,000–5,000 x g, 4 °C');
+        label(g, 190, 82, '4,000–5,000 x g, 4 °C');
       } else if (kind === 'lyse') {
         g.append(svg('rect', { x: 110, y: 20, width: 80, height: 44, rx: 4, fill: C.glass, stroke: C.navy, 'stroke-width': 2 }));
         g.append(svg('rect', { x: 142, y: 4, width: 16, height: 22, rx: 2, fill: C.steel, stroke: C.navy, 'stroke-width': 2 }));
@@ -263,14 +264,14 @@
         label(g, 243, 40, 'then clear it'); label(g, 243, 54, 'at high speed');
       } else {
         var lanes = ['before', 'after', 'lysate', 'pellet'];
-        g.append(svg('rect', { x: 60, y: 10, width: 180, height: 56, fill: C.pale, stroke: C.navy, 'stroke-width': 1.5 }));
+        g.append(svg('rect', { x: 60, y: 14, width: 180, height: 54, fill: C.pale, stroke: C.navy, 'stroke-width': 1.5 }));
         lanes.forEach(function (n, i) {
           var x = 70 + i * 44;
-          [18, 30, 48].forEach(function (y) { g.append(svg('rect', { x: x, y: y, width: 30, height: 3, fill: C.steel, opacity: 0.6 })); });
-          if (i >= 1) g.append(svg('rect', { x: x, y: 38, width: 30, height: 6, fill: i === 3 ? C.steel : C.gold }));
-          label(g, x + 15, 78, n);
+          [21, 33, 52].forEach(function (y) { g.append(svg('rect', { x: x, y: y, width: 30, height: 3, fill: C.steel, opacity: 0.6 })); });
+          if (i >= 1) g.append(svg('rect', { x: x, y: 41, width: 30, height: 6, fill: i === 3 ? C.steel : C.gold }));
+          label(g, x + 15, 80, n);
         });
-        label(g, 150, 8, 'your band, in gold');
+        label(g, 150, 10, 'your band, in gold');
       }
       return s;
     }
@@ -301,9 +302,9 @@
         if (item.curve === 'stall') {
           gg.append(svg('path', { d: 'M 30 68 Q 90 64 130 36 L 270 34', fill: 'none', stroke: C.line, 'stroke-width': 2, 'stroke-dasharray': '4 3' }));
           gg.append(svg('path', { d: 'M 30 68 Q 90 64 130 36 Q 170 34 200 46 L 270 54', fill: 'none', stroke: C.crit, 'stroke-width': 2.5 }));
-          gg.append(svg('path', { d: 'M 130 10 L 130 74', stroke: C.flame, 'stroke-width': 2, 'stroke-dasharray': '3 3' }));
-          label(gg, 130, 8, 'induced here');
-          label(gg, 232, 26, 'what you wanted'); label(gg, 232, 68, 'what happened');
+          gg.append(svg('path', { d: 'M 130 14 L 130 74', stroke: C.flame, 'stroke-width': 2, 'stroke-dasharray': '3 3' }));
+          label(gg, 130, 10, 'induced here');
+          label(gg, 232, 27, 'what you wanted'); label(gg, 226, 65, 'what happened');
         } else {
           [0, 1, 2, 3].forEach(function (i) {
             gg.append(svg('rect', { x: 50 + i * 50, y: 24 + i * 11, width: 30, height: 46 - i * 11, fill: C.link, opacity: 1 - i * 0.18 }));
@@ -317,10 +318,9 @@
       d.append(h);
       if (item.cells === 'efficiency') {
         [[60, 26], [100, 20], [140, 30], [180, 22], [220, 32], [80, 56], [120, 60], [160, 52], [200, 58], [240, 48]].forEach(function (q, i) {
-          host(h, 'hek', q[0], q[1], 0.42);
-          if (i % 3 === 0) h.append(svg('circle', { cx: q[0] + 1, cy: q[1], r: 4, fill: C.gold }));
+          host(h, 'hek', q[0], q[1] - 2, 0.56, i % 3 === 0 ? C.leaf : null);
         });
-        label(h, 150, 80, 'green where the plasmid was read: too few');
+        label(h, 150, 81, 'green where the plasmid was read: too few');
       } else {
         host(h, 'hek', 90, 38, 1.2);
         [[78, 32], [92, 44], [102, 30], [84, 46]].forEach(function (q) { h.append(svg('circle', { cx: q[0], cy: q[1], r: 4, fill: C.gold })); });
