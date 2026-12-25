@@ -53,7 +53,7 @@
       c.closePath(); c.fillStyle = g(18 + r() * 30, 0.92); c.fill(); c.strokeStyle = g(245, 0.55); c.lineWidth = 1.5; c.stroke();
     }
   }
-  function perArea(o) { return C / MASS * 6.022e-1 * 1e6 * Math.max(6, Math.min(o.t, 90)) / 1000 * (o.wet < 0.9 ? 0.25 : 1) * (o.few ? 0.12 : 1); } // per square micrometre
+  function perArea(o) { return C / MASS * 6.022e-1 * 1e6 * Math.max(6, Math.min(o.t, 90)) / 1000 * (o.wet < 0.9 ? 0.25 : 1) * (o.few ? 0.12 : 1) * (o.many ? 5 : 1); } // per square micrometre
   /* places for n particles; thin ice pushes them out of the middle of the hole (away from ex, ey) */
   function places(n, s, r, gap, ok) {
     var p = [], tries = n * 30;
@@ -75,7 +75,8 @@
         var x = s * 0.03 + i * w, y = s * 0.03 + j * w, u = (i + 0.5) / n * 2 - 1, v = (j + 0.5) / n * 2 - 1;
         if (Math.hypot(u, v) > 0.9) continue;
         var t = o.t * (1 + 0.55 * (u * Math.cos(tilt) + v * Math.sin(tilt)) + (r() - 0.5) * 0.25), m = w * 0.13, e = w - 2 * m;
-        var torn = r() < 0.012 || (o.broken && Math.hypot(u - 0.12, v + 0.1) < 0.34 + r() * 0.16);
+        if (o.mix) t = o.t * Math.exp((u * 0.8 + v * 0.6) * 1.9) * (0.9 + r() * 0.2);     // an atlas with everything in it, thin to thick
+        var torn = o.mix ? Math.hypot(u - 0.1, v + 0.62) < 0.2 : r() < 0.012 || (o.broken && Math.hypot(u - 0.12, v + 0.1) < 0.34 + r() * 0.16);
         if (torn) {
           c.fillStyle = g(252); c.fillRect(x + m, y + m, e, e);
           c.fillStyle = g(120); c.beginPath(); c.moveTo(x + m, y + m); c.lineTo(x + m + e * r(), y + m); c.lineTo(x + m, y + m + e * r()); c.fill();
@@ -137,7 +138,7 @@
       if (o.t > 3) {
         var n = perArea(o) * 0.16, a = Math.min(0.95, Math.max(0.2, 30 / t));
         if (o.t < 16) n *= 2;                              // the same protein, crowded where the ice is thicker
-        var at = o.clump ? clumps(n * 1.6, s, r, w) : places(n, s, r, t > 60 ? w * 0.25 : w * 0.85, o.t < 16 ? function (x, y) { return x + y * 0.4 > s * 0.93; } : null);
+        var at = o.clump ? clumps(n * 1.6, s, r, w) : places(n, s, r, o.many ? 0 : t > 60 ? w * 0.25 : w * 0.85, o.t < 16 ? function (x, y) { return x + y * 0.4 > s * 0.93; } : null);
         at.forEach(function (q) {
           var h = c.createRadialGradient(q[0], q[1], w * 0.42, q[0], q[1], w * 0.72); h.addColorStop(0, g(255, 0.26 * a)); h.addColorStop(1, g(255, 0)); c.fillStyle = h; c.fillRect(q[0] - w, q[1] - w, 2 * w, 2 * w);
           c.globalAlpha = a; if (sprites) c.drawImage(sprites[Math.floor(r() * 16)], q[0] - w / 2, q[1] - w / 2, w, w); c.globalAlpha = 1;
@@ -153,9 +154,9 @@
     return p;
   }
 
-  function paint(canvas, level, out, seed) {
-    canvas.width = canvas.height = SIZE;
-    draw[level](canvas.getContext('2d'), SIZE, out, rng(seed * 7 + level.length));
+  function paint(canvas, level, out, seed, size) {
+    size = size || SIZE; canvas.width = canvas.height = size;
+    draw[level](canvas.getContext('2d'), size, out, rng(seed * 7 + level.length));
   }
 
   /* the side view of the film while the paper takes the water away: 400 nm wide, height to scale with the protein */

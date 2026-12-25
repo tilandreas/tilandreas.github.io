@@ -17,8 +17,9 @@ const SIZES = [[320, 480], [360, 560], [375, 553], [390, 664], [430, 800], [640,
         for (const e of all) { const r = e.getBoundingClientRect(); if (r.left < -0.5 || r.top < -0.5 || r.right > W + 0.5 || r.bottom > H + 0.5) wrong.push(`${where}: ${e.id || e.tagName} is off the screen (${Math.round(r.left)} ${Math.round(r.top)} ${Math.round(r.right)} ${Math.round(r.bottom)})`); if (e.tagName !== 'svg' && e.scrollWidth > e.clientWidth + 1 && e.clientWidth) wrong.push(`${where}: "${e.textContent.slice(0, 40)}" is cut off`); if (e.tagName === 'BUTTON' && r.height < 44) wrong.push(`${where}: ${e.id} is too low to tap`); }
         for (const e of document.querySelectorAll('*')) if (e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)) wrong.push(`${where}: ${e.tagName} scrolls`);
       }
-      game.beats.forEach((b, i) => { game.show(i, true); look('beat ' + i, document.body); const free = $('ui').getBoundingClientRect().top - $('top').getBoundingClientRect().bottom; if (free < (b.shot || W > H ? 0 : H * 0.2)) wrong.push(`beat ${i}: only ${Math.round(free)} px left for the room`); });
-      $('ice').click(); for (let k = 0; k < 11; k++) { look('ice ' + k, $('book')); if ($('frame').offsetWidth < 130) wrong.push('ice picture is tiny'); $('fwd').click(); } $('leave').click();
+      game.beats.forEach((b, i) => { game.show(i, true); look('beat ' + i, document.body); const free = $('ui').getBoundingClientRect().top - $('top').getBoundingClientRect().bottom; if (free < (W > H || $('cards').className === 'big' ? 0   /* there the cards are the picture */ : H * 0.2)) wrong.push(`beat ${i}: only ${Math.round(free)} px left for the room`); });
+      $('ice').click(); for (let k = 0; k < 12; k++) { look('ice ' + k, $('book')); if ($('frame').offsetWidth < 130) wrong.push('ice picture is tiny'); $('fwd').click(); } $('leave').click();
+      $('name').click(); look('chapters', $('chapters')); $('stay').click();
       $('about').click(); for (const t of $('tabs').children) { t.click(); look('sources ' + t.textContent, $('sources')); }
       return wrong;
     });

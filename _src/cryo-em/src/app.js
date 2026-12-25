@@ -1,7 +1,7 @@
 /* The guided tour, one speech bubble at a time. The student chooses nothing: one button goes on, one goes back.
    A step is a list of beats. A beat is one bubble, and may bring
      pair   a good and a bad picture          tags   small labels pinned to things in the room
-     shot   one large picture of your grid    act    a movement in the room, started by the button
+     dive   the microscope picture behind it  act    a movement, started by the button
    Everything has to fit on a small phone without scrolling; test/fit.js checks every beat. Keep the texts short. */
 (function () {
   'use strict';
@@ -18,6 +18,7 @@
     good: { n: 'Good ice', ok: 1, o: { t: 36, wet: 1 }, l: ['image', 'hole', 'square', 'grid'], s: 'Even grey. Every protein stands alone.' },
     fine: { n: 'A little thicker', ok: 1, o: { t: 48, wet: 1 }, l: ['image', 'hole'], s: 'Less contrast, but still easy to see.' },
     thick: { n: 'Too thick', o: { t: 150, wet: 1 }, l: ['image', 'hole', 'square', 'grid'], s: 'Dark and grainy. The proteins are hidden.' },
+    black: { n: 'Far too thick', hide: 1, o: { t: 320, wet: 1 }, l: ['grid'], s: 'Almost every square is dark.' },
     thin: { n: 'Too thin', o: { t: 9, wet: 1 }, l: ['hole', 'image'], s: 'The middle is empty. Proteins crowd at the edge.' },
     dry: { n: 'Dried out', o: { t: 0, wet: 1 }, l: ['hole', 'square', 'image'], s: 'Bright, empty holes. The water is gone.' },
     crystal: { n: 'Crystals', o: { t: 45, wet: 1, crystal: 1 }, l: ['image', 'hole', 'square', 'grid'], s: 'Sharp patches and stripes. Frozen too slowly, or warmed up.' },
@@ -25,68 +26,94 @@
     broken: { n: 'Torn foil', o: { t: 38, wet: 1, broken: 1 }, l: ['grid', 'square'], s: 'White areas with ragged edges. The foil is gone.' },
     frost: { n: 'Frost', o: { t: 38, wet: 1, frost: 1 }, l: ['hole', 'image', 'square', 'grid'], s: 'Dark lumps on top. Water from the air landed here.' },
     clump: { n: 'Clumped protein', o: { t: 38, wet: 1, clump: 1 }, l: ['image', 'hole'], s: 'Good ice, but the proteins sit in heaps.' },
+    many: { n: 'Too crowded', o: { t: 45, wet: 1, many: 1 }, l: ['image', 'hole'], s: 'So many proteins that they lie on top of each other.' },
     few: { n: 'Too few proteins', o: { t: 36, wet: 1, few: 1 }, l: ['image', 'hole'], s: 'Good ice, but almost nothing in it.' }
   };
   function paint(c, level, o, seed, close) {               // close: twice as near, so that proteins show on a small card
     var z = close && level === 'image' ? 2 : 1, s = Ice.SIZE; if (z === 1) return Ice.paint(c, level, o, seed);
     var big = document.createElement('canvas'); Ice.paint(big, level, o, seed); c.width = c.height = s / z; c.getContext('2d').drawImage(big, s * 0.4, s * 0.25, s / z, s / z, 0, 0, s / z, s / z);
   }
-  function card(id, level, text) {
+  /* fix: instead of good or bad, the name of the problem and, below it, what to change */
+  function card(id, level, text, fix) {
     var k = KINDS[id], c = el('canvas', { role: 'img', 'aria-label': 'Simulated picture. ' + k.n + '. ' + k.s }); paint(c, level, k.o, rnd(), true);
-    return el('figure', { className: 'card ' + (k.ok ? 'ok' : 'no') }, [c, el('figcaption', {}, [el('b', { textContent: k.ok ? 'Good' : 'Bad' }), ' ' + (text || k.n)])]);
+    return el('figure', { className: 'card ' + (k.ok ? 'ok' : 'no') }, [c, el('figcaption', { className: fix ? 'fix' : '' }, [el('b', { textContent: fix || (k.ok ? 'Good' : 'Bad') }), ' ' + (text || k.n)])]);
   }
 
   /* ---------- the tour ---------- */
-  var GRID = [24, 0.28, 21.0], TOUR = [
-    { name: 'Hello', spot: 'room', beats: [
+  function mark(i, j, label, kind, d, below) { return { at: Dive.atlasAt(i, j), d: d, label: label, kind: kind, below: below }; }
+  var TOUR = [
+    /* ---- chapter 1: freezing ---- */
+    { name: 'Hello', ch: 1, spot: 'room', beats: [
       { t: 'Hi! Let’s freeze a protein, so that an electron microscope can see it.', go: 'Start', tags: [['Plunge-freezer', [0, 50, 7]]] },
       { t: 'We want ice as clear as glass. Not crystals.', pair: [['good', 'image', 'like glass'], ['crystal', 'image', 'crystals']] }] },
-    { name: 'Chamber', spot: 'freezer', beats: [
+    { name: 'Chamber', ch: 1, spot: 'freezer', beats: [
       { t: 'This chamber must be cold and damp. New filter paper goes in 20 minutes before.', tags: [['4 °C, 95 % humidity', [0, 41, 8]]] },
       { t: 'The water film is very thin. In dry air it is gone in a moment.', pair: [['good', 'hole', 'damp air'], ['dry', 'hole', 'dry air']] }] },
-    { name: 'Ethane', spot: 'ethane', beats: [
+    { name: 'Ethane', ch: 1, spot: 'ethane', beats: [
       { t: 'Liquid nitrogen cools the ethane. We stop just before it turns solid.', cool: true, tags: [['', [0, 14.6, 2]], ['Liquid nitrogen', [-5.4, 11.2, 4.6]]] },
       { t: 'Cold ethane freezes water in an instant. Too warm, and crystals grow.', pair: [['good', 'image', 'cold'], ['crystal', 'hole', 'too warm']] },
       { t: 'Careful! Ethane burns skin and eyes, and catches fire. Wear safety glasses, and train first.', warn: true }] },
-    { name: 'Glow discharge', spot: 'glow', beats: [
-      { t: 'New grids repel water, like a waxed car. Charged gas fixes that.', go: 'Switch it on', at: [-46, 19.5, 5], during: 'The purple light is the charged gas.', act: function (d) { D('glow', d); }, tags: [['30 seconds', [-40, 7, 10]]] },
-      { t: 'Now the water spreads evenly. Use the grids within 1 hour.', pair: [['good', 'square', 'treated'], ['uneven', 'square', 'untreated']] }] },
-    { name: 'Pick up', spot: 'dish', beats: [
+    { name: 'Glow discharge', ch: 1, spot: 'glow', beats: [
+      { t: 'New grids repel water, like a waxed car. Charged gas fixes that.', go: 'Switch it on', at: [-46, 19.5, 5], during: 'The purple light is the charged gas.', act: function (d) { D('glow', d); }, tags: [['90 seconds', [-40, 7, 10]]] },
+      { t: 'Now the water spreads evenly. Use the grids within 20 minutes.', pair: [['good', 'square', 'treated'], ['uneven', 'square', 'untreated']] }] },
+    { name: 'Pick up', ch: 1, spot: 'dish', beats: [
       { t: 'This is a grid. Its foil has tiny holes, and the protein will freeze in them.', tags: [['3 mm wide', [24, 0.28, 20.74]]] },
       { t: 'Hold only the rim! The foil tears at a touch.', pair: [['good', 'grid', 'whole'], ['broken', 'grid', 'torn']] },
       { t: 'Gently, by the rim.', go: 'Pick it up', at: [24, 0.28, 21.28], during: 'Into the damp chamber.', act: function (d) { D('hover'); D('pick', d); }, tags: [] }] },
-    { name: 'Sample', spot: 'side', beats: [
+    { name: 'Sample', ch: 1, spot: 'side', beats: [
       { t: 'A tiny drop of protein goes on the foil side. The tip must not touch the grid.', go: 'Add the drop', at: [3.4, 25.5, 4], during: 'The drop spreads over the whole grid.', act: function (d) { D('goTo', 'freezer', 1.2); D('pipette', d); }, tags: [['3 µL', [-1.5, 22.2, 3]]] },
       { t: 'The protein must be pure. Freezing cannot repair clumps.', pair: [['good', 'image', 'single'], ['clump', 'image', 'clumps']] }] },
-    { name: 'Blot and plunge', spot: 'side', beats: [
-      { t: 'Paper drinks the water for 3 seconds. Then the grid drops. Ready?', go: 'Blot and plunge', at: [2.6, 23.4, 3], act: plunge, tags: [['Filter paper', [-4.6, 27.4, 2]]] },
+    { name: 'Blot and plunge', ch: 1, spot: 'side', beats: [
+      { t: 'Paper drinks the water for 6 seconds. Then the grid drops. Ready?', go: 'Blot and plunge', at: [2.6, 23.4, 3], act: plunge, tags: [['Filter paper', [-4.6, 27.4, 2]]] },
       { t: 'Frozen! Too much water left makes thick ice that hides the protein.', pair: [['good', 'image', 'just right'], ['thick', 'image', 'too thick']] },
       { t: 'Too little water, and the proteins are pushed to the edge.', pair: [['good', 'hole', 'just right'], ['thin', 'hole', 'too thin']] }] },
-    { name: 'Store', spot: 'pool', beats: [
+    { name: 'Store', ch: 1, spot: 'pool', beats: [
       { t: 'Now into the grid box. Stay low, in the cold gas.', go: 'Move it', at: [4.7, 13.4, 2.6], during: 'Low and quick.', act: function (d) { D('stow', d); }, tags: [] },
       { t: 'Lift it into the room, and frost lands on it.', pair: [['good', 'hole', 'kept low'], ['frost', 'hole', 'frost']] },
-      { t: 'Keep it below −160 °C from now on. If it warms up, crystals grow and never go away.', pair: [['good', 'image', 'kept cold'], ['crystal', 'image', 'warmed']] }] },
-    { name: 'Look', spot: 'scope', beats: [
-      { t: 'Your grid is in the microscope. Let’s go closer and closer.', tags: [['Electron microscope', [24, 84, -140]]] },
-      { t: 'The whole grid. Most squares are even and grey. Good!', shot: 'grid' },
-      { t: 'One square. All the holes look alike.', shot: 'square' },
-      { t: 'One hole. Clear ice, with protein everywhere.', shot: 'hole' },
-      { t: 'And here they are! Each small ring is one apoferritin, 12 nm wide.', shot: 'image' },
-      { t: 'Well done! Now see everything that can go wrong.', go: 'Good and bad ice', end: true }] }
+      { t: 'Keep it below −160 °C from now on. If it warms up, crystals grow and never go away.', pair: [['good', 'image', 'kept cold'], ['crystal', 'image', 'warmed']] },
+      { t: 'Your grid is frozen! But is it any good? Let’s find out.', go: 'Screen the grid' }] },
+    /* ---- chapter 2: screening ---- */
+    { name: 'Load', ch: 2, spot: 'pool', beats: [
+      { t: 'Is the grid any good? We check before we collect data. This is called screening.', tags: [['Frozen grids', [4.7, 12.6, 2.6]]] },
+      { t: 'A stiff ring is clipped around each grid. Then it goes into the microscope, always cold.', go: 'Load the grid', at: [4.7, 13.4, 2.6], during: 'Cold all the way.', act: function (d) { D('goTo', 'scope', 2.4, d); }, tags: [] }] },
+    { name: 'Atlas', ch: 2, spot: 'scope', beats: [
+      { t: 'First a map. Many small pictures together show the whole grid. We call it the atlas.', dive: 'grid', see: { reveal: true } },
+      { t: 'Read the greys. Dark: thick ice. Very bright: no ice, or no foil.', dive: 'grid', see: { marks: [mark(12, 11, 'Too thick', 'no', 0.2), mark(8, 3, 'Torn', 'no', 0.2), mark(7, 7, 'Good', 'ok', 0.24, true)] } },
+      { t: 'Many even, grey squares? Keep the grid. Almost all dark? Take the next one.', dive: 'grid', pair: [['good', 'grid', 'keep it'], ['black', 'grid', 'next grid']] }] },
+    { name: 'Squares', ch: 2, spot: 'scope', beats: [
+      { t: 'We look at 3 squares: thinner, medium and thicker ice. So we learn which is best.', dive: 'grid', see: { marks: [mark(4, 5, 'Thinner', '', 0.08), mark(7, 7, 'Medium', '', 0.08, true), mark(10, 9, 'Thicker', '', 0.08, true)] } },
+      { t: 'Let’s go into the medium one.', go: 'Zoom in', dive: 'grid', see: { marks: [mark(7, 7, '', '', 0.08)] }, during: 'Closer …', act: function (d) { dive.show('square', {}, d); } },
+      { t: 'One square, full of holes. It must be whole. No cracks!', dive: 'square', pair: [['good', 'square', 'whole'], ['broken', 'square', 'cracked']] },
+      { t: 'Is it clean? Frost and crystals hide the protein.', dive: 'square', pair: [['good', 'square', 'clean'], ['frost', 'square', 'frost']] }] },
+    { name: 'Holes', ch: 2, spot: 'scope', beats: [
+      { t: 'Now 2 holes near the middle of the square.', go: 'Zoom in', dive: 'square', see: { marks: [{ at: Dive.holeAt(4, 4), d: 0.1, label: '1' }, { at: Dive.holeAt(5, 4), d: 0.1, label: '2' }] }, during: 'Closer …', act: function (d) { dive.show('hole', {}, d); } },
+      { t: 'One hole. We want proteins everywhere in it, not only at the edge.', dive: 'hole', pair: [['good', 'hole', 'all over'], ['thin', 'hole', 'edge only']] }] },
+    { name: 'Test image', ch: 2, spot: 'scope', beats: [
+      { t: 'Even closer. Now we take one test picture.', go: 'Take a picture', dive: 'hole', see: { marks: [{ at: [0.5, 0.5], d: 0.3 }] }, during: 'Closer …', act: function (d) { dive.show('image', {}, d); } },
+      { t: 'There they are! Each small ring is one apoferritin, 12 nm wide.', dive: 'image', see: { flash: true } },
+      { t: 'The best picture: many proteins side by side, none on top of each other.', dive: 'image', pair: [['good', 'image', 'spread out'], ['many', 'image', 'crowded']] },
+      { t: 'And enough of them. Empty pictures cost time.', dive: 'image', pair: [['good', 'image', 'enough'], ['few', 'image', 'too few']] },
+      { t: 'Last check: is it really clear ice? Stripes mean crystals.', dive: 'image', pair: [['good', 'image', 'clear'], ['crystal', 'image', 'crystals']] }] },
+    { name: 'Decide', ch: 2, spot: 'scope', beats: [
+      { t: 'This grid is good! We mark the best squares. Here we collect data.', dive: 'grid', see: { marks: [[7, 7], [6, 8], [8, 6], [7, 8], [6, 7], [8, 7], [5, 9], [9, 5], [7, 6]].map(function (p) { return mark(p[0], p[1], '', 'ok', 0.064); }) } },
+      { t: 'A bad grid helps too. It tells you what to change next time.', pair: [['thick', 'image', 'Blot longer', 'Too thick'], ['thin', 'hole', 'Blot shorter', 'Too thin']], go: 'Next' },
+      { t: 'Not enough protein, or a mound in each square? This helps.', pair: [['few', 'image', 'More protein', 'Too few'], ['uneven', 'square', 'Treat again', 'Uneven']], go: 'Next' },
+      { t: 'Freeze several grids each time. Not all will be good, and that is normal. Well done!', go: 'Good and bad ice', end: true }] }
   ];
   var BEATS = []; TOUR.forEach(function (s, i) { s.beats.forEach(function (b, k) { b.step = i; b.k = k; b.i = BEATS.length; b.done = s.beats.slice(0, k).some(function (x) { return x.act; }); BEATS.push(b); }); });
   /* where the camera stands once a movement is over */
-  var AFTER = { 'Pick up': 'freezer', Sample: 'grid', 'Blot and plunge': 'splash' };
+  var AFTER = { 'Pick up': 'freezer', Sample: 'grid', 'Blot and plunge': 'splash', Load: 'scope' };
 
-  var S = { at: 0 }, run = 0, timer = 0, seed = rnd(), room = new Room($('gl'), $('labels'), calm);
+  var S = { at: 0, n: BEATS.length }, run = 0, timer = 0, room = new Room($('gl'), $('labels'), calm);
+  var dive = new Dive($('dive'), $('marks'), calm);
   if (!room.ok) document.body.classList.add('no3d');
   /* without WebGL the movements are skipped and the texts still work */
   function D(name) { var a = [].slice.call(arguments, 1); if (room.ok) return room[name].apply(room, a); a.reverse().some(function (f) { if (typeof f === 'function') { f(); return true; } }); }
 
   function say(text, warn) { $('words').textContent = text; $('bubble').classList.toggle('warn', !!warn); if (!calm()) { $('bubble').classList.remove('pop'); void $('bubble').offsetWidth; $('bubble').classList.add('pop'); } }
-  function cards(list) { var c = $('cards'); c.textContent = ''; c.className = list.length === 1 ? 'one' : ''; list.forEach(function (x) { c.append(x); }); frame(); }
+  function cards(list) { var c = $('cards'); c.textContent = ''; c.className = list.length === 1 ? 'one' : BEATS[S.at].dive || BEATS[S.at].step > 8 ? 'big' : ''; list.forEach(function (x) { c.append(x); }); frame(); }
   /* the room moves up, so that what matters is never behind the bubble */
-  function frame() { room.pad = $('ui').offsetHeight + 8; room.head = $('top').offsetHeight; }
+  function frame() { room.pad = $('ui').offsetHeight + 8; room.head = $('top').offsetHeight; dive.pad = $('talk').offsetHeight + $('nav').offsetHeight + 30; dive.head = room.head; dive.wake(); }
   function buttons(go, act) { var n = $('next'), b = $('back'); n.hidden = !go; n.textContent = go || ''; n.onclick = act || null; b.hidden = !go || S.at === 0; }
   function pins(list, hot) { return room.ok ? room.hot((list || []).map(function (t) { return { label: t[0], at: t[1], tag: true }; }).concat(hot || [])) : []; }
 
@@ -98,10 +125,12 @@
   /* fresh: the room is not already in the right state, because we came from another step or went back */
   function show(i, fresh) {
     clearInterval(timer); var mine = ++run, b = BEATS[i], s = TOUR[b.step]; S.at = i; save();
-    if (fresh) { pose(b.step, b.done); D('goTo', b.done && AFTER[s.name] || s.spot, i ? 1.3 : 0.01); }
+    room.paused = !!b.dive;
+    if (fresh) { var spot = b.done && AFTER[s.name] || s.spot; pose(b.step, b.done); if (b.dive) D('set', spot); else D('goTo', spot, i ? 1.3 : 0.01); }
+    if (b.dive) dive.show(b.dive, b.pair ? { dark: true } : b.see); else dive.hide();
     progress(b.step); say(b.t, b.warn);
-    cards(b.pair ? b.pair.map(function (p) { return card.apply(null, p); }) : b.shot ? [shot(b.shot)] : []);
-    var label = b.go || (b.pair || b.shot ? 'Got it' : 'Next');
+    cards(b.pair ? b.pair.map(function (p) { return card.apply(null, p); }) : []);
+    var label = b.go || (b.pair ? 'Got it' : 'Next');
     function next() {
       if (mine !== run) return; clearInterval(timer);
       if (b.end) return library();
@@ -111,18 +140,14 @@
     }
     function go(k) { show(k, BEATS[k].step !== b.step); }
     buttons(label, next); frame();
-    var nodes = pins(b.tags, b.act ? [{ label: b.go, at: b.at, act: next }] : []);
+    var nodes = pins(b.tags, b.act && b.at ? [{ label: b.go, at: b.at, act: next }] : []);
     if (b.cool) cool(nodes[0]);
     if (i) $('next').focus({ preventScroll: true });
   }
   function back() { if (S.at) show(S.at - 1, true); }
-  function shot(level) {
-    var c = el('canvas', { role: 'img', 'aria-label': 'Simulated picture of your grid: ' + LEVELS[level] }); paint(c, level, { t: Model.thickness(P.blot, P.hum).t, wet: 1 }, seed);
-    return el('figure', { className: 'card' }, [c, el('figcaption', { textContent: LEVELS[level] })]);
-  }
   function progress(at) {
-    $('name').textContent = TOUR[at].name; var ol = $('steps'); ol.textContent = ''; ol.setAttribute('aria-label', 'Step ' + (at + 1) + ' of ' + TOUR.length);
-    TOUR.forEach(function (t, k) { ol.append(el('li', { className: k < at ? 'done' : k === at ? 'now' : '' })); });
+    $('name').textContent = TOUR[at].name; var ol = $('steps'); ol.textContent = ''; ol.setAttribute('aria-label', 'Chapter ' + TOUR[at].ch + ', ' + TOUR[at].name);
+    TOUR.forEach(function (t, k) { if (t.ch === TOUR[at].ch) ol.append(el('li', { className: k < at ? 'done' : k === at ? 'now' : '' })); });
   }
 
   /* the ethane cools by itself and stops at the right place */
@@ -154,7 +179,7 @@
   }
 
   /* ---------- good and bad ice: one picture at a time ---------- */
-  var ids = Object.keys(KINDS), at = 0, turn = 0;
+  var ids = Object.keys(KINDS).filter(function (k) { return !KINDS[k].hide; }), at = 0, turn = 0;
   function library() { at = turn = 0; $('book').hidden = false; room.paused = true; page(); $('fwd').focus({ preventScroll: true }); }
   function page() {
     var k = KINDS[ids[at]], l = k.l[turn % k.l.length], c = $('pic'); paint(c, l, k.o, rnd()); c.setAttribute('aria-label', 'Simulated picture. ' + k.n);
@@ -163,9 +188,13 @@
   $('fwd').onclick = function () { at = (at + 1) % ids.length; turn = 0; page(); };
   $('prev').onclick = function () { at = (at + ids.length - 1) % ids.length; turn = 0; page(); };
   $('more').onclick = function () { turn++; page(); };
-  $('leave').onclick = function () { $('book').hidden = true; room.paused = false; if (BEATS[S.at].end) { seed = rnd(); show(0, true); } };
+  $('leave').onclick = function () { $('book').hidden = true; room.paused = !!BEATS[S.at].dive; if (BEATS[S.at].end) show(0, true); };
   $('ice').onclick = library;
   $('back').onclick = back;
+
+  /* ---------- the two chapters ---------- */
+  $('name').onclick = function () { $('chapters').showModal(); }; $('stay').onclick = function () { $('chapters').close(); };
+  [1, 2].forEach(function (n) { $('ch' + n).onclick = function () { $('chapters').close(); show(BEATS.filter(function (b) { return TOUR[b.step].ch === n; })[0].i, true); }; });
 
   /* ---------- sources, in three short pages ---------- */
   function tab(n) { [].forEach.call($('sources').querySelectorAll('section'), function (s, i) { s.hidden = i !== n; }); [].forEach.call($('tabs').children, function (b, i) { b.setAttribute('aria-pressed', i === n); }); }
@@ -175,7 +204,7 @@
   /* ---------- start ---------- */
   function save() { var h = window.claude && window.claude.hot; if (h && h.snapshot && !save.on) { save.on = true; h.snapshot(function () { return S; }); } }
   window.addEventListener('resize', frame);
-  function boot(d) { show(d && BEATS[d.at] ? d.at : 0, true); document.body.classList.add('ready'); }
-  window.game = { state: function () { return S; }, room: room, beats: BEATS, show: show };        // for the tests
+  function boot(d) { dive.fresh(rnd()); show(d && d.n === BEATS.length && BEATS[d.at] ? d.at : 0, true); document.body.classList.add('ready'); }
+  window.game = { state: function () { return S; }, room: room, dive: dive, beats: BEATS, show: show };        // for the tests
   Ice.load($('sprites').src, function () { var h = window.claude && window.claude.hot; if (h && h.ready) h.ready(boot); else boot(h && h.data); });
 })();

@@ -1,7 +1,7 @@
-# Cryo-EM: freeze a grid
+# Cryo-EM: freeze and screen
 
-A first-person 3D walk-through of cryo-EM for students who are new to it. This is the sample of the first step,
-plunge-freezing. **It is not on the site.** The lab tries it as a private artifact first; `build.py` writes only to
+A first-person 3D walk-through of cryo-EM for students who are new to it. This is a sample with two
+chapters, plunge-freezing and screening. **It is not on the site.** The lab tries it as a private artifact first; `build.py` writes only to
 `dist/`, which Git ignores.
 
 ## What was agreed with the lab (25 December 2026)
@@ -16,13 +16,15 @@ plunge-freezing. **It is not on the site.** The lab tries it as a private artifa
   speech bubble, labels sit on the things themselves, and pictures come as cards. Keep a bubble under about 90
   characters. `test/fit.js` fails when anything is cut off or needs scrolling.
 - Many good and bad examples, always marked as simulated or real.
-- Still to build once the lab likes the sample: screening, data collection, 2D classification, a short 3D
+- Still to build, each as a chapter in `TOUR`: data collection, 2D classification, a short 3D
   reconstruction, model building. Then the door from the EM suite of the lab world.
 
 ## Files
 
 - `src/model.js` the settings of the protocol and the thickness of the film. `src/ice.js` the simulated images and the side view of the film.
   `src/scene.js` the room, the places to stand and the movements. `src/app.js` the steps as short beats (`TOUR`), and the ice examples.
+- `src/dive.js` the zoom from the whole grid to a square, a hole and an image. The places where one picture sits in the
+  next (`DOWN`) follow the drawings in `ice.js`: change one and the other has to follow.
 - `src/particles.png` 16 views computed from PDB 7A4M by `tools/particles.py`.
 
 ## Commands
@@ -41,7 +43,10 @@ The page's Sources window says what is published, what is simulated and what is 
 - The GP2 manual could not be opened from the build environment. The order of steps comes from a published paper on the
   GP2 (10.1039/d2fd00060a). To check against the manual: which side the paper touches, where the grid box stands, and
   how the ethane temperature is controlled.
-- The settings are those of Passmore & Russo (2016), except 95 % humidity, the highest value the GP2 paper gives. If the
-  lab sends its own protocol, change `PROTOCOL` in `src/model.js`, the bubbles in `src/app.js` and the Sources window.
+- Settings and screening routine: Haynes and others (10.1016/j.jsb.2024.108068), who optimised apoferritin on a Leica GP2:
+  4 °C, 95 % humidity, 3 µL, about 8.5 mg/mL, 6 s blot, 90 s glow discharge used within 20 minutes; an atlas, 3 squares
+  across the range of ice thickness, 2 holes near the middle of each. Their glow discharge is for their instrument.
+  Handling, ethane and warnings: Passmore & Russo (10.1016/bs.mie.2016.04.011). If the lab sends its own protocol, change
+  `PROTOCOL` in `src/model.js`, the bubbles in `src/app.js` and the Sources window.
 - Blot time against ice thickness and the amount of protein are illustrative.
 - No real micrographs yet. Not tried on a real phone.
