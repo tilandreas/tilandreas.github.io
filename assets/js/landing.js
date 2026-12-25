@@ -35,6 +35,7 @@
     var i = new Image();
     i.className = 'still';
     i.alt = '';
+    i.onerror = function () { i.remove(); };
     i.src = cv.dataset.still;
     cv.replaceWith(i);
   }
