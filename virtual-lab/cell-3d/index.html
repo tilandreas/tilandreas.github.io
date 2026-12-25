@@ -1,0 +1,1826 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>The cell in 3D – Sørensen lab</title>
+<meta name="description" content="A 3D model of an animal cell: turn it, zoom in and tap a part to see what it does.">
+<link rel="icon" href="../../assets/images/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="../../assets/css/site.css">
+<style>
+/* The model fills the window. On it lie a header, a row of tools, a list of the parts that opens on request, and one speech
+   bubble that points at the chosen part. */
+:root { color-scheme: dark; --deep: #071d23; --card: rgba(9, 38, 46, .93); --edge: rgba(170, 215, 222, .2); --text: #eef5f5; --soft: #b3cacf; --gold: #e3b341; }
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body { background: var(--deep); color: var(--text); font: 400 16px/1.5 Outfit, system-ui, sans-serif; overflow: hidden; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; margin: 0; }
+button:focus-visible, a:focus-visible, canvas:focus-visible, summary:focus-visible { outline: 2px solid var(--gold); outline-offset: 2px; }
+canvas:focus-visible { outline-offset: -3px; }
+#stage { position: fixed; inset: 0; }
+#view { width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; }
+#view:active { cursor: grabbing; }
+#view.hit { cursor: pointer; }
+header { position: fixed; top: 0; left: 0; right: 0; display: flex; align-items: baseline; gap: 14px; padding: 16px 22px 34px; background: linear-gradient(rgba(4, 20, 25, .72), rgba(4, 20, 25, 0)); pointer-events: none; }
+header > * { pointer-events: auto; }
+.brand { color: var(--soft); text-decoration: none; font-size: 15px; white-space: nowrap; }
+a.brand:hover { color: var(--text); }
+h1 { margin: 0; padding: 0; font-size: 21px; font-weight: 600; line-height: 1.2; letter-spacing: 0; text-transform: none; color: var(--text); }
+h1::after { content: none; }
+/* what a part does, in a bubble that points at it */
+#bubble { position: fixed; left: 0; top: 0; width: max-content; max-width: min(300px, calc(100vw - 24px)); padding: 13px 46px 15px 18px; border-radius: 18px; background: #f7fbfb; color: #10262c; box-shadow: 0 10px 34px rgba(2, 14, 18, .45); }
+#bubble h2 { margin: 0 0 3px; font-size: 19px; line-height: 1.2; font-weight: 600; letter-spacing: 0; text-transform: none; color: #0c2f38; outline: none; }
+#bubble h2::after { content: none; }
+#bubble h2.quiet { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#bubble p { margin: 0; font-size: 16px; line-height: 1.4; color: #2b434a; max-width: none; }
+#bubble i { position: absolute; width: 20px; height: 20px; margin: -10px; background: #f7fbfb; border-radius: 3px; transform: rotate(45deg); }
+#bubble > * { position: relative; } #bubble > i { position: absolute; z-index: -1; } #bubble { isolation: isolate; }
+#bubble .x { position: absolute; right: 4px; top: 4px; width: 40px; height: 40px; border-radius: 20px; font-size: 22px; line-height: 1; color: #51606b; }
+#bubble .x:hover { color: #10262c; background: #e3ecee; }
+#bubble .how { display: block; min-height: 42px; margin: 11px 0 3px; padding: 8px 16px; border-radius: 21px; background: #0b5a6e; color: #fff; font-size: 16px; font-weight: 500; }
+#bubble .how + .how { background: none; color: #0b5a6e; box-shadow: inset 0 0 0 1.5px #a9c3ca; margin-top: 7px; }
+#bubble .how:hover, #bubble .how + .how:hover { color: #fff; background: #0c2f38; }
+#bubble .dots { display: flex; margin: 6px -38px -10px -9px; } #bubble .dots button { flex: 0 1 24px; min-width: 0; padding: 0; height: 36px; display: grid; place-content: center; }
+#bubble .dots button::before { content: ''; width: 9px; height: 9px; border-radius: 5px; background: #b4c5ca; } #bubble .dots button[aria-current]::before { width: 20px; background: #0b7485; }
+#bubble .dots button.more { flex: none; width: auto; white-space: nowrap; margin-left: auto; padding: 0 10px; font-size: 15px; font-weight: 500; color: #0b5a6e; text-decoration: underline; text-underline-offset: 3px; } #bubble .dots button.more::before { content: none; }
+#bubble.wide { max-width: min(400px, calc(100vw - 24px)); max-height: calc(100vh - 130px); overflow-y: auto; overscroll-behavior: contain; } #bubble.wide i { display: none; }
+#bubble .text { margin: 8px -26px 0 0; padding-top: 8px; border-top: 1px solid #d5e0e3; } #bubble .text p { font-size: 15px; margin-bottom: 8px; } #bubble .text .from { font-size: 13px; color: #51606b; } #bubble .text a { color: #0b5a6e; }
+#bubble .tag { display: inline-block; margin: 2px 0 5px; padding: 2px 10px 3px; border-radius: 11px; background: #f6e3b0; color: #4a3705; font-size: 13px; font-weight: 500; line-height: 1.3; }
+#labels .mark::after { content: none; } #labels .mark { background: #f6e3b0; color: #33270a; font-weight: 500; }
+#labels .mark.name { background: rgba(5, 24, 30, .84); color: #eef5f5; font-weight: 400; }
+#bubble.pop { animation: pop .28s cubic-bezier(.3, 1.5, .6, 1); }
+@keyframes pop { from { opacity: 0; scale: .82; } }
+@media (prefers-reduced-motion: reduce) { #bubble.pop { animation: none; } }
+/* over the tools, at the right, while a film plays */
+#skip { position: fixed; right: 18px; bottom: 18px; min-height: 42px; padding: 8px 18px; border-radius: 21px; background: #f7fbfb; color: #0b5a6e; font-size: 16px; font-weight: 500; line-height: 1.2; box-shadow: 0 6px 22px rgba(2, 14, 18, .45); }
+#skip:hover { background: #fff; color: #0c2f38; }
+/* the arrow that says where to begin */
+#start { position: fixed; left: 0; top: 0; padding: 8px 15px 9px; min-height: 40px; border-radius: 20px; background: var(--gold); color: #182226; font-size: 16px; font-weight: 600; line-height: 1.2; white-space: nowrap; box-shadow: 0 6px 22px rgba(2, 14, 18, .5); }
+#start::after { content: ''; position: absolute; left: 50%; top: calc(100% - 2px); margin-left: -11px; border: 11px solid transparent; border-top: 15px solid var(--gold); border-bottom: 0; }
+#start { animation: nod 1.5s ease-in-out infinite; }
+#start:hover { background: #efc35a; } #start:hover::after { border-top-color: #efc35a; }
+@keyframes nod { 50% { margin-top: -9px; } }
+@media (prefers-reduced-motion: reduce) { #start { animation: none; } }
+#list { position: fixed; left: 18px; bottom: 70px; width: min(430px, calc(100vw - 20px)); max-height: calc(100% - 140px); overflow-y: auto; overscroll-behavior: contain; background: var(--card); border: 1px solid var(--edge); border-radius: 14px; padding: 16px; }
+#list p { margin: 14px 0 0; font-size: 14px; line-height: 1.45; color: var(--soft); max-width: none; }
+.chips { display: flex; flex-wrap: wrap; gap: 7px; }
+.chip { min-height: 38px; padding: 6px 13px; border: 1px solid var(--edge); border-radius: 19px; font-size: 15px; text-align: left; line-height: 1.25; }
+.chip:hover { background: rgba(170, 215, 222, .14); }
+.chip:disabled { opacity: .45; cursor: default; background: none; }
+.chip[aria-current] { border-color: var(--gold); }
+#tools { position: fixed; left: 18px; bottom: 18px; display: flex; flex-wrap: wrap; gap: 8px; }
+#tools button { min-height: 42px; min-width: 42px; padding: 8px 14px; border: 1px solid var(--edge); border-radius: 9px; background: var(--card); font-size: 15px; line-height: 1.2; }
+#tools button:hover { background: #14505e; }
+#tools button[aria-expanded=true], #tools button[aria-pressed=true] { border-color: var(--gold); }
+#labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
+#labels span { position: absolute; left: 0; top: 0; padding: 4px 9px 5px; border-radius: 7px; background: rgba(5, 24, 30, .74); font-size: 14px; line-height: 1.2; white-space: nowrap; }
+#labels span::after { content: ''; position: absolute; left: 50%; top: 100%; width: 1px; height: 15px; background: rgba(238, 245, 245, .75); }
+#load, #fail { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; padding: 24px; pointer-events: none; }
+#fail { place-content: start center; padding-top: 110px; }
+[hidden] { display: none !important; }
+@media (max-width: 820px) {
+  header { padding: 11px 14px 26px; gap: 10px; } h1 { font-size: 18px; } .brand { font-size: 14px; }
+  #tools { left: 10px; right: 10px; bottom: 12px; gap: 6px; } #tools button { padding: 6px 9px; min-height: 42px; min-width: 40px; font-size: 14px; } #list { left: 10px; bottom: 62px; }
+  #tIn, #tOut { display: none; } #skip { right: 10px; bottom: 64px; }
+  #labels span { font-size: 13px; padding: 3px 7px 4px; }
+}
+@media (max-width: 389px) { #tools { left: 8px; right: 8px; gap: 4px; flex-wrap: nowrap; } #tools button { flex: 1 1 auto; min-width: 0; padding: 6px 3px; font-size: 13px; white-space: nowrap; } }
+</style>
+</head>
+<body>
+<div id="stage"><canvas id="view" tabindex="0" aria-label="A 3D model of an animal cell, cut open. Drag to turn it, pinch or scroll to zoom, and tap a part to read about it. Every part can also be chosen from the list."></canvas></div>
+<div id="labels" aria-hidden="true"></div>
+<header><a class="brand" href="../../index.html">Sørensen lab</a><h1>The cell in 3D</h1></header>
+<div id="load"><p>Building the cell…</p></div>
+<div id="fail" hidden><p>The 3D view cannot start in this browser. You can still read about every part.</p></div>
+<div id="tools" role="group" aria-label="View">
+<button type="button" id="tList" aria-expanded="false" aria-controls="list">Parts</button>
+<button type="button" id="tHome">Whole cell</button>
+<button type="button" id="tOpen" aria-pressed="true">Cut open</button>
+<button type="button" id="tNames" aria-pressed="false">Names</button>
+<button type="button" id="tMove" aria-pressed="true">Motion</button>
+<button type="button" id="tIn" aria-label="Zoom in">+</button>
+<button type="button" id="tOut" aria-label="Zoom out">−</button>
+</div>
+<div id="list" role="group" aria-label="Parts of the cell" hidden></div>
+<button type="button" id="skip" hidden>Skip film</button>
+<button type="button" id="start" hidden>Start here</button>
+<section id="bubble" aria-label="About this part" hidden></section>
+<script src="../fplc-3d/three.min.js"></script>
+<script>
+/* The cell in 3D: the shape tools. Noise, surfaces from a formula, tubes, flat sacs and scattered copies.
+   Everything is seeded, so the cell is the same on every visit. */
+(function (root) {
+  'use strict';
+  var T = root.THREE;
+
+  function Random(seed) {
+    var s = seed >>> 0;
+    var r = function () { s = (s + 0x6D2B79F5) >>> 0; var t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
+    r.span = function (a, b) { return a + (b - a) * r(); };
+    r.dir = function () { var z = r.span(-1, 1), a = r() * 6.283185, q = Math.sqrt(1 - z * z); return new T.Vector3(q * Math.cos(a), z, q * Math.sin(a)); };
+    return r;
+  }
+
+  /* smooth noise between -1 and 1 */
+  var perm = (function () {
+    var r = Random(7), p = [], i, j, t; for (i = 0; i < 256; i++) p[i] = i;
+    for (i = 255; i > 0; i--) { j = Math.floor(r() * (i + 1)); t = p[i]; p[i] = p[j]; p[j] = t; }
+    return p.concat(p);
+  })();
+  function noise(x, y, z) {
+    var X = Math.floor(x), Y = Math.floor(y), Z = Math.floor(z), a = x - X, b = y - Y, c = z - Z;
+    X &= 255; Y &= 255; Z &= 255; a = a * a * (3 - 2 * a); b = b * b * (3 - 2 * b); c = c * c * (3 - 2 * c);
+    function h(i, j, k) { return perm[perm[perm[(X + i) & 255] + ((Y + j) & 255)] + ((Z + k) & 255)] / 127.5 - 1; }
+    function l(p, q, t) { return p + (q - p) * t; }
+    return l(l(l(h(0, 0, 0), h(1, 0, 0), a), l(h(0, 1, 0), h(1, 1, 0), a), b), l(l(h(0, 0, 1), h(1, 0, 1), a), l(h(0, 1, 1), h(1, 1, 1), a), b), c);
+  }
+  function rgb(hex) { return [(hex >> 16 & 255) / 255, (hex >> 8 & 255) / 255, (hex & 255) / 255]; }
+  function mix(a, b, t) { return [a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t, a[2] + (b[2] - a[2]) * t]; }
+
+  /* collects many shapes in one geometry, so that one element is one draw call */
+  function Builder() { this.p = []; this.n = []; this.c = []; this.i = []; }
+  /* a surface from a formula: f(u, v) gives a point for u and v between 0 and 1. wrap joins the two ends of u. */
+  Builder.prototype.grid = function (nu, nv, f, col, wrap) {
+    var P = [], base = this.p.length / 3, i, j, q, c, W = nu + 1, a = new T.Vector3(), b = new T.Vector3(), N = [], last = null, me = this;
+    for (j = 0; j <= nv; j++) for (i = 0; i <= nu; i++) P.push(f(wrap && i === nu ? 0 : i / nu, j / nv));
+    function at(i, j) { return P[j * W + (wrap ? (i + nu) % nu : Math.max(0, Math.min(nu, i)))]; }
+    for (j = 0; j <= nv; j++) for (i = 0; i <= nu; i++) {
+      a.subVectors(at(i + 1, j), at(i - 1, j)); b.subVectors(at(i, Math.min(nv, j + 1)), at(i, Math.max(0, j - 1)));
+      q = new T.Vector3().crossVectors(a, b); N.push(q.lengthSq() > 1e-14 ? q.normalize() : null);
+    }
+    /* the points where a surface closes have no direction of their own: take it from the ring next to them */
+    [[0, 1], [nv, nv - 1]].forEach(function (e) {
+      var sum = new T.Vector3(), k, bad = false;
+      for (k = 0; k <= nu; k++) { if (!N[e[0] * W + k]) bad = true; if (N[e[1] * W + k]) sum.add(N[e[1] * W + k]); }
+      if (bad) { sum.normalize(); for (k = 0; k <= nu; k++) N[e[0] * W + k] = sum; }
+    });
+    for (j = 0; j <= nv; j++) for (i = 0; i <= nu; i++) {
+      q = P[j * W + i]; last = N[j * W + i] || last || new T.Vector3(0, 1, 0); c = typeof col === 'function' ? col(i / nu, j / nv, q) : col;
+      me.p.push(q.x, q.y, q.z); me.n.push(last.x, last.y, last.z); me.c.push(c[0], c[1], c[2]);
+    }
+    for (j = 0; j < nv; j++) for (i = 0; i < nu; i++) {
+      q = base + j * W + i; this.i.push(q, q + 1, q + W, q + 1, q + W + 1, q + W);
+    }
+    return this;
+  };
+  Builder.prototype.ball = function (c, r, col, rough, n) {
+    n = n || 12; rough = rough || 0;
+    return this.grid(n, Math.ceil(n * 0.7), function (u, v) {
+      var a = u * 6.283185, t = v * Math.PI, x = Math.sin(t) * Math.cos(a), y = Math.cos(t), z = Math.sin(t) * Math.sin(a);
+      var k = r * (1 + rough * noise(x * 2.2 + c.x * 3, y * 2.2 + c.y * 3, z * 2.2 + c.z * 3));
+      return new T.Vector3(c.x + x * k, c.y + y * k, c.z + z * k);
+    }, col, true);
+  };
+  Builder.prototype.tube = function (pts, r, seg, sides, col) {
+    var curve = new T.CatmullRomCurve3(pts), F = curve.computeFrenetFrames(seg, false), C = [], i;
+    for (i = 0; i <= seg; i++) C.push(curve.getPointAt(i / seg));
+    return this.grid(sides, seg, function (u, v) {
+      var k = Math.round(v * seg), a = u * 6.283185, q = typeof r === 'function' ? r(v) : r;
+      return C[k].clone().addScaledVector(F.normals[k], Math.cos(a) * q).addScaledVector(F.binormals[k], Math.sin(a) * q);
+    }, typeof col === 'function' ? function (u, v) { return col(v); } : col, true);
+  };
+  /* A flat closed sac. mid(x, y) is its middle surface for a point of the unit disc, thick(d) half its height at distance d
+     from the centre, edge(a) how far the outline reaches in direction a. Returns a function that finds a point on it. */
+  Builder.prototype.sac = function (nu, nv, mid, thick, edge, col) {
+    function normal(x, y) {
+      var e = 0.004, a = mid(x + e, y).sub(mid(x - e, y)), b = mid(x, y + e).sub(mid(x, y - e)); return a.cross(b).normalize();
+    }
+    function point(a, d, side) {
+      var k = d * edge(a), x = Math.cos(a) * k, y = Math.sin(a) * k, n = normal(x, y);
+      return { p: mid(x, y).addScaledVector(n, side * thick(d)), n: n.multiplyScalar(side) };
+    }
+    this.grid(nu, nv * 2, function (u, v) {
+      var w = v * 2 - 1, d = 1 - Math.pow(Math.abs(w), 2.2);         // rows gather at the rim, where the sac curves
+      return point(u * 6.283185, d, w < 0 ? 1 : -1).p;
+    }, col, true);
+    return point;
+  };
+  Builder.prototype.geometry = function () {
+    var g = new T.BufferGeometry();
+    g.setAttribute('position', new T.Float32BufferAttribute(this.p, 3)); g.setAttribute('normal', new T.Float32BufferAttribute(this.n, 3));
+    g.setAttribute('color', new T.Float32BufferAttribute(this.c, 3)); g.setIndex(this.i); return g;
+  };
+
+  /* many copies of one small shape: list of { p, s (number or [x, y, z]), up, col } */
+  function copies(geo, mat, list) {
+    var m = new T.InstancedMesh(geo, mat, list.length), M = new T.Matrix4(), q = new T.Quaternion(), s = new T.Vector3(), Y = new T.Vector3(0, 1, 0);
+    m.instanceColor = new T.InstancedBufferAttribute(new Float32Array(list.length * 3), 3);
+    list.forEach(function (o, i) {
+      if (o.up) q.setFromUnitVectors(Y, o.up); else q.identity();
+      if (o.s.length) s.set(o.s[0], o.s[1], o.s[2]); else s.set(o.s, o.s, o.s);
+      m.setMatrixAt(i, M.compose(o.p, q, s)); m.instanceColor.setXYZ(i, o.col[0], o.col[1], o.col[2]);
+    });
+    m.frustumCulled = false; return m;
+  }
+  function pebble(detail, rough) {
+    var g = new T.IcosahedronGeometry(1, detail), p = g.attributes.position, n = g.attributes.normal, i, x, y, z, k, l;
+    for (i = 0; i < p.count; i++) {
+      x = p.getX(i); y = p.getY(i); z = p.getZ(i); l = Math.sqrt(x * x + y * y + z * z); k = 1 + rough * noise(x * 1.9 + 9, y * 1.9, z * 1.9);
+      n.setXYZ(i, x / l, y / l, z / l); p.setXYZ(i, x * k, y * k, z * k);
+    }
+    return g;
+  }
+
+  root.Shapes = { Random: Random, noise: noise, rgb: rgb, mix: mix, Builder: Builder, copies: copies, pebble: pebble };
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>
+/* The cell in 3D: what is in the cell, where it sits and what shape it has. One unit is roughly one micrometre, but small
+   things (ribosomes, membranes, filaments, pores) are drawn much too large, or nobody would see them. Shapes, colours,
+   numbers and places are illustrative. */
+(function (root) {
+  'use strict';
+  var T = root.THREE, S = root.Shapes, noise = S.noise, rgb = S.rgb, mix = S.mix, B = S.Builder;
+  function V(x, y, z) { return new T.Vector3(x, y, z); }
+
+  /* the elements a visitor can choose; the place in this list is the number used to find what was tapped */
+  var IDS = ['membrane', 'nucleus', 'pore', 'chromatin', 'nucleolus', 'rer', 'ser', 'golgi', 'mito', 'lysosome', 'peroxisome', 'endosome',
+    'vesicle', 'ribosome', 'centrosome', 'microtubule', 'actin', 'filament', 'lipid', 'cytosol'];
+
+  var COL = {
+    skin: rgb(0xd99a86), skinIn: rgb(0xc07f78), heads: rgb(0xf0c3a4), tails: rgb(0x9a5a50),
+    nuc: rgb(0x7f86c4), nucIn: rgb(0x5a5f9e), nucGap: rgb(0x2c2c58), pore: rgb(0xb9bfe6), nucleolus: rgb(0xb0577f),
+    rer: rgb(0x5a8fa1), ribo: rgb(0xe6d3b0), ser: rgb(0x78ab96), golgi: [rgb(0xe0b67e), rgb(0xcf7f66)],
+    mito: rgb(0xb45f4d), mitoIn: rgb(0xd08d66), crista: rgb(0xe3ae84), lyso: rgb(0x9aa968), pero: rgb(0x6d9a98), endo: rgb(0x86a9d6),
+    ves: rgb(0xeec58d), centriole: rgb(0xd8e08a), mt: rgb(0xa9d3b4), actin: rgb(0xd98b8f), fil: rgb(0xb7a0cf), lipid: rgb(0xe6cb7c)
+  };
+
+  /* the outline of the cell: a squashed ball with soft bumps, cut open at the height CUT */
+  var R = V(10, 7, 9), CUT = 1.3, WALL = 0.3;
+  function swell(d) { return 1 + 0.075 * noise(d.x * 1.5 + 4, d.y * 1.5, d.z * 1.5 + 2) + 0.022 * noise(d.x * 4.5, d.y * 4.5 + 3, d.z * 4.5); }
+  function skin(d, off) { var k = swell(d), p = V(d.x * R.x * k, d.y * R.y * k, d.z * R.z * k); return off ? p.multiplyScalar(1 + off / p.length()) : p; }
+  function polar(a, t) { return V(Math.sin(t) * Math.cos(a), Math.cos(t), Math.sin(t) * Math.sin(a)); }
+  function rimAngle(a, off) {
+    var lo = 0.3, hi = 2.2, i, m; for (i = 0; i < 26; i++) { m = (lo + hi) / 2; if (skin(polar(a, m), off).y > CUT) lo = m; else hi = m; } return lo;
+  }
+  function inCell(p, gap) { var q = V(p.x / R.x, p.y / R.y, p.z / R.z), l = q.length() || 1e-6; return l < swell(q.multiplyScalar(1 / l)) - gap / 8.5; }
+
+  /* the nucleus, with one eighth taken out on the side of the visitor */
+  var NC = V(-1.5, -0.35, -0.9), NR = 3.5, NIN = 0.925;
+  var LOOK = V(0.34, 0.72, 0.62).normalize(), NQ = new T.Quaternion().setFromUnitVectors(V(1, 1, 1).normalize(), LOOK), NQi = NQ.clone().invert();
+  function nucAt(d, k) { return d.clone().multiplyScalar(NR * k * (1 + 0.035 * noise(d.x * 1.8 + 1, d.y * 1.8, d.z * 1.8))).applyQuaternion(NQ).add(NC); }
+  function inBite(p, m) { var q = p.clone().sub(NC).applyQuaternion(NQi); return q.x > -m && q.y > -m && q.z > -m; }
+
+  var GC = V(4.7, -0.1, 2.3), CC = V(3.35, 0.9, -1.1);
+
+  /* mat(id, options) makes a surface; add(id, mesh) puts it in the scene */
+  function build(mat, light) {
+    var rnd = S.Random(20261), out = { objects: [], anchors: {}, tracks: [] }, taken = [], i, j, k, b, list, p, d, q;
+    var few = light ? 0.55 : 1;                                        // fewer small things on a phone
+    function add(id, mesh, opt) { mesh.userData.id = id; mesh.frustumCulled = false; for (var n in opt || {}) mesh.userData[n] = opt[n]; out.objects.push(mesh); return mesh; }
+    function solid(id, builder, o, opt) { return add(id, new T.Mesh(builder.geometry(), mat(id, o)), opt); }
+    function many(id, geo, list, o, opt) { o = o || {}; o.copies = true; return add(id, S.copies(geo, mat(id, o), list), opt); }
+    function vary(c, amount) { var t = rnd.span(-amount, amount); return [c[0] + t, c[1] + t * 0.9, c[2] + t * 0.8]; }
+    function anchor(id, p, r, turn, tilt) { out.anchors[id] = { p: p.clone(), r: r, turn: turn, tilt: tilt }; }
+    var grain = S.pebble(0, 0), stone = S.pebble(1, 0.25), round = S.pebble(2, 0.05);
+
+    /* ------------------------------------------------------------ the plasma membrane */
+    rnd = S.Random(101);
+    var rimO = [], rimI = [], NA = 220;
+    for (i = 0; i <= NA; i++) { rimO.push(rimAngle(i / NA * 6.283185, 0)); rimI.push(rimAngle(i / NA * 6.283185, -WALL)); }
+    function rim(tab, u) { var x = u * NA, k = Math.min(NA - 1, Math.floor(x)); return tab[k] + (tab[k + 1] - tab[k]) * (x - k); }
+    b = new B();
+    b.grid(NA, 70, function (u, v) { var t = rim(rimO, u); return skin(polar(u * 6.283185, t + (Math.PI - t) * v), 0); }, COL.skin, true);
+    solid('membrane', b, { bump: 0.5, scale: 2.1, wet: 0.7 });
+    b = new B();
+    b.grid(NA, 70, function (u, v) { var t = rim(rimI, u); return skin(polar(u * 6.283185, t + (Math.PI - t) * v), -WALL); }, COL.skinIn, true);
+    solid('membrane', b, { bump: 0.45, scale: 2.6, wet: 0.5 });
+    /* the cut edge: two rows of lipid heads with their tails between them */
+    b = new B();
+    b.grid(NA * 2, 6, function (u, v) {
+      var a = u * 6.283185, o = skin(polar(a, rim(rimO, u)), 0), n = skin(polar(a, rim(rimI, u)), -WALL); return o.lerp(n, v).setY(CUT - 0.02 - 0.05 * Math.sin(v * Math.PI));
+    }, function (u, v) { return mix(COL.tails, rgb(0x6d3c3a), 1 - Math.abs(v * 2 - 1)); }, true);
+    solid('membrane', b, { bump: 0.8, scale: 9, wet: 0.3 });
+    list = [];
+    for (j = 0; j < 2; j++) for (i = 0; i < 620; i++) {
+      var u0 = i / 620, a0 = u0 * 6.283185; p = j ? skin(polar(a0, rim(rimI, u0)), -WALL) : skin(polar(a0, rim(rimO, u0)), 0);
+      list.push({ p: p.setY(CUT), s: 0.062, col: vary(COL.heads, 0.05) });
+    }
+    many('membrane', new T.SphereGeometry(1, 7, 5), list, { bump: 0, wet: 0.8 }, { rim: true });
+    /* the lid that closes the cell again, and the fine folds and proteins on its surface */
+    b = new B();
+    b.grid(NA, 60, function (u, v) { return skin(polar(u * 6.283185, rim(rimO, u) * v), 0); }, COL.skin, true);
+    solid('membrane', b, { bump: 0.5, scale: 2.1, wet: 0.7, lid: true }, { lid: true });
+    b = new B();
+    b.grid(NA, 40, function (u, v) { return skin(polar(u * 6.283185, rim(rimO, u) * v), 0); }, COL.skin, true);
+    solid(null, b, { glass: 0.2, bump: 0 }, { ghost: true });
+    var hair = [[], []], prot = [[], []];
+    for (i = 0; i < 4200 * few * few; i++) {
+      d = rnd.dir(); p = skin(d, 0); if (Math.abs(p.y - CUT) < 0.25) continue; k = p.y > CUT ? 1 : 0;
+      q = V(d.x / R.x, d.y / R.y, d.z / R.z).normalize();
+      if (noise(d.x * 3, d.y * 3, d.z * 3) + rnd.span(-0.4, 0.4) > 0 && i % 7) hair[k].push({ p: p.clone().addScaledVector(q, 0.04), s: [0.052, rnd.span(0.12, 0.25), 0.052],
+        up: q.clone().add(rnd.dir().multiplyScalar(0.3)).normalize(), col: vary(mix(COL.skin, COL.heads, 0.12), 0.02) });
+      else if (i % 3 === 0) prot[k].push({ p: p.addScaledVector(q, 0.02), s: rnd.span(0.05, 0.1), up: q, col: vary([COL.heads, rgb(0x9fb7c9), rgb(0xc98a9a)][i % 9 / 3], 0.05) });
+    }
+    [0, 1].forEach(function (k) {
+      many('membrane', (function () { var g = new T.SphereGeometry(1, 6, 4), p = g.attributes.position, m; for (m = 0; m < p.count; m++) if (p.getY(m) < 0) { p.setX(m, p.getX(m) * 1.7); p.setZ(m, p.getZ(m) * 1.7); } return g; })(), hair[k], { bump: 0, wet: 0.6, lid: !!k }, { lid: !!k });
+      many('membrane', stone, prot[k], { bump: 0, wet: 0.6, lid: !!k }, { lid: !!k });
+    });
+    p = skin(polar(1.15, rim(rimO, 1.15 / 6.283185)), 0).setY(CUT); anchor('membrane', p, 1.5, 0.5, 0.85);
+
+    /* ------------------------------------------------------------ the nucleus */
+    rnd = S.Random(102);
+    function shell(b, k, col) {
+      b.grid(120, 36, function (u, v) { return nucAt(polar(Math.PI / 2 + u * 4.712389, v * Math.PI / 2), k); }, col);
+      b.grid(160, 36, function (u, v) { return nucAt(polar(u * 6.283185, (1 + v) * Math.PI / 2), k); }, col, true);
+    }
+    b = new B(); shell(b, 1, COL.nuc); shell(b, NIN, COL.nucIn);
+    [function (a) { return V(0, Math.cos(a), Math.sin(a)); }, function (a) { return V(Math.sin(a), 0, Math.cos(a)); }, function (a) { return V(Math.sin(a), Math.cos(a), 0); }].forEach(function (f) {
+      b.grid(60, 14, function (u, v) { return nucAt(f(u * Math.PI / 2), NIN + (1 - NIN) * v); }, function (u, v) { return v < 0.3 || v > 0.7 ? rgb(0xaab0e2) : COL.nucGap; });
+    });
+    solid('nucleus', b, { bump: 0.35, scale: 4.5, wet: 0.5 });
+    var ring = new T.TorusGeometry(1, 0.34, light ? 4 : 5, light ? 9 : 14); ring.rotateX(Math.PI / 2);
+    list = []; var plugs = [];
+    for (i = 0; i < 520; i++) {
+      var h = 1 - 2 * (i + 0.5) / 520, an = i * 2.399963; d = V(Math.sqrt(1 - h * h) * Math.cos(an), h, Math.sqrt(1 - h * h) * Math.sin(an)).add(rnd.dir().multiplyScalar(0.035)).normalize();
+      if (d.x > -0.05 && d.y > -0.05 && d.z > -0.05) continue;
+      for (j = 0; j < 2; j++) {
+        p = nucAt(d, j ? NIN - 0.002 : 1.002); q = d.clone().applyQuaternion(NQ);
+        list.push({ p: p, s: 0.1, up: q, col: vary(COL.pore, 0.04) }); plugs.push({ p: p.clone(), s: [0.075, 0.02, 0.075], up: q, col: rgb(0x1f1f40) });
+      }
+    }
+    many('pore', ring, list, { bump: 0, wet: 0.5 }); many('pore', new T.CylinderGeometry(1, 1, 1, 9), plugs, { bump: 0, wet: 0 });
+    anchor('nucleus', NC.clone().addScaledVector(LOOK, 0.6), 4.3, 0.35, 0.8);
+    p = nucAt(V(0.75, -0.5, 0.75).normalize(), 1); anchor('pore', p, 1.0, 0.75, 1.0);
+
+    /* chromatin: each chromosome keeps to a region of its own */
+    b = new B(); var seg, PI2 = 6.283185, hues = [0x6f7fd0, 0x8a6cc4, 0x5b9ac9, 0xb07ac2, 0x7a93d8, 0x9d86d6, 0x5f86b8, 0xc490c0], NL = NC.clone().addScaledVector(LOOK, -0.35);
+    for (i = 0; i < 30; i++) {
+      for (j = 0; j < 60; j++) { d = rnd.dir().multiplyScalar(NR * 0.76 * Math.cbrt(rnd())); if (!inBite(d.clone().add(NC), 0.15) && d.distanceTo(NL.clone().sub(NC)) > 1.1) break; }
+      var home = d.clone().add(NC), at = home.clone(), way = rnd.dir(), pts = [], own = rgb(hues[i % 8]);
+      for (j = 0; j < 58; j++) {
+        way.add(rnd.dir().multiplyScalar(0.95)).addScaledVector(home.clone().sub(at), 0.75).normalize(); at.addScaledVector(way, 0.27);
+        q = at.clone().sub(NC); if (q.length() > NR * 0.86) at.copy(NC).add(q.setLength(NR * 0.86));
+        if (inBite(at, 0.1)) { q = at.clone().sub(NC).applyQuaternion(NQi); k = Math.min(q.x, q.y, q.z); if (q.x === k) q.x = -0.12; else if (q.y === k) q.y = -0.12; else q.z = -0.12; at.copy(q.applyQuaternion(NQ).add(NC)); }
+        q = at.clone().sub(NL); if (q.length() < 0.98) at.copy(NL).add(q.setLength(0.98));
+        pts.push(at.clone());
+      }
+      seg = light ? 280 : 420; b.tube(pts, function (v) { return (0.056 + 0.014 * noise(v * 40, i, 0)) * (1 + 0.26 * Math.sin(v * seg * PI2 / 5)); }, seg, light ? 5 : 7, own);         // the beads are nucleosomes
+    }
+    solid('chromatin', b, { bump: 1.1, scale: 17, wet: 0.35 });
+    anchor('chromatin', NC.clone().add(V(1.0, -0.5, 1.1)), 1.7, 0.5, 0.75);
+    /* dense chromatin along the edge of the nucleus and around the nucleolus */
+    list = []; for (i = 0; i < 2600 * few; i++) {
+      d = rnd.dir(); if (d.x > -0.04 && d.y > -0.04 && d.z > -0.04) continue; if (noise(d.x * 3.1 + 5, d.y * 3.1, d.z * 3.1) < -0.12) continue;
+      list.push({ p: nucAt(d, NIN - 0.03 - 0.06 * rnd() * rnd()), s: rnd.span(0.045, 0.085), up: rnd.dir(), col: vary(rgb(0x4a4c94), 0.04) });
+    }
+    for (i = 0; i < 420 * few; i++) { d = rnd.dir(); if (noise(d.x * 2.6, d.y * 2.6 + 9, d.z * 2.6) < 0) continue; p = NL.clone().addScaledVector(d, 1.02 + 0.06 * rnd()); if (!inBite(p, -0.02)) list.push({ p: p, s: rnd.span(0.04, 0.075), up: rnd.dir(), col: vary(rgb(0x4a4c94), 0.04) }); }
+    many('chromatin', stone, list, { bump: 0, wet: 0.3 });
+    /* the nucleolus: a grainy body with paler centres, each in a dense shell */
+    b = new B(); b.ball(NL, 0.9, COL.nucleolus, 0.2, 56); solid('nucleolus', b, { bump: 1.3, scale: 5.5, wet: 0.35 });
+    list = []; for (i = 0; i < 1500 * few; i++) { d = rnd.dir(); list.push({ p: NL.clone().addScaledVector(d, 0.9 * (1 + 0.2 * noise(d.x * 2.2 + NL.x * 3, d.y * 2.2 + NL.y * 3, d.z * 2.2 + NL.z * 3)) + 0.01), s: rnd.span(0.02, 0.042), up: rnd.dir(), col: vary(mix(COL.nucleolus, rgb(0xe79ab4), rnd() * 0.6), 0.04) }); }
+    many('nucleolus', grain, list, { bump: 0, wet: 0.4 });
+    b = new B(); [V(0.35, 0.8, 0.5), V(0.75, 0.25, 0.62), V(-0.2, 0.65, 0.75), V(0.2, 0.3, 0.95), V(0.7, 0.7, 0.1), V(-0.5, 0.75, 0.3)].forEach(function (d, i) { d.normalize(); p = NL.clone().addScaledVector(d, 0.9 * (1 + 0.2 * noise(d.x * 2.2 + NL.x * 3, d.y * 2.2 + NL.y * 3, d.z * 2.2 + NL.z * 3)) - 0.03); b.ball(p, 0.13 + 0.03 * (i % 3), rgb(0x7d2f52), 0.12, 18); b.ball(p.clone().addScaledVector(d, 0.05), 0.092 + 0.02 * (i % 3), rgb(0xf2c4cf), 0.1, 16); });
+    solid('nucleolus', b, { bump: 0.6, scale: 9, wet: 0.4 });
+    /* speckles between the chromosomes */
+    list = []; [[-0.55, 0.35, -0.5], [0.45, -0.5, 0.35], [-0.35, -0.45, 0.55], [0.3, 0.55, -0.55], [-0.6, -0.25, -0.35], [0.6, -0.35, -0.3], [-0.45, 0.6, 0.2]].forEach(function (c) { p = NC.clone().add(V(c[0], c[1], c[2]).multiplyScalar(3.1).applyQuaternion(NQ)); for (var g = 0; g < 34; g++) list.push({ p: p.clone().add(rnd.dir().multiplyScalar(0.2 * Math.cbrt(rnd()))), s: rnd.span(0.035, 0.06), up: rnd.dir(), col: vary(rgb(0xd9b56a), 0.05) }); });
+    many('nucleus', stone, list, { bump: 0, wet: 0.5 });
+    /* the lamina: a mesh of thin filaments under the inner membrane */
+    b = new B(); for (i = 0; i < 1250 * few; i++) {
+      d = rnd.dir(); q = rnd.dir().cross(d).normalize(); var bow = []; for (j = 0; j < 5; j++) bow.push(d.clone().addScaledVector(q, (j - 2) * 0.095).normalize());
+      if (bow.some(function (e) { return e.x > -0.03 && e.y > -0.03 && e.z > -0.03; })) continue; b.tube(bow.map(function (e) { return nucAt(e, NIN - 0.012); }), 0.0105, 6, 4, vary(rgb(0xc3b3e6), 0.04));
+    }
+    solid('nucleus', b, { bump: 0, wet: 0.4 });
+    /* ribosomes also sit on the outer membrane of the nucleus */
+    list = []; for (i = 0; i < 900 * few; i++) { d = rnd.dir(); if (d.x > -0.06 && d.y > -0.06 && d.z > -0.06) continue; list.push({ p: nucAt(d, 1.008), s: rnd.span(0.035, 0.046), up: rnd.dir(), col: vary(COL.ribo, 0.06) }); }
+    many('nucleus', grain, list, { bump: 0, wet: 0.3 });
+    anchor('nucleolus', NL, 1.7, 0.45, 0.8);
+    taken.push([NC, 4.0]);
+
+    /* ------------------------------------------------------------ rough endoplasmic reticulum: sheets around the nucleus */
+    rnd = S.Random(103);
+    b = new B(); var ribo = [], sheets = 7;
+    for (k = 0; k < sheets; k++) (function (k) {
+      var r = 4.05 + k * 0.4, mid = 3.62 + (k % 2) * 0.05 - k * 0.012, wide = 1.36 - k * 0.075 + 0.08 * noise(k * 3.3, 0, 0), high = Math.asin(Math.min(0.8, (1.75 + 0.25 * noise(k * 1.7, 5, 0)) / r));
+      var put = b.sac(light ? 110 : 170, light ? 12 : 20, function (x, y) {
+        var a = mid + x * wide, t = 1.6 + y * high, d = polar(a, t);
+        var rr = r + 0.2 * noise(d.x * 3.2, d.y * 3.2 + 7, d.z * 3.2) + 0.06 * noise(d.x * 8, d.y * 8 + k, d.z * 8);
+        return V(NC.x + d.x * rr * 1.03, NC.y + 0.1 + d.y * rr, NC.z + d.z * rr);
+      }, function (d) { return 0.078 * Math.sqrt(Math.max(0, 1 - Math.pow(d, 10))); },
+      function (a) { var c = Math.pow(Math.abs(Math.cos(a)), 4) + Math.pow(Math.abs(Math.sin(a)), 4); return Math.pow(c, -0.25) * (0.95 + 0.1 * noise(Math.cos(a) * 4, Math.sin(a) * 4, k * 2)); },
+      mix(COL.rer, rgb(0x6aa9b4), k / sheets));
+      for (var n = 0; n < 820 * few; n++) { var s = put(rnd() * 6.283185, Math.pow(rnd(), 0.42) * 0.985, rnd() < 0.5 ? 1 : -1); ribo.push({ p: s.p.addScaledVector(s.n, 0.028), s: rnd.span(0.038, 0.05), up: s.n, col: vary(COL.ribo, 0.06) }); }
+    })(k);
+    for (i = 0; i < 12; i++) {                                            // where the sheets join the outer membrane of the nucleus
+      q = polar(3.62 + rnd.span(-1.1, 1.1), 1.6 + rnd.span(-0.35, 0.3)); b.tube([NC.clone().addScaledVector(q, 3.4), NC.clone().addScaledVector(q, 3.8), NC.clone().addScaledVector(q, 4.15)], function (v) { return 0.1 + 0.1 * Math.pow(Math.abs(v * 2 - 1), 2); }, 8, 10, COL.rer);
+    }
+    solid('rer', b, { bump: 0.3, scale: 5, wet: 0.65 });
+    many('rer', grain, ribo, { bump: 0, wet: 0.3 });
+    anchor('rer', NC.clone().add(V(-4.6, 1.0, 1.6)), 2.5, -0.55, 0.75);
+
+    /* ------------------------------------------------------------ smooth endoplasmic reticulum: a net of tubules */
+    rnd = S.Random(104);
+    b = new B(); var nodes = [], SC = V(4.0, -0.5, -4.7);
+    for (i = 0; i < 2600 && nodes.length < 120; i++) {
+      p = V(SC.x + rnd.span(-4.6, 3.0), SC.y + rnd.span(-1.5, 1.6), SC.z + rnd.span(-2.3, 2.3));
+      if (!inCell(p, 0.9) || p.distanceTo(NC) < 4.4 || p.distanceTo(CC) < 1.2) continue;
+      if (p.x < 1 && p.z > -5.2) continue;
+      if (nodes.every(function (n) { return n.distanceTo(p) > 0.52; })) nodes.push(p);
+    }
+    var made = {};
+    nodes.forEach(function (n, a) {
+      nodes.map(function (m, c) { return [n.distanceTo(m), c]; }).sort(function (x, y) { return x[0] - y[0]; }).slice(1, 4).forEach(function (e) {
+        var key = Math.min(a, e[1]) + '_' + Math.max(a, e[1]), m = nodes[e[1]]; if (made[key] || e[0] > 1.6) return; made[key] = 1;
+        b.tube([n, n.clone().lerp(m, 0.33).add(rnd.dir().multiplyScalar(0.1)), n.clone().lerp(m, 0.67).add(rnd.dir().multiplyScalar(0.1)), m], function (v) { return 0.072 + 0.055 * Math.pow(Math.abs(v * 2 - 1), 3); }, light ? 9 : 12, light ? 7 : 9, COL.ser);
+      });
+      b.ball(n, 0.145, COL.ser, 0.05, 10);
+    });
+    solid('ser', b, { bump: 0.25, scale: 6, wet: 0.75 });
+    anchor('ser', V(4.7, 0.1, -4.4), 2.5, 0.5, 0.7);
+    [[4.6, -0.6, -4.7, 2.3], [2, -0.6, -6, 1.6], [6.3, -0.6, -3.6, 1.4]].forEach(function (s) { taken.push([V(s[0], s[1], s[2]), s[3]]); });
+
+    /* ------------------------------------------------------------ Golgi apparatus */
+    rnd = S.Random(105);
+    b = new B(); var ax = V(0.86, 0.12, 0.42).normalize(), up = V(0, 1, 0).addScaledVector(ax, -ax.y).normalize(), side = up.clone().cross(ax).normalize(), buds = [];
+    for (k = 0; k < 7; k++) (function (k) {
+      var size = [1.5, 1.85, 2.0, 2.0, 1.9, 1.7, 1.35][k];
+      var put = b.sac(light ? 90 : 130, light ? 12 : 18, function (x, y) {
+        var d2 = x * x + y * y, wob = 0.07 * noise(x * 2.5 + 3, y * 2.5, 2) + 0.05 * noise(x * 4, y * 4, k * 3);
+        return GC.clone().addScaledVector(side, x * size).addScaledVector(up, y * size * 0.62).addScaledVector(ax, (k - 3) * 0.235 + 0.55 * (d2 - 0.4) * (1 - k * 0.03) + wob);
+      }, function (d) { return (0.045 + 0.06 * Math.pow(d, 7)) * Math.sqrt(Math.max(0, 1 - Math.pow(d, 16))); },
+      function (a) { return 0.95 + 0.08 * noise(Math.cos(a) * 3, Math.sin(a) * 3, k * 2.1) + 0.03 * noise(Math.cos(a) * 9, Math.sin(a) * 9, k); }, mix(COL.golgi[0], COL.golgi[1], k / 6));
+      for (var n = 0; n < 17; n++) { var s = put(rnd() * 6.283185, 1, 1), o = s.p.clone().sub(GC); o.addScaledVector(ax, -o.dot(ax)).normalize(); buds.push({ p: s.p.addScaledVector(o, rnd() < 0.45 ? 0.05 : rnd.span(0.15, 0.55)).addScaledVector(ax, rnd.span(-0.1, 0.1)), s: rnd.span(0.085, 0.13), col: vary(mix(COL.golgi[0], COL.golgi[1], k / 6), 0.05) }); }
+    })(k);
+    solid('golgi', b, { bump: 0.25, scale: 5, wet: 0.8 });
+    many('golgi', round, buds, { bump: 0, wet: 0.8 });
+    anchor('golgi', GC, 2.5, 0.05, 0.72); taken.push([GC, 2.35]);
+
+    /* ------------------------------------------------------------ centrosome */
+    rnd = S.Random(106);
+    b = new B(); var c1 = V(0.35, 0.75, 0.55).normalize(), c2 = V(0.9, -0.1, -0.42), triple;
+    c2.addScaledVector(c1, -c2.dot(c1)).normalize();
+    [[CC, c1], [CC.clone().addScaledVector(c2, 0.62).addScaledVector(c1, -0.12), c2]].forEach(function (c) {
+      var x = V(0.3, 0.2, 1).cross(c[1]).normalize(), y = c[1].clone().cross(x);
+      for (i = 0; i < 9; i++) for (triple = 0; triple < 3; triple++) {
+        var a = i / 9 * 6.283185 + triple * 0.24, r = 0.19 + triple * 0.042; p = c[0].clone().addScaledVector(x, Math.cos(a) * r).addScaledVector(y, Math.sin(a) * r);
+        b.tube([p.clone().addScaledVector(c[1], -0.36), p, p.clone().addScaledVector(c[1], 0.36)], 0.03, 3, 7, vary(COL.centriole, 0.05));
+      }
+    });
+    solid('centrosome', b, { bump: 0.4, scale: 14, wet: 0.5 });
+    list = []; for (i = 0; i < 170; i++) { d = rnd.dir().multiplyScalar(rnd.span(0.5, 0.9)); list.push({ p: CC.clone().addScaledVector(c2, 0.25).add(d), s: rnd.span(0.014, 0.028), col: vary(rgb(0x9fa67a), 0.06) }); }
+    many('centrosome', grain, list, { bump: 0, wet: 0.2 });
+    anchor('centrosome', CC.clone().addScaledVector(c2, 0.25), 1.0, 0.75, 0.95); taken.push([CC, 1.0]);
+
+    /* ------------------------------------------------------------ mitochondria, some of them cut open */
+    rnd = S.Random(107);
+    function free(p, r) {
+      if (!inCell(p, r + 0.55)) return false;
+      var q = p.clone().sub(NC), a = Math.atan2(q.z, q.x), l = q.length(); if (a < 0) a += 6.283185;
+      if (l < 6.75 + r && a > 2.1 && a < 5.1 && Math.abs(q.y) < 2.1 + r) return false;
+      return taken.every(function (t) { return t[0].distanceTo(p) > t[1] + r; });
+    }
+    function spot(r, lo, hi) { for (var n = 0; n < 900; n++) { var p = V(rnd.span(-9.5, 9.5), rnd.span(lo, hi), rnd.span(-8.5, 8.5)); if (free(p, r)) return p; } return null; }
+    b = new B(); var inner = new B();
+    function mito(c, dir, len, rad, bend, open) {
+      var up = V(0.15, 0.85, 0.5), side = dir.clone().cross(up).normalize(), top = side.clone().cross(dir).normalize(); if (top.y < 0) top.negate();
+      var mid = function (s) { return c.clone().addScaledVector(dir, s * len / 2).addScaledVector(side, bend * (s * s - 0.4)); };
+      var prof = function (s) { return rad * Math.pow(Math.max(0, 1 - Math.pow(Math.abs(s), 5)), 0.5) * (1 + 0.07 * noise(s * 3 + c.x, c.z, 0)); };
+      var gap = open ? 0.95 : 0, tan = function (s) { return mid(s + 0.01).sub(mid(s - 0.01)).normalize(); };
+      function at(a, s, k) { var t = tan(s), x = t.clone().cross(top).normalize(), y = x.clone().cross(t), r = prof(s) * k; return mid(s * (1 - (1 - k) * 0.35)).addScaledVector(y, Math.cos(a) * r).addScaledVector(x, Math.sin(a) * r); }
+      var ang = function (u) { return gap + u * (6.283185 - 2 * gap); }, along = function (v) { return Math.sin((v - 0.5) * Math.PI); }, tone = vary(COL.mito, 0.05);
+      b.grid(30, 40, function (u, v) { return at(ang(u), along(v), 1); }, tone, !open);
+      if (!open) return;
+      inner.grid(30, 40, function (u, v) { return at(ang(u), along(v), 0.86); }, COL.mitoIn);
+      [gap, 6.283185 - gap].forEach(function (a) { b.grid(4, 40, function (u, v) { return at(a, along(v), 0.86 + 0.14 * u); }, mix(tone, COL.heads, 0.5)); });
+      var n = Math.round(len / 0.21), m;
+      for (m = 0; m < n; m++) (function (m) {
+        var s = -0.86 + 1.72 * (m + 0.5) / n, t = tan(s), x = t.clone().cross(top).normalize(), y = x.clone().cross(t), r = prof(s) * 0.84, off = (m % 2 ? 1 : -1) * r * 0.1;
+        inner.sac(light ? 22 : 34, light ? 5 : 7, function (px, py) {
+          return mid(s).addScaledVector(x, px * r * 0.9 + off).addScaledVector(y, py * r * 0.86 - r * 0.1).addScaledVector(t, 0.075 * noise(px * 1.7 + m, py * 1.7, c.x) + 0.05 * Math.sin(px * 3 + m));
+        }, function (d) { return 0.036 * Math.sqrt(Math.max(0, 1 - Math.pow(d, 8))); }, function () { return 1; }, COL.crista);
+      })(m);
+    }
+    taken.push([NC.clone().add(V(-0.4, -1.0, 4.4)), 1.0]);                 // and in front of the pore that the messenger RNA leaves through
+    taken.push([V(0.4, 1.0, 7.0), 0.4]);                                  // room for the ribosomes that the camera goes to
+    var star = V(-1.7, 0.75, 5.6); mito(star, V(0.94, 0.05, 0.12).normalize(), 3.4, 0.66, -0.35, true);
+    [-1, 0, 1].forEach(function (s) { taken.push([star.clone().add(V(s * 1.1, 0, 0)), 0.85]); });
+    anchor('mito', star, 1.85, 0.15, 0.62);
+    for (i = 0, k = 0; i < 400 && k < 17; i++) {
+      var rad = rnd.span(0.38, 0.5), len = rnd.span(1.7, 3), dir = V(rnd.span(-1, 1), rnd.span(-0.25, 0.25), rnd.span(-1, 1)).normalize(); p = spot(rad, k < 11 ? -0.9 : -4, k < 11 ? 0.7 : -1);
+      if (!p) break; var ends = [-1, 0, 1].map(function (s) { return p.clone().addScaledVector(dir, s * (len / 2 - rad)); });
+      if (!ends.every(function (e) { return free(e, rad + 0.08); })) continue;
+      mito(p, dir, len, rad, rnd.span(-0.35, 0.35), k % 4 === 1); ends.forEach(function (e) { taken.push([e, rad + 0.1]); }); k++;
+    }
+    solid('mito', b, { bump: 0.5, scale: 5, wet: 0.7 }); solid('mito', inner, { bump: 0.35, scale: 8, wet: 0.6 });
+
+    /* ------------------------------------------------------------ round organelles */
+    rnd = S.Random(108);
+    function rounds(id, n, r0, r1, first, make) {
+      for (var m = 0; m < n; m++) { var r = rnd.span(r0, r1), p = m === 0 && first ? first : spot(r, m < n * 0.75 ? -0.6 : -3.5, 1.0); if (!p) continue; taken.push([p, r + 0.08]); make(p, r, m); if (m === 0) anchor(id, p, r * 2.7, 0.2, 0.75); }
+    }
+    b = new B(); var junk = [], halo = new B();
+    rounds('lysosome', 10, 0.42, 0.6, V(2.3, 0.75, 5.7), function (p, r) {
+      halo.ball(p, r, COL.lyso, 0.06, 30);
+      for (var n = 0; n < 26; n++) junk.push({ p: p.clone().add(rnd.dir().multiplyScalar(r * 0.8 * Math.cbrt(rnd()))), s: rnd.span(0.07, 0.17) * r * 2, col: vary([rgb(0x6c7d35), rgb(0x8f6f3a), rgb(0xa9b86a)][n % 3], 0.06) });
+    });
+    many('lysosome', S.pebble(light ? 1 : 2, 0.3), junk, { bump: 0.4, scale: 9, wet: 0.4 }); solid('lysosome', halo, { glass: 0.34, bump: 0.3, scale: 5, wet: 0.9 }, { late: true });
+    b = new B(); rounds('peroxisome', 11, 0.24, 0.34, V(4.6, 0.8, 5.2), function (p, r) { b.ball(p, r, vary(COL.pero, 0.04), 0.07, 24); });
+    solid('peroxisome', b, { bump: 0.9, scale: 9, wet: 0.5 });
+    halo = new B(); junk = [];
+    rounds('endosome', 7, 0.36, 0.52, V(7.6, 0.6, 1.6), function (p, r) {
+      halo.ball(p, r, COL.endo, 0.13, 28); for (var n = 0; n < 9; n++) junk.push({ p: p.clone().add(rnd.dir().multiplyScalar(r * 0.68 * Math.cbrt(rnd()))), s: r * rnd.span(0.13, 0.2), col: vary(rgb(0xb8cdec), 0.05) });
+    });
+    many('endosome', round, junk, { bump: 0, wet: 0.6 }); solid('endosome', halo, { glass: 0.36, bump: 0.25, scale: 5, wet: 0.9 }, { late: true });
+    b = new B(); rounds('lipid', 8, 0.3, 0.55, V(-5.4, 0.7, 4.3), function (p, r) { b.ball(p, r, vary(COL.lipid, 0.03), 0.01, 30); });
+    solid('lipid', b, { bump: 0.03, scale: 3, wet: 1.6 });
+    list = []; for (i = 0; i < 120; i++) { q = rnd.span(0.09, 0.15); p = spot(q, -2.5, 1.0); if (p) { list.push({ p: p, s: q, col: vary(COL.ves, 0.06) }); taken.push([p, q]); } }
+    for (i = 0; i < 26; i++) { q = rnd.span(0.09, 0.14); p = V(6.6, 0.3, 3.6).add(rnd.dir().multiply(V(1.4, 0.6, 1.6))); if (inCell(p, 0.6)) list.push({ p: p, s: q, col: vary(COL.ves, 0.06) }); }
+    many('vesicle', round, list, { bump: 0.2, scale: 9, wet: 0.8 });
+    anchor('vesicle', V(6.7, 0.4, 3.5), 1.4, 0.55, 0.75);
+
+    /* ------------------------------------------------------------ cytoskeleton */
+    rnd = S.Random(109);
+    /* threads that would run through the nucleus or across its opening are left out */
+    function crosses(pts) { return new T.CatmullRomCurve3(pts).getPoints(80).some(function (p) { var l = p.distanceTo(NC); return l < 3.5 || (l < 6.5 && inBite(p, 0.3)); }); }
+    function around(p) { var q = p.clone().sub(NC), l = q.length(); return l < 3.95 ? NC.clone().add(q.setLength(3.95)) : p; }
+    b = new B();
+    for (i = 0; i < 60; i++) {
+      var a1 = i / 60 * 6.283185 + rnd.span(-0.06, 0.06), end = skin(polar(a1, rnd.span(1.42, 1.95)), -0.65), start = CC.clone().add(end.clone().sub(CC).setLength(0.62)), pts2 = [];
+      if (end.y > 0.9) end.y = 0.9;
+      for (j = 0; j <= 7; j++) { p = start.clone().lerp(end, j / 7); if (j && j < 7) p.add(V(noise(i, j * 0.7, 0), 0.6 * noise(i, j * 0.7, 5), noise(i, j * 0.7, 9)).multiplyScalar(0.42)); pts2.push(around(p)); }
+      if (crosses(pts2)) continue;
+      b.tube(pts2, 0.029, 60, 6, vary(COL.mt, 0.04)); if (i % 3 === 0) out.tracks.push(new T.CatmullRomCurve3(pts2));
+    }
+    solid('microtubule', b, { bump: 0.5, scale: 16, wet: 0.4 });
+    anchor('microtubule', CC.clone().add(V(1.6, -0.2, 1.0)), 2.6, 0.4, 0.55);
+    b = new B();
+    for (i = 0; i < 420 * few; i++) {
+      var a2 = rnd() * 6.283185, t2 = rim(rimI, a2 / 6.283185) + 0.04 + rnd() * 0.75, da = rnd.span(-0.2, 0.2), dt = rnd.span(-0.14, 0.14), arc = [];
+      for (j = 0; j < 5; j++) { p = skin(polar(a2 + da * j / 4, Math.max(t2 + dt * j / 4, 0)), -WALL - 0.07 - 0.13 * (i % 4) / 4); if (p.y > CUT - 0.05) p.y = CUT - 0.05; arc.push(p); }
+      b.tube(arc, 0.017, 9, 4, vary(COL.actin, 0.06));
+    }
+    solid('actin', b, { bump: 0, wet: 0.4 });
+    anchor('actin', skin(polar(4.95, 1.62), -0.4), 2.0, 0, 0.8);
+    b = new B();
+    for (i = 0; i < 46; i++) {
+      q = polar(rnd() * 6.283185, rnd.span(1.1, 2.0)); var tip = skin(q, -0.5), s0 = NC.clone().addScaledVector(q, 3.55), pts3 = []; if (tip.y > 1) tip.y = 1;
+      for (j = 0; j <= 8; j++) { p = s0.clone().lerp(tip, j / 8); if (j) p.add(V(noise(i * 2, j * 0.9, 1), 0.6 * noise(i * 2, j * 0.9, 6), noise(i * 2, j * 0.9, 11)).multiplyScalar(0.75)); pts3.push(p); }
+      if (crosses(pts3)) continue;
+      b.tube(pts3, 0.02, 60, 5, vary(COL.fil, 0.05));
+    }
+    solid('filament', b, { bump: 0.5, scale: 20, wet: 0.4 });
+    anchor('filament', V(-1.4, -0.2, 4.0), 2.0, 0.1, 0.6);
+
+    /* ------------------------------------------------------------ free ribosomes, and the crowd of molecules in the cytosol */
+    rnd = S.Random(110);
+    list = []; b = new B(); var chains = [];
+    function loose(n, make) { for (var m = 0; m < n; m++) { var p = V(rnd.span(-9.6, 9.6), 1.15 - 5 * Math.pow(rnd(), 1.6), rnd.span(-8.6, 8.6)); if (inCell(p, 0.5) && p.distanceTo(NC) > 3.75) make(p); } }
+    loose(1300 * few, function (p) { list.push({ p: p, s: rnd.span(0.04, 0.05), up: rnd.dir(), col: vary(COL.ribo, 0.06) }); });
+    for (i = 0; i < 46; i++) { p = i ? spot(0.2, -1, 1) : V(0.4, 0.95, 7.0); if (!p) continue; d = rnd.dir(); q = rnd.dir().cross(d).normalize(); var th = [], turnTo = function (j) { return p.clone().addScaledVector(d, Math.sin(j * 0.75) * 0.17 + j * 0.02).addScaledVector(q, Math.cos(j * 0.75) * 0.17 + j * 0.03); }; for (j = -1; j < 9; j++) th.push(turnTo(j)); b.tube(th, 0.011, 40, 5, rgb(0xc7748c)); for (j = 0; j < 8; j++) chains.push({ p: turnTo(j), s: 0.05, up: rnd.dir(), col: vary(COL.ribo, 0.04) }); if (!i) anchor('ribosome', p, 0.75, 0.1, 0.8); }
+    many('ribosome', stone, list, { bump: 0, wet: 0.4 }); solid('ribosome', b, { bump: 0, wet: 0.4 }); many('ribosome', S.pebble(light ? 1 : 2, 0.22), chains, { bump: 0, wet: 0.4 });
+    list = []; var tints = [0x9c8f86, 0x7f98a0, 0xa9827c, 0x8a93ad, 0xb7a27c].map(rgb);
+    loose(5200 * few, function (p) { list.push({ p: p, s: rnd.span(0.014, 0.032), up: rnd.dir(), col: vary(tints[Math.floor(rnd() * 5)], 0.05) }); });
+    many('cytosol', grain, list, { bump: 0, wet: 0.2 });
+    anchor('cytosol', V(5.3, 0.4, 4.6), 1.3, 0.35, 0.7);
+
+    /* vesicles that ride along the microtubules */
+    list = out.tracks.map(function () { return { p: V(0, 0, 0), s: rnd.span(0.11, 0.15), col: vary(COL.ves, 0.05) }; });
+    out.riders = many('vesicle', round, list, { bump: 0.2, scale: 9, wet: 0.8 }, { moving: true });
+    out.place = function (time) {
+      var M = new T.Matrix4(), m = out.riders;
+      out.tracks.forEach(function (c, i) { var s = (time * 0.018 * (0.7 + (i % 4) * 0.2) + i * 0.37) % 1; if (i % 2) s = 1 - s; var p = c.getPointAt(0.04 + s * 0.92), k = list[i].s * Math.min(1, 12 * s, 12 * (1 - s)); p.y += list[i].s; m.setMatrixAt(i, M.makeScale(k, k, k).setPosition(p)); });
+      m.instanceMatrix.needsUpdate = true;
+    };
+    out.place(0);
+    return out;
+  }
+
+  root.Anatomy = { NUCLEUS: NC, LOOK: LOOK, TURN: NQ, INNER: NIN, nucAt: nucAt, build: build, IDS: IDS, CUT: CUT, SIZE: R };
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>
+/* The cell in 3D: the picture. Materials, light, shadow, the softening in the distance, the camera and finding what was tapped. */
+(function (root) {
+  'use strict';
+  var T = root.THREE, A = root.Anatomy;
+
+  var NOISE = [
+    'float hash(vec3 p){ p = fract(p * 0.3183099 + vec3(.1,.2,.3)); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }',
+    /* noise with its slope: x is the value, yzw the direction in which it rises */
+    'vec4 nd(vec3 x){ vec3 i = floor(x), w = fract(x), u = w*w*(3.0-2.0*w), du = 6.0*w*(1.0-w);',
+    ' float a=hash(i),b=hash(i+vec3(1,0,0)),c=hash(i+vec3(0,1,0)),d=hash(i+vec3(1,1,0)),e=hash(i+vec3(0,0,1)),f=hash(i+vec3(1,0,1)),g=hash(i+vec3(0,1,1)),h=hash(i+vec3(1,1,1));',
+    ' float k0=a,k1=b-a,k2=c-a,k3=e-a,k4=a-b-c+d,k5=a-c-e+g,k6=a-b-e+f,k7=-a+b+c-d+e-f-g+h;',
+    ' return vec4(k0+k1*u.x+k2*u.y+k3*u.z+k4*u.x*u.y+k5*u.y*u.z+k6*u.z*u.x+k7*u.x*u.y*u.z, du*vec3(k1+k4*u.y+k6*u.z+k7*u.y*u.z, k2+k5*u.z+k4*u.x+k7*u.z*u.x, k3+k6*u.x+k5*u.y+k7*u.x*u.y)); }'].join('\n');
+  var WATER = 'vec3 water(vec3 d){ float t = clamp(d.y*.5+.5, 0., 1.); vec3 c = mix(vec3(.010,.040,.050), vec3(.035,.150,.175), smoothstep(.0,.75,t)); return c + vec3(.10,.24,.25) * pow(max(dot(d, normalize(vec3(-.45,.8,-.25))),0.), 5.); }';
+
+  var VERT = [
+    'varying vec3 vW, vN, vC, vO; uniform float uTime, uSway;',
+    'void main(){',
+    ' vec4 p = vec4(position, 1.); vec3 n = normal; vec3 col = vec3(1.);',
+    ' #ifdef USE_COLOR', ' col = color;', ' #endif',
+    ' #ifdef USE_INSTANCING', ' p = modelMatrix * instanceMatrix * p; n = mat3(modelMatrix) * mat3(instanceMatrix) * (n / vec3(dot(instanceMatrix[0],instanceMatrix[0]), dot(instanceMatrix[1],instanceMatrix[1]), dot(instanceMatrix[2],instanceMatrix[2])));', ' #else', ' p = modelMatrix * p; n = mat3(modelMatrix) * n;', ' #endif',
+    ' #ifdef USE_INSTANCING_COLOR', ' col = instanceColor;', ' #endif',
+    ' vO = p.xyz;',
+    /* the whole cell drifts a little, everything together, so that nothing comes apart */
+    ' p.xyz += uSway * vec3(sin(uTime*.42+p.y*.55+p.z*.35), .7*sin(uTime*.36+p.x*.45+p.z*.3+1.), sin(uTime*.31+p.x*.5+p.y*.4+2.));',
+    ' vW = p.xyz; vN = n; vC = col; gl_Position = projectionMatrix * viewMatrix * p; }'].join('\n');
+
+  var FRAG = [
+    'varying vec3 vW, vN, vC, vO; uniform vec3 uSun, uTint; uniform float uMode, uId, uDim, uPicked, uBump, uScale, uWet, uGlass, uLid, uOpen, uCut, uFog0, uFog1, uTime, uShade; uniform mat4 uSM; uniform highp sampler2D uSD;',
+    NOISE, WATER,
+    'float shadow(vec3 w, vec3 n){ if (uShade < .5) return 1.; vec4 q = uSM * vec4(w + n*(.07+.10*(1.-clamp(dot(n,uSun),0.,1.))), 1.); vec3 s = q.xyz*.5+.5; if (s.x<0.||s.x>1.||s.y<0.||s.y>1.) return 1.;',
+    /* twelve looks around the place, in a spiral, for a soft edge */
+    ' float r = 0., t = .0022; for (int i=0;i<12;i++) { float k = float(i), a = k*2.39996; r += step(s.z - t, texture2D(uSD, s.xy + vec2(cos(a),sin(a))*sqrt((k+.5)/12.)*.0030).r); } return r/12.; }',
+    'void main(){',
+    ' if (uLid > .5) { float h = 1. - clamp((vO.y - uCut)/6.2, 0., 1.); if (nd(vO*1.3).x*.35 + h*.65 < uOpen*1.02) discard; }',
+    ' if (uMode > 1.5) { gl_FragColor = vec4(1.); return; }',
+    ' if (uMode > .5) { if (uId < .5) discard; gl_FragColor = vec4(uId/255., 0., 0., 1.); return; }',
+    ' vec3 V = normalize(cameraPosition - vW), n = normalize(vN); if (dot(n,V) < 0.) n = -n;',
+    ' float d = distance(cameraPosition, vW), mott = .5;',
+    ' if (uBump > 0.) { vec4 a = nd(vO*uScale), b = nd(vO*uScale*2.7+3.1); float near = 1. - smoothstep(6., 26., d*uScale*.16); vec3 g = a.yzw + b.yzw*.7*near; g -= dot(g,n)*n; n = normalize(n - g*uBump*.30); mott = a.x*.6+b.x*.4; }',
+    ' vec3 c = pow(vC*uTint, vec3(2.2)); c *= .74 + .52*mott;',
+    ' float nv = clamp(dot(n,V),0.,1.), nl = dot(n,uSun), sh = shadow(vW, n), wrap = clamp((nl+.35)/1.35,0.,1.);',
+    /* light that enters soft tissue comes out redder at the edge of the shade */
+    ' vec3 key = vec3(1.,.93,.84)*2.35 * mix(pow(vec3(wrap),vec3(1.3)), pow(vec3(wrap), vec3(.85,1.35,1.5)), .7) * mix(.12, 1., sh);',
+    ' vec3 sky = mix(vec3(.10,.085,.10), vec3(.34,.46,.50), n.y*.5+.5);',
+    ' vec3 fill = vec3(.16,.13,.12) * clamp(dot(n, V),0.,1.);',
+    ' vec3 col = c * (key + sky + fill);',
+    ' col += c*c*vec3(1.2,.75,.6) * pow(1.-nv, 2.2) * .9;',                                      // glow through thin edges
+    ' vec3 H = normalize(uSun+V); float nh = max(dot(n,H),0.), fr = .04 + .96*pow(1.-nv,5.);',
+    ' col += uWet * sh * (pow(nh,70.)*.55 + pow(nh,14.)*.07) * step(-.1,nl) * vec3(1.,.97,.92);',
+    ' vec3 r = reflect(-V,n); col += uWet * fr * mix(vec3(.02,.05,.06), vec3(.55,.75,.80), smoothstep(-.1,.9,r.y)) * .55 * mix(.45,1.,sh);',
+    /* the cytosol is not clear water: what lies deep in it fades */
+    ' float inside = 1. - smoothstep(-6., 1.2, vO.y); if (vO.y < uCut) col = mix(col, vec3(.075,.050,.055), inside*.45*step(uLid,.5));',
+    ' float fog = 1. - exp(-pow(max(0., d-uFog0)/uFog1, 1.6)); col = mix(col, mix(vec3(.030,.085,.098), water(-V), .5), fog*.82);',
+    ' float g = dot(col, vec3(.3,.5,.2)); col = mix(col, mix(mix(col, vec3(g), .5), vec3(.02,.075,.088), .5)*.62, uDim*(1.-uPicked)); col *= 1. + .16*uPicked*uDim; col += c*uPicked*uDim*pow(1.-nv,2.)*.5;',
+    ' float al = 1.; if (uGlass > 0.) { al = clamp(uGlass*.45 + uGlass*2.1*pow(1.-nv,2.2) + pow(nh,70.)*uWet*.5, 0., .92); if (uId < .5) al = uOpen*(.012 + .20*pow(1.-nv,3.) + .10*pow(nh,50.)); }',
+    ' col = col*(2.51*col+.03)/(col*(2.43*col+.59)+.14); gl_FragColor = vec4(pow(clamp(col,0.,1.), vec3(1./2.2)), al); }'].join('\n');
+
+  var QUADV = 'varying vec2 u; void main(){ u = uv; gl_Position = vec4(position.xy, 0., 1.); }';
+  var DEPTH = 'uniform highp sampler2D tD; uniform mat4 uPI; vec3 view(vec2 q){ vec4 p = uPI * vec4(vec3(q, texture2D(tD,q).r)*2.-1., 1.); return p.xyz/p.w; }';
+  /* corners and gaps get less light from all around */
+  var AO = ['varying vec2 u; uniform vec2 uPx; uniform float uR, uFocal;', DEPTH,
+    /* this pass has half the size: read the depth in the middle of a dot, not on the line between two */
+    'void main(){ vec2 u = (floor(u/uPx+.25)+.5)*uPx; vec3 p = view(u); if (-p.z > 250.) { gl_FragColor = vec4(1.); return; }',
+    ' vec3 r = view(u+vec2(uPx.x,0.)), l = view(u-vec2(uPx.x,0.)), t = view(u+vec2(0.,uPx.y)), b = view(u-vec2(0.,uPx.y));',
+    ' vec3 dx = abs(r.z-p.z) < abs(l.z-p.z) ? r-p : p-l, dy = abs(t.z-p.z) < abs(b.z-p.z) ? t-p : p-b; vec3 n = normalize(cross(dx,dy));',
+    ' vec2 c4 = mod(floor(gl_FragCoord.xy), 4.); float a = mod((c4.x+4.*c4.y)*7., 16.)*.3927, o = 0.; vec2 s = vec2(uFocal*uPx.x/uPx.y, uFocal)*uR/-p.z*.5; s = min(s, vec2(.12));',
+    ' for (int i=0;i<14;i++) { float k = (float(i)+.5)/14., q = a + float(i)*2.39996; vec3 v = view(u + vec2(cos(q),sin(q))*sqrt(k)*s) - p; float d = length(v); o += max(0., dot(v,n)/d - .06) * smoothstep(1., 0., d/(uR*1.6)); }',
+    ' gl_FragColor = vec4(vec3(clamp(1. - o/14.*2.7, 0., 1.)), 1.); }'].join('\n');
+  var JOIN = ['varying vec2 u; uniform sampler2D tC, tA; uniform vec2 uPx, uAPx; uniform float uFocus, uBlur;', DEPTH,
+    'float ao(vec2 q, float z){ float s = 0., w = 0.; for (int y=-1;y<=2;y++) for (int x=-1;x<=2;x++) { vec2 o = q + (vec2(float(x),float(y))-.5)*uAPx; float k = exp(-abs(view(o).z - z)*3.) + .001; s += texture2D(tA,o).r*k; w += k; } return s/w; }',
+    'void main(){ float z = view(u).z; vec3 c = texture2D(tC,u).rgb; float d = -z;',
+    ' float coc = min(uBlur * smoothstep(.22, 1.6, abs(d-uFocus)/uFocus), uBlur);',
+    ' if (coc > .7) { float w = 1.; for (int i=0;i<20;i++) { float a = float(i)*2.39996, r = sqrt((float(i)+.5)/20.)*coc; vec2 q = u + vec2(cos(a),sin(a))*r*uPx; float e = -view(q).z, k = e < d - .12*uFocus ? smoothstep(.22,1.6,abs(e-uFocus)/uFocus) : 1.; c += texture2D(tC,q).rgb*k; w += k; } c /= w; }',
+    ' float a = d > 250. ? 1. : ao(u, z); c *= mix(vec3(.17,.09,.12), vec3(1.), a); gl_FragColor = vec4(c, 1.); }'].join('\n');
+  var LAST = ['varying vec2 u; uniform sampler2D tC; uniform vec2 uPx; float L(vec3 c){ return dot(c, vec3(.3,.59,.11)); } vec3 g(vec2 o){ return texture2D(tC,u+o*uPx).rgb; }',
+    'void main(){ vec3 m = g(vec2(0.)); float a=L(g(vec2(-1,-1))),b=L(g(vec2(1,-1))),c=L(g(vec2(-1,1))),d=L(g(vec2(1,1))),e=L(m), lo=min(e,min(min(a,b),min(c,d))), hi=max(e,max(max(a,b),max(c,d)));',
+    ' if (hi-lo > max(.03, hi*.10)) { vec2 v = vec2(-((a+b)-(c+d)), (a+c)-(b+d)); v = clamp(v/(min(abs(v.x),abs(v.y))+max((a+b+c+d)*.03125,.008)), -6., 6.); vec3 p = .5*(g(v*(-.1667))+g(v*.1667)), q = p*.5+.25*(g(v*-.5)+g(v*.5)); float l = L(q); m = (l<lo||l>hi) ? p : q; }',
+    ' vec2 k = u-.5; m *= 1. - dot(k,k)*.55; gl_FragColor = vec4(m,1.); }'].join('\n');
+
+  /* what lies in the nucleus is half lit when the nucleus has been chosen, and in the film only when it matters */
+  var INNER = ['pore', 'chromatin', 'nucleolus'];
+
+  function View(canvas, host, pickCb, hoverCb) {
+    var me = this, renderer; this.ok = false;
+    try { renderer = new T.WebGLRenderer({ canvas: canvas, antialias: false, powerPreference: 'high-performance' }); } catch (e) { return; }
+    var gl2 = renderer.capabilities.isWebGL2, small = Math.min(root.innerWidth, root.innerHeight) < 560;
+    renderer.autoClear = false; renderer.sortObjects = true;
+    var scene = new T.Scene(), camera = new T.PerspectiveCamera(32, 1, 0.1, 300), sun = new T.Vector3(-0.5, 0.86, 0.32).normalize();
+    var shared = { uSun: { value: sun }, uMode: { value: 0 }, uDim: { value: 0 }, uOpen: { value: 0 }, uCut: { value: A.CUT }, uFog0: { value: 30 }, uFog1: { value: 40 }, uTime: { value: 0 }, uSway: { value: 0.05 },
+      uShade: { value: 0 }, uSM: { value: new T.Matrix4() }, uSD: { value: null } };
+    var WHITE = new T.Color(1, 1, 1);
+    var mats = [];
+    function mat(id, o) {
+      var u = { uId: { value: id ? A.IDS.indexOf(id) + 1 : 0 }, uPicked: { value: 0 }, uBump: { value: o.bump || 0 }, uScale: { value: o.scale || 1 }, uWet: { value: o.wet === undefined ? 0.5 : o.wet }, uGlass: { value: o.glass || 0 }, uLid: { value: o.lid ? 1 : 0 }, uTint: { value: WHITE.clone() } }, k;
+      for (k in shared) u[k] = shared[k];
+      var m = new T.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG, side: o.glass ? T.FrontSide : T.DoubleSide, vertexColors: !o.copies, transparent: !!o.glass, depthWrite: !o.glass });
+      m.userData.id = id; m.userData.show = !!o.show; m.userData.part = o.part || ''; mats.push(m); return m;
+    }
+    var cell = A.build(mat, small); cell.objects.forEach(function (o) { if (o.userData.late) o.renderOrder = 2; if (o.userData.ghost) o.renderOrder = 3; scene.add(o); });
+    /* the short films that show what a part does */
+    var stories = {}, story = null, playing = 0, touched = false;
+    Object.keys(root.Stories || {}).forEach(function (id) { var s = stories[id] = root.Stories[id](mat); s.fixed.concat(s.objects).forEach(function (o) { scene.add(o); }); });
+    var sky = new T.Mesh(new T.SphereGeometry(200, 24, 16), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix)*position, 1.); }',
+      fragmentShader: 'varying vec3 d; ' + WATER + ' void main(){ vec3 c = water(normalize(d)); c = c*(2.51*c+.03)/(c*(2.43*c+.59)+.14); gl_FragColor = vec4(pow(c, vec3(1./2.2)), 1.); }' }));
+    sky.renderOrder = -5; sky.frustumCulled = false; scene.add(sky);
+    /* specks in the water around the cell */
+    var dust = (function () {
+      var r = root.Shapes.Random(3), p = [], i, v; for (i = 0; i < 260; i++) { v = r.dir().multiplyScalar(r.span(13, 34)); p.push(v.x, v.y, v.z); }
+      var g = new T.BufferGeometry(); g.setAttribute('position', new T.Float32BufferAttribute(p, 3));
+      var m = new T.Points(g, new T.ShaderMaterial({ transparent: true, depthWrite: false, uniforms: { uTime: shared.uTime, uH: { value: 800 } }, vertexShader: 'uniform float uTime, uH; varying float a; void main(){ vec3 q = position + vec3(sin(uTime*.07+position.y), sin(uTime*.05+position.x), cos(uTime*.06+position.z)); vec4 p = viewMatrix*vec4(q,1.); gl_Position = projectionMatrix*p; gl_PointSize = clamp(uH*.19/-p.z, 1.5, uH*.03); a = smoothstep(4., 14., -p.z); }',
+        fragmentShader: 'varying float a; void main(){ float r = length(gl_PointCoord-.5)*2.; gl_FragColor = vec4(.62,.82,.84, a*.16*(1.-smoothstep(.2,1.,r))); }' }));
+      m.frustumCulled = false; m.renderOrder = 4; scene.add(m); return m;
+    })();
+
+    /* ---------------------------------------------------------------- the passes after the picture */
+    var quad = new T.Mesh(new T.PlaneGeometry(2, 2)), flat = new T.Scene(), oc = new T.OrthographicCamera(-1, 1, 1, -1, 0, 1), t0, tA, t1, passes; flat.add(quad); quad.frustumCulled = false;
+    function pass(frag, u) { return new T.ShaderMaterial({ vertexShader: QUADV, fragmentShader: frag, uniforms: u, depthTest: false, depthWrite: false }); }
+    if (gl2) {
+      var o = { minFilter: T.LinearFilter, magFilter: T.LinearFilter };
+      t0 = new T.WebGLRenderTarget(4, 4, o); t0.depthTexture = new T.DepthTexture(4, 4, T.UnsignedIntType); tA = new T.WebGLRenderTarget(4, 4, { minFilter: T.NearestFilter, magFilter: T.NearestFilter }); t1 = new T.WebGLRenderTarget(4, 4, o);
+      var PI = { value: camera.projectionMatrixInverse }, px = { value: new T.Vector2() }, apx = { value: new T.Vector2() }, tD = { value: t0.depthTexture };
+      passes = { ao: pass(AO, { tD: tD, uPI: PI, uPx: px, uR: { value: 0.6 }, uFocal: { value: 1 } }),
+        join: pass(JOIN, { tC: { value: t0.texture }, tA: { value: tA.texture }, tD: tD, uPI: PI, uPx: px, uAPx: apx, uFocus: { value: 10 }, uBlur: { value: 0 } }), last: pass(LAST, { tC: { value: t1.texture }, uPx: px }) };
+      /* the cell hardly moves, so its shadow is drawn once */
+      var ts = new T.WebGLRenderTarget(small ? 1536 : 2560, small ? 1536 : 2560, { minFilter: T.NearestFilter, magFilter: T.NearestFilter }); ts.depthTexture = new T.DepthTexture(4, 4, T.UnsignedIntType);
+      var lamp = new T.OrthographicCamera(-12, 12, 12, -12, 1, 45); lamp.position.copy(sun).multiplyScalar(22); lamp.lookAt(0, 0, 0); lamp.updateMatrixWorld();
+      shared.uMode.value = 2; shared.uOpen.value = 1; shared.uSway.value = 0; sky.visible = dust.visible = false; cell.objects.forEach(function (o) { o.visible = !(o.userData.ghost || o.userData.lid || o.userData.late || o.userData.moving); });
+      renderer.setRenderTarget(ts); renderer.clear(); renderer.render(scene, lamp); renderer.setRenderTarget(null);
+      shared.uMode.value = 0; shared.uSway.value = 0.05; sky.visible = dust.visible = true; cell.objects.forEach(function (o) { o.visible = true; });
+      shared.uSM.value.multiplyMatrices(lamp.projectionMatrix, lamp.matrixWorldInverse); shared.uSD.value = ts.depthTexture; shared.uShade.value = 1;
+    }
+    function draw(m, target) { quad.material = m; renderer.setRenderTarget(target); renderer.render(flat, oc); }
+
+    /* ---------------------------------------------------------------- camera */
+    var cam = { x: 0, y: -0.6, z: 0, d: 60, turn: 0.3, tilt: 0.95 }, goal = null, size = { w: 1, h: 1 }, free = null, px0 = 1, dirty = true;
+    var level = 0, LEVELS = [2, 1.5, 1.15, 0.85, 0.35],                 /* the last is for the tests only */ fancy = true, locked = false, moving = true, openGoal = 0, picked = null, time = 0;
+    function lens() { return Math.tan(camera.fov * Math.PI / 360); }
+    /* how far away the camera must stand to show w by h units in the part of the canvas that nothing covers */
+    function reach(w, h) { var f = free || { w: size.w, h: size.h }; return Math.max(w * size.h / f.w, h * size.h / f.h) / lens(); }
+    function place() {
+      cam.d = Math.max(1.6, Math.min(130, cam.d)); cam.tilt = Math.max(0.06, Math.min(2.4, cam.tilt)); var l = Math.hypot(cam.x, cam.y, cam.z); if (l > 9) { cam.x *= 9 / l; cam.y *= 9 / l; cam.z *= 9 / l; }
+      camera.position.set(cam.x + cam.d * Math.sin(cam.tilt) * Math.sin(cam.turn), cam.y + cam.d * Math.cos(cam.tilt), cam.z + cam.d * Math.sin(cam.tilt) * Math.cos(cam.turn));
+      camera.lookAt(cam.x, cam.y, cam.z); camera.near = Math.max(0.08, cam.d * 0.03); offset(); camera.updateMatrixWorld();
+      var whole = Math.max(0, cam.d - 14); shared.uFog0.value = cam.d * 0.95 + whole * 0.25; shared.uFog1.value = 5 + cam.d * 0.9;
+    }
+    function shift() { return free ? [size.w / 2 - free.x - free.w / 2, size.h / 2 - free.y - free.h / 2] : [0, 0]; }
+    function offset() { var s = shift(); camera.aspect = size.w / size.h; camera.setViewOffset(size.w, size.h, s[0], s[1], size.w, size.h); }
+    function fly(to, ms) {
+      if (to.turn !== undefined) { while (to.turn - cam.turn > Math.PI) to.turn -= 2 * Math.PI; while (to.turn - cam.turn < -Math.PI) to.turn += 2 * Math.PI; }
+      if (!ms) { for (var k in to) cam[k] = to[k]; goal = null; } else { goal = { from: { x: cam.x, y: cam.y, z: cam.z, d: cam.d, turn: cam.turn, tilt: cam.tilt }, to: to, t: 0, ms: ms }; } dirty = true;
+    }
+    this.home = function (ms, d) { fly({ x: 0, y: -0.9, z: 0.2, d: reach(small ? 10 : 11.3, 7.6) * (d || 1), turn: 0.3, tilt: free && free.h > free.w * 1.2 ? 0.66 : 0.9 }, ms); };
+    this.go = function (id, ms) { var a = cell.anchors[id]; if (a) fly({ x: a.p.x, y: a.p.y, z: a.p.z, d: reach(a.r, a.r), turn: a.turn, tilt: a.tilt }, ms); };
+    this.opened = function () { return shared.uOpen.value === 1; };
+    this.busy = function () { return !!goal && goal.to.turn !== undefined; };
+    /* play the film of a part from the time t; without a part, stop it */
+    this.play = function (id, t, ms) {
+      var s = stories[id] || null; if (story && story !== s) story.objects.forEach(function (o) { o.visible = false; });
+      if (story !== s) touched = false;
+      if (s) { playing = t || 0; s.set(playing, time); s.objects.forEach(function (o) { o.visible = true; }); if (story !== s) { var v = s.view; fly({ x: v.p.x, y: v.p.y, z: v.p.z, d: reach(v.r * 0.86, v.r), turn: v.turn, tilt: v.tilt }, ms); } }
+      story = s; dirty = true;
+    };
+    /* a step can move the camera closer; not when the visitor has taken over */
+    this.look = function (v, ms) { if (!touched) fly({ x: v.p.x, y: v.p.y, z: v.p.z, d: reach(v.r * 0.86, v.r) }, ms); };
+    this.touch = function () { dirty = true; };
+    this.story = function (id) { return stories[id] || null; };
+    this.playing = function () { return story ? playing : -1; };
+    this.zoom = function (k) { fly({ d: cam.d * k }, 260); };
+    this.pick = function (id) { picked = id; dirty = true; };
+    this.open = function (yes, now) { openGoal = yes ? 1 : 0; if (now) shared.uOpen.value = openGoal; dirty = true; };
+    this.move = function (yes) { moving = yes; dirty = true; };
+    this.setFree = function (f) { free = f; dirty = true; };
+    this.lock = function (n) { locked = true; level = n; fancy = true; me.resize(); };
+
+    this.resize = function () {
+      size.w = Math.max(1, host.clientWidth); size.h = Math.max(1, host.clientHeight); px0 = Math.min(LEVELS[level], Math.max(level ? 0 : 1.5, root.devicePixelRatio || 1));
+      if (level >= 3) fancy = false;
+      renderer.setPixelRatio(px0); renderer.setSize(size.w, size.h, false);
+      if (gl2) {
+        var w = Math.round(size.w * px0), h = Math.round(size.h * px0), aw = Math.ceil(w / 2), ah = Math.ceil(h / 2);
+        t0.setSize(w, h); t1.setSize(w, h); tA.setSize(aw, ah); px.value.set(1 / w, 1 / h); apx.value.set(1 / aw, 1 / ah);
+      }
+      dust.material.uniforms.uH.value = size.h * px0; dirty = true;
+    };
+
+    /* what is at a place on the screen: every element is drawn once more in a colour that is its number */
+    var N = 13, tp = new T.WebGLRenderTarget(N, N, { minFilter: T.NearestFilter, magFilter: T.NearestFilter }), bytes = new Uint8Array(N * N * 4);
+    this.at = function (x, y, near) {
+      var s = shift(), i, best = null, bd = 1e9, half = (N - 1) / 2;
+      camera.setViewOffset(size.w, size.h, s[0] + x - N / 2, s[1] + y - N / 2, N, N); shared.uMode.value = 1; sky.visible = dust.visible = false;
+      renderer.setRenderTarget(tp); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(scene, camera); renderer.readRenderTargetPixels(tp, 0, 0, N, N, bytes); renderer.setRenderTarget(null);
+      shared.uMode.value = 0; sky.visible = dust.visible = true; offset();
+      for (i = 0; i < N * N; i++) if (bytes[i * 4]) { var d = Math.hypot(i % N - half, Math.floor(i / N) - half), id = A.IDS[bytes[i * 4] - 1]; if (id === 'cytosol') d += 4; if (d < bd && d <= (near || 6)) { bd = d; best = id; } }
+      return best;
+    };
+    var pv = new T.Vector3();
+    this.screen = function (id) {
+      var a = id.x === undefined ? cell.anchors[id] : { p: id, r: 0 }; if (!a) return null; pv.copy(a.p).project(camera);
+      return Math.abs(pv.z) > 1 ? null : { x: (pv.x + 1) / 2 * size.w, y: (1 - pv.y) / 2 * size.h, r: a.r * size.h / 2 / lens() / cam.d };
+    };
+
+    /* ---------------------------------------------------------------- fingers, mouse and wheel */
+    var fingers = {}, start = null, spread = 0;
+    function list() { return Object.keys(fingers).map(function (k) { return fingers[k]; }); }
+    function pan(dx, dy) {
+      var k = 2 * lens() * cam.d / size.h, r = new T.Vector3().setFromMatrixColumn(camera.matrixWorld, 0), u = new T.Vector3().setFromMatrixColumn(camera.matrixWorld, 1);
+      cam.x -= (r.x * dx - u.x * dy) * k; cam.y -= (r.y * dx - u.y * dy) * k; cam.z -= (r.z * dx - u.z * dy) * k; dirty = true;
+    }
+    function spot(e) { var b = canvas.getBoundingClientRect(); return { x: e.clientX - b.left, y: e.clientY - b.top }; }
+    /* zoom so that the place under the finger or the pointer stays where it is */
+    function closer(k, x, y) {
+      var s = shift(), d = cam.d, cx = size.w / 2 - s[0], cy = size.h / 2 - s[1]; cam.d = Math.max(1.6, Math.min(130, d * k));
+      var q = d / cam.d - 1; pan(-(x - cx) * q, -(y - cy) * q);
+    }
+    canvas.addEventListener('pointerdown', function (e) { canvas.setPointerCapture(e.pointerId); fingers[e.pointerId] = spot(e); goal = null; touched = true; var l = list(); start = l.length === 1 ? { x: l[0].x, y: l[0].y, far: 0, b: e.button } : null; if (l.length === 2) spread = Math.hypot(l[0].x - l[1].x, l[0].y - l[1].y); });
+    canvas.addEventListener('pointermove', function (e) {
+      var f = fingers[e.pointerId], q = spot(e); if (!f) { if (e.pointerType === 'mouse') me.hover = q; return; }
+      var dx = q.x - f.x, dy = q.y - f.y, l = list(); fingers[e.pointerId] = q; if (start) start.far += Math.abs(dx) + Math.abs(dy);
+      if (l.length === 1) { if (start && start.far < 5) return; if (e.shiftKey || (start && start.b === 2)) pan(dx, dy); else { cam.turn -= dx * 0.006; cam.tilt -= dy * 0.006; } }
+      else if (l.length === 2) { l = list(); var s = Math.hypot(l[0].x - l[1].x, l[0].y - l[1].y); if (s > 10 && spread > 10) closer(spread / s, (l[0].x + l[1].x) / 2, (l[0].y + l[1].y) / 2); spread = s; pan(dx / 2, dy / 2); }
+      dirty = true;
+    });
+    function up(e) { if (!fingers[e.pointerId]) return; delete fingers[e.pointerId]; if (e.type === 'pointerup' && start && start.far < 8 && !start.b) pickCb(me.at(start.x, start.y, 6), start); start = null; }
+    canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    canvas.addEventListener('pointerleave', function () { me.hover = null; hoverCb(null); });
+    canvas.addEventListener('wheel', function (e) { e.preventDefault(); goal = null; touched = true; var q = spot(e); closer(Math.exp(Math.max(-60, Math.min(60, e.deltaY * (e.deltaMode ? 20 : 1))) * 0.0035), q.x, q.y); }, { passive: false });
+    canvas.addEventListener('keydown', function (e) {
+      var k = { ArrowLeft: [-0.12, 0], ArrowRight: [0.12, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[e.key];
+      if (k) { cam.turn += k[0]; cam.tilt += k[1]; goal = null; dirty = true; e.preventDefault(); } else if (e.key === '+' || e.key === '=') me.zoom(0.75); else if (e.key === '-') me.zoom(1.33);
+    });
+
+    /* ---------------------------------------------------------------- one picture */
+    var slow = 0, hoverAt = 0;
+    this.frame = function (now, dt) {
+      if (goal) {
+        goal.t = Math.min(1, goal.t + dt * 1000 / goal.ms); var e = goal.t < 0.5 ? 4 * Math.pow(goal.t, 3) : 1 - Math.pow(-2 * goal.t + 2, 3) / 2, k;
+        for (k in goal.to) cam[k] = k === 'd' ? goal.from.d * Math.pow(goal.to.d / goal.from.d, e) : goal.from[k] + (goal.to[k] - goal.from[k]) * e;
+        if (goal.t === 1) goal = null; dirty = true;
+      }
+      var dim = shared.uDim.value, want = picked ? 1 : 0, s = moving ? Math.min(1, dt * 7) : 1;
+      if (Math.abs(dim - want) > 0.004) { shared.uDim.value += (want - dim) * s; dirty = true; } else shared.uDim.value = want;
+      var lit = {}; if (story) story.steps.forEach(function (q) { if (playing >= q.at) lit = q.lit || {}; });
+      if (picked) mats.forEach(function (m) { var u = m.uniforms.uPicked, d = m.userData, w = d.id === picked ? 1 : picked === 'nucleus' && !story && INNER.indexOf(d.id) >= 0 ? 0.5 : 0; if (story) { w = d.show ? 1 : w * 0.12; if ((d.show ? d.part : d.id) in lit) w = lit[d.show ? d.part : d.id]; } u.value += (w - u.value) * (story ? s : 1); });
+      var op = shared.uOpen.value; if (op !== openGoal) { shared.uOpen.value = moving ? Math.max(0, Math.min(1, op + (openGoal > op ? 1 : -1) * dt / 1.9)) : openGoal; dirty = true; }
+      if (me.hover && !goal && now - hoverAt > 110 && !list().length) { hoverAt = now; var h = me.hover; if (me.last !== h) { me.last = h; hoverCb(me.at(h.x, h.y, 2), h); dirty = true; } }
+      if (moving) { time += dt; shared.uTime.value = time; cell.place(time); dirty = true; }
+      if (story && moving && !me.held) { playing += dt; if (playing >= story.long) { if (me.ended) me.ended(); else me.play(null); } dirty = true; }
+      if (story && dirty) story.set(playing, time);
+      if (!dirty) return false;
+      cell.objects.forEach(function (o) { if (o.userData.lid) o.visible = shared.uOpen.value < 1; if (o.userData.ghost || o.userData.rim) o.visible = shared.uOpen.value > 0; });
+      place(); dirty = false;
+      if (gl2 && fancy) {
+        passes.ao.uniforms.uR.value = Math.max(0.1, Math.min(0.85, cam.d * 0.03)); passes.ao.uniforms.uFocal.value = 1 / lens(); passes.join.uniforms.uFocus.value = cam.d;
+        passes.join.uniforms.uBlur.value = 7 * px0 * Math.max(0, Math.min(1, (24 - cam.d) / 16));
+        renderer.setRenderTarget(t0); renderer.clear(); renderer.render(scene, camera); draw(passes.ao, tA); draw(passes.join, t1); draw(passes.last, null);
+      } else { renderer.setRenderTarget(null); renderer.clear(); renderer.render(scene, camera); }
+      /* a slow device gets a plainer picture, and in the end a still one */
+      if (!locked && dt > 0 && dt < 0.5) { slow += dt > 0.042 ? 1 : -0.6; slow = Math.max(0, slow); if (slow > 22) { slow = 0; if (level < 3) { level++; me.resize(); } else if (moving) { moving = false; if (me.still) me.still(); } } }
+      return true;
+    };
+    /* for the tests: how many triangles there are, and which elements the picture shows, with how many dots each */
+    this.info = function () { var t = 0, by = {}; cell.objects.forEach(function (o) { var k = o.geometry.index ? o.geometry.index.count / 3 * (o.count || 1) : o.geometry.attributes.position.count / 3 * (o.count || 1); t += k; by[o.userData.id] = Math.round((by[o.userData.id] || 0) + k); }); return { triangles: Math.round(t), by: by }; };
+    this.nearest = function (id) { var m = 1e9, q = new T.Vector3(); cell.objects.forEach(function (o) { if (o.userData.id !== id || o.count) return; var a = o.geometry.attributes.position, i; for (i = 0; i < a.count; i++) m = Math.min(m, q.fromBufferAttribute(a, i).distanceTo(A.NUCLEUS)); }); return m; };
+    this.census = function () {
+      var w = 200, h = Math.round(200 * size.h / size.w), r = new T.WebGLRenderTarget(w, h), px = new Uint8Array(w * h * 4), n = {}, i, id; place(); shared.uMode.value = 1; sky.visible = dust.visible = false;
+      renderer.setRenderTarget(r); renderer.setClearColor(0, 0); renderer.clear(); renderer.render(scene, camera); renderer.readRenderTargetPixels(r, 0, 0, w, h, px); renderer.setRenderTarget(null); r.dispose(); shared.uMode.value = 0; sky.visible = dust.visible = true;
+      for (i = 0; i < w * h; i++) if (px[i * 4]) { id = A.IDS[px[i * 4] - 1]; n[id] = (n[id] || 0) + 1; } return n;
+    }; this.cam = cam; this.anchors = cell.anchors; this.ok = true; this.quality = function () { return level; };
+    this.resize(); this.home(0);
+  }
+  root.View = View;
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>
+/* The cell in 3D: what the short films have in common. A stage with its own right, up and front, things that move on it, and the
+   list of films (Stories), one for each part that has one. */
+(function (root) {
+  'use strict';
+  var T = root.THREE, S = root.Shapes;
+  function V(x, y, z) { return new T.Vector3(x, y, z); }
+  function ramp(a, b, t) { t = Math.max(0, Math.min(1, (t - a) / (b - a))); return t * t * (3 - 2 * t); }
+
+  /* many rods or balls whose places change with every picture */
+  function Rods(n, geo, mat, col) {
+    var list = [], i; for (i = 0; i < n; i++) list.push({ p: V(0, 0, 0), s: 1e-4, col: typeof col === 'function' ? col(i) : col });
+    var m = S.copies(geo, mat, list), a = m.instanceMatrix.array; this.mesh = m; m.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    this.rod = function (i, p, q, r) {
+      var dx = q.x - p.x, dy = q.y - p.y, dz = q.z - p.z, l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-5, k = i * 16; r = Math.max(r, 1e-4);
+      var ux = dx / l, uy = dy / l, uz = dz / l, ax, ay, az, n; if (Math.abs(uy) < 0.9) { ax = uz; ay = 0; az = -ux; } else { ax = 0; ay = -uz; az = uy; }
+      n = Math.sqrt(ax * ax + ay * ay + az * az); ax /= n; ay /= n; az /= n; var bx = ay * uz - az * uy, by = az * ux - ax * uz, bz = ax * uy - ay * ux, h = r > 2e-4 ? l * 1.18 : 1e-4;                      // a hidden rod must not stay as a hairline
+      a[k] = ax * r; a[k + 1] = ay * r; a[k + 2] = az * r; a[k + 4] = dx / l * h; a[k + 5] = dy / l * h; a[k + 6] = dz / l * h; a[k + 8] = bx * r; a[k + 9] = by * r; a[k + 10] = bz * r;
+      a[k + 12] = (p.x + q.x) / 2; a[k + 13] = (p.y + q.y) / 2; a[k + 14] = (p.z + q.z) / 2;
+    };
+    this.ball = function (i, p, r) { var k = i * 16; r = Math.max(r, 1e-4); a[k] = a[k + 5] = a[k + 10] = r; a[k + 1] = a[k + 2] = a[k + 4] = a[k + 6] = a[k + 8] = a[k + 9] = 0; a[k + 12] = p.x; a[k + 13] = p.y; a[k + 14] = p.z; };
+    this.at = function (i, out) { var k = i * 16; return out.set(a[k + 12], a[k + 13], a[k + 14]); };
+    this.done = function () { m.instanceMatrix.needsUpdate = true; };
+  }
+
+  /* front points from the stage to the visitor, mid is its middle, id is the part that the film belongs to */
+  function stage(mat, id, front, mid) {
+    var right = V(0, 1, 0).cross(front).normalize(), up = front.clone().cross(right), objects = [], name = '';
+    function at(a, b, c, out) { return (out || V(0, 0, 0)).set(mid.x + right.x * a + up.x * b + front.x * c, mid.y + right.y * a + up.y * b + front.y * c, mid.z + right.z * a + up.z * b + front.z * c); }
+    function add(m, late) { m.frustumCulled = false; m.visible = false; if (late) m.renderOrder = 2; objects.push(m); return m; }
+    function part(n) { name = n; }                                       // what is made after this belongs to the part n
+    function skin(o) { o.show = true; o.part = name; o.bump = o.bump || 0; return mat(id, o); }
+    function rods(n, col, wet) { var r = new Rods(n, new T.CylinderGeometry(1, 1, 1, 7, 1, true), skin({ copies: true, wet: wet || 0.5 }), col); add(r.mesh); return r; }
+    function balls(n, col, detail, rough) { var r = new Rods(n, S.pebble(detail, rough), skin({ copies: true, wet: 0.6 }), col); add(r.mesh); return r; }
+    /* a protein from a few round lumps, each [right, up, front, size]; glass makes it see-through */
+    function blob(col, lumps, glass, seed) {
+      var b = new S.Builder(), rnd = S.Random(seed); lumps.forEach(function (l) { b.ball(V(l[0], l[1], l[2]), l[3], S.mix(col, [1, 1, 1], rnd() * 0.18), 0.2, 22); });
+      return add(new T.Mesh(b.geometry(), skin(glass ? { glass: glass, wet: 0.9 } : { wet: 0.6 })), !!glass);
+    }
+    return { right: right, up: up, front: front, mid: mid, at: at, add: add, part: part, skin: skin, rods: rods, balls: balls, blob: blob, objects: objects, face: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(right, up, front)) };
+  }
+  /* the steps of a film: { at, still, text, lit, view }. lit says how bright things are in that step, from 0 to 1. On the stage
+     everything is bright unless lit says less; in the rest of the cell everything is dim unless lit says more. */
+  /* a small folded protein, as it leaves the ER: the same one in the films after that */
+  function globe(col) { var g = new S.Builder(), j, z, q, n = 40; for (j = 0; j < n; j++) { z = 1 - 2 * (j + 0.5) / n; q = Math.sqrt(1 - z * z); g.ball(V(0.068 * q * Math.cos(j * 0.6), 0.07 * z, 0.064 * q * Math.sin(j * 0.6)), 0.025, col[Math.floor(j / 5) % 2], 0, 8); } return g.geometry(); }
+  /* names that follow the molecules: list them once, then say for every picture where each one is and whether it shows */
+  function names(up, list) {
+    var all = list.map(function (n) { return { text: n, p: V(0, 0, 0), on: false }; });
+    return { all: all, set: function (i, from, lift, on) { all[i].p.copy(from).addScaledVector(up, lift); all[i].on = !!on; } };
+  }
+  root.Film = { names: names, globe: globe, V: V, ramp: ramp, stage: stage }; root.Stories = {};
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>
+/* The cell in 3D: what the nucleus does, as a short film in the opening of the nucleus. A gene opens, RNA polymerase copies it,
+   the introns are cut out, and the messenger RNA leaves through a pore.
+   Everything is worked out from the time t alone, so the film can be stopped, repeated and entered at any step.
+   Simplified: the sizes, the speed, the few nucleosomes and the short gene. The first intron is cut out while the RNA is still being made,
+   as is common in human cells, and the second just after. The export proteins sit near the cap, which goes first. */
+(function (root) {
+  'use strict';
+  var T = root.THREE, S = root.Shapes, A = root.Anatomy, F = root.Film, V = F.V, ramp = F.ramp, rgb = S.rgb, PI2 = 6.283185;
+  var COL = { back: [rgb(0xe9eef7), rgb(0xaec3ea)], base: [0xe0a24f, 0x5fae8c, 0xc9637f, 0x6f8fd6].map(rgb), histone: [rgb(0xd48a6a), rgb(0xe0b06d)], pol: rgb(0x58b3a4), exon: rgb(0xf2b13c), intron: rgb(0x8d97ad),
+    tail: rgb(0xf7dfa0), cap: rgb(0xe8574a), splice: rgb(0xb98ae0), guide: rgb(0x7fc46a), pore: rgb(0xb9bfe6) };
+
+  var STEPS = [
+    { at: 0, still: 3.3, text: 'A gene opens up.', lit: { chromatin: 0.6 }, more: {
+      text: ['DNA is wound around histone proteins, like thread on spools. Each chromosome keeps mostly to a region of its own; here every one has its own colour.', 'To open a gene, the cell can change the histones, move them or take them off. Enzymes such as SWI/SNF do this with energy from ATP, mostly at the start of a gene. Further in, the DNA often comes loose only for a moment and wraps around them again.', 'Look around, too: a mesh of filaments, the lamina, lies under the membrane, with dense chromatin along the edge. The yellow speckles are rich in splicing factors. In the big round nucleolus, ribosomes are put together.'], from: ['luger', 'cremer', 'liworkman', 'he', 'sahu', 'bai', 'filipovski', 'turgay', 'penagos', 'spector', 'king'] } },
+    { at: 3.7, still: 7.4, text: 'RNA polymerase II copies the gene into RNA.', lit: { histone: 0.3 }, more: {
+      text: ['The polymerase opens a short stretch of the double helix and builds the RNA inside itself.', 'The red ball is the cap. The capping enzyme starts on it when the RNA is only about 22 links long. The cap is needed for splicing, for export and for making protein.'], from: ['bernecky', 'garg', 'ghosh'] } },
+    { at: 8.0, still: 9.3, text: 'Introns are cut out, often while the RNA is still being made.', lit: { dna: 0.5, histone: 0.1 }, more: {
+      text: ['The spliceosome, a machine of RNA and protein, cuts out each intron as a loop with a tail and joins the pieces on both sides. At the end, poly(A) polymerase adds a pale tail that makes the RNA more stable.', 'The pieces can be joined in different ways. This happens in more than nine out of ten human genes, so one gene can give several RNAs, and sometimes several proteins.'], from: ['galej', 'fica', 'tilgner', 'darnell', 'schonemann', 'liutail', 'wang', 'tress'] } },
+    { at: 15.4, still: 18.3, text: 'The messenger RNA leaves through a pore.', lit: { dna: 0.2, histone: 0.1, pore: 1, nucleus: 0.3 }, more: {
+      text: ['Export proteins such as NXF1 load onto the RNA and take it through the pore. On the other side, DDX19 takes them off again, so that the RNA cannot slide back.', 'The end with the cap probably goes first: this has been seen in an insect, and in human cells the evidence points the same way.', 'The pore is a ring of about a thousand proteins with eightfold symmetry, a basket on the inside and filaments on the outside. Most RNAs get out only when they are finished, but there are exceptions. A real messenger RNA is also packed in proteins on its way.'], from: ['xie', 'cheng', 'mehlin', 'petrovic', 'ashkenazy', 'demagistris', 'rekosh'] } }
+  ], LONG = 22.5;
+
+  function make(mat) {
+    var front = A.LOOK, st = F.stage(mat, 'nucleus', front, A.NUCLEUS.clone().addScaledVector(front, 1.55)), right = st.right, up = st.up, mid = st.mid, at = st.at, rods = st.rods, balls = st.balls, blob = st.blob, objects = st.objects;
+
+    /* ---------------------------------------------------------------- the pore, cut in half by the opening. It is always there. */
+    var P = null; [[V(0, 1, 1), V(1, 0, 0)], [V(1, 0, 1), V(0, 1, 0)], [V(1, 1, 0), V(0, 0, 1)]].forEach(function (e) {
+      var d = e[0].normalize(), w = d.clone().applyQuaternion(A.TURN); if (!P || w.dot(up) < P.out.dot(up)) P = { d: d, out: w, face: e[1].applyQuaternion(A.TURN) };
+    });
+    P.at = A.nucAt(P.d, (1 + A.INNER) / 2).addScaledVector(P.face, 0.035);
+    var fixed = [], pb = new S.Builder(), along = P.out.clone().cross(P.face).normalize(), H = 3.5 * (1 - A.INNER) / 2 + 0.03;
+    [[-H, 0.2, 0.05], [H, 0.2, 0.05]].forEach(function (r) {
+      pb.grid(40, 9, function (u, v) {
+        var a = u * PI2, w = v * PI2, q = r[1] + Math.cos(w) * r[2] * (1 + 0.25 * Math.cos(a * 8)); return P.at.clone().addScaledVector(P.out, r[0] + Math.sin(w) * r[2]).addScaledVector(along, Math.cos(a) * q).addScaledVector(P.face, Math.sin(a) * q);
+      }, COL.pore, true);
+    });
+    pb.grid(2, 2, function (u, v) { return P.at.clone().addScaledVector(P.face, -0.03).addScaledVector(along, (u - 0.5) * 0.36).addScaledVector(P.out, (v - 0.5) * H * 2.05); }, rgb(0x1b1c40));
+    /* its basket towards the inside, and its filaments towards the cytosol */
+    (function () { var i, a, w, q = function (o, r, a) { return P.at.clone().addScaledVector(P.out, o).addScaledVector(along, Math.cos(a) * r).addScaledVector(P.face, Math.sin(a) * r); }, tip = [];
+      for (i = 0; i < 8; i++) { a = (i + 0.5) / 8 * PI2; pb.tube([q(-H, 0.2, a), q(-H - 0.16, 0.17, a), q(-H - 0.34, 0.10, a)], 0.014, 8, 6, rgb(0xd2d6f2)); tip.push(q(-H - 0.34, 0.10, a)); pb.tube([q(H, 0.21, a), q(H + 0.12, 0.26, a + 0.12), q(H + 0.23, 0.25, a + 0.3)], 0.013, 8, 6, rgb(0xd2d6f2)); }
+      for (i = 0; i < 8; i++) pb.tube([tip[i], tip[i].clone().lerp(tip[(i + 1) % 8], 0.5), tip[(i + 1) % 8]], 0.014, 3, 6, rgb(0xd2d6f2)); })();
+    fixed.push(new T.Mesh(pb.geometry(), mat('pore', { bump: 0, wet: 0.5 }))); fixed[0].userData.id = 'pore'; fixed[0].frustumCulled = false;
+
+    /* ---------------------------------------------------------------- DNA: 6 nucleosomes, the two in the middle let go */
+    var NN = 6, WR = 0.17, WL = 1.62 * PI2 * WR, LINK = 0.44, LT = NN * (WL + LINK) + LINK, ND = 430, du = LT / (ND - 1), HR = 0.058, k; st.part('dna');
+    var strand = [rods(ND - 1, COL.back[0]), rods(ND - 1, COL.back[1])], NB = Math.floor(ND / 2), rung = rods(NB * 2, function (i) { var b = Math.floor(S.Random(Math.floor(i / 2) + 5)() * 4); return COL.base[i % 2 ? b ^ 1 : b]; }, 0.3);
+    st.part('histone'); var core = balls(NN * 8, function (i) { return COL.histone[Math.floor(i / 2) % 2]; }, 1, 0.18);
+    var axis = [], s0 = [], s1 = [], bow = []; for (k = 0; k < ND; k++) { axis.push(V(0, 0, 0)); s0.push(V(0, 0, 0)); s1.push(V(0, 0, 0)); bow.push(0); }
+    function fibre(x, off, ph, time, out) {                             // a point at x along the gene, off away from its middle line
+      var l = Math.abs(x), a = x, c = 0, e = l - 1.35, g; if (e > 0) { g = Math.min(e / 0.9, Math.PI / 2); a = (x < 0 ? -1 : 1) * (1.35 + 0.9 * Math.sin(g)); c = -0.9 * (1 - Math.cos(g)) - Math.max(0, e - 0.9 * Math.PI / 2); }
+      return at(a, 0.38 + 0.07 * Math.sin(x * 1.6 + time * 0.4) + Math.cos(ph) * off, c + 0.06 * Math.sin(x * 1.2 + time * 0.3) + Math.sin(ph) * off, out);
+    }
+    var tan = V(0, 0, 0), nor = V(0, 0, 0), bin = V(0, 0, 0), tmp = V(0, 0, 0), xs = new Float32Array(ND), hub = [];
+    for (k = 0; k < NN; k++) hub.push({ x: 0, ph: 0, p: V(0, 0, 0) });
+    function dna(t, time, size, polX, polOn) {
+      var x = 0, ph = 0, i, n, u, W, loose, f, half, gone = [], c, off, r, q;
+      for (n = 0; n < NN; n++) gone.push(n === 2 || n === 3 ? ramp(0.5 + (n - 2) * 0.7, 2.6 + (n - 2) * 0.7, t) * (1 - ramp(17.2 + (n - 2) * 0.6, 20 + (n - 2) * 0.6, t)) : 0);
+      for (i = 0; i < ND; i++) {
+        u = i * du; n = Math.floor((u - LINK) / (WL + LINK)); W = 0;
+        if (n >= 0 && n < NN) { f = u - LINK - n * (WL + LINK); W = f < WL ? ramp(0, 0.12, f) * (1 - ramp(WL - 0.12, WL, f)) * (1 - gone[n]) : 0; if (Math.abs(f - WL / 2) <= du / 2 + 1e-6) hub[n].x = x; }
+        xs[i] = x; bow[i] = W; axis[i].x = ph; x += du * (1 - 0.88 * W); ph += W * du / WR;
+      }
+      half = (xs[Math.floor(ND / 2) - 1] + xs[Math.floor(ND / 2)]) / 2; for (i = 0; i < ND; i++) xs[i] -= half;
+      for (i = 0; i < ND; i++) fibre(xs[i], WR * bow[i], axis[i].x, time, axis[i]);
+      nor.copy(up);
+      for (i = 0; i < ND; i++) {
+        tan.subVectors(axis[Math.min(ND - 1, i + 1)], axis[Math.max(0, i - 1)]).normalize(); nor.addScaledVector(tan, -nor.dot(tan)).normalize(); bin.crossVectors(tan, nor);
+        c = i * du / 0.45 * PI2; q = xs[i] - polX; off = HR * (1 + 1.5 * polOn * Math.exp(-q * q * 40));
+        s0[i].copy(axis[i]).addScaledVector(nor, Math.cos(c) * off).addScaledVector(bin, Math.sin(c) * off); s1[i].copy(axis[i]).addScaledVector(nor, Math.cos(c + 2.5) * off).addScaledVector(bin, Math.sin(c + 2.5) * off);
+        if (i) { strand[0].rod(i - 1, s0[i - 1], s0[i], 0.021 * size); strand[1].rod(i - 1, s1[i - 1], s1[i], 0.021 * size); }
+        if (i % 2 === 0 && i / 2 < NB) { r = 0.012 * size; f = polOn * Math.exp(-q * q * 60); tmp.lerpVectors(s0[i], s1[i], 0.5 - 0.27 * f); rung.rod(i, s0[i], tmp, r); tmp.lerpVectors(s0[i], s1[i], 0.5 + 0.27 * f); rung.rod(i + 1, tmp, s1[i], r); }
+      }
+      for (n = 0; n < NN; n++) fibre(hub[n].x - half, 0, 0, time, hub[n].p);
+      for (n = 0; n < NN; n++) for (i = 0; i < 8; i++) {                   // eight histones make one core; a core that is let go floats up and waits
+        c = i / 4 * PI2 + (i > 3 ? 0.4 : 0); fibre(hub[n].x - half + (i > 3 ? 0.055 : -0.055), 0.075, c, time, tmp); r = gone[n];
+        if (r) tmp.addScaledVector(up, 0.62 * r + 0.03 * Math.sin(time + n)).addScaledVector(right, (n === 2 ? -0.35 : 0.35) * r).addScaledVector(front, -0.35 * r);
+        core.ball(n * 8 + i, tmp, 0.078 * size);
+      }
+      strand[0].done(); strand[1].done(); rung.done(); core.done();
+    }
+
+    /* ---------------------------------------------------------------- the polymerase */
+    st.part('pol'); var pol = blob(COL.pol, [[-0.1, 0.12, -0.05, 0.2], [0.13, 0.1, -0.04, 0.19], [0.02, -0.13, -0.05, 0.21], [-0.17, -0.06, -0.08, 0.14], [0.19, -0.07, -0.06, 0.13]], 0.52, 3), polAt = V(0, 0, 0);
+
+    /* ---------------------------------------------------------------- RNA: links from the first to the last. kind 0 exon, 1 and 2 introns, 3 tail */
+    var kind = [], DS = 0.047; st.part('rna'); [[15, 0], [18, 1], [13, 0], [18, 2], [15, 0], [13, 3]].forEach(function (e) { for (var i = 0; i < e[0]; i++) kind.push(e[1]); });
+    var NRNA = kind.length, MADE = NRNA - 13, first = [0, kind.indexOf(1), kind.indexOf(2)], rna = rods(NRNA + 2, function (i) { return i >= NRNA ? COL.exon : [COL.exon, COL.intron, COL.intron, COL.tail][kind[i]]; }, 0.7);
+    var node = kind.map(function () { return V(0, 0, 0); }), far = new Float32Array(NRNA), cap = balls(1, COL.cap, 2, 0.05), guide = balls(3, COL.guide, 2, 0.25), knife = [1, 2].map(function (n) { return blob(COL.splice, [[-0.07, 0.02, 0, 0.13], [0.08, 0.03, 0.02, 0.12], [0, -0.08, 0, 0.12]], 0.5, 20 + n); });
+    /* the way out: over the stage, through the pore, and off into the cytosol */
+    function stage(p) { var q = p.clone().sub(mid); return [q.dot(right), q.dot(up), q.dot(front)]; }
+    function off(o, f, s) { return P.at.clone().addScaledVector(P.out, o).addScaledVector(P.face, f).addScaledVector(right, s); }
+    var way = new T.CatmullRomCurve3([at(-0.5, -0.75, 0.45), off(-1.15, 0.6, -0.15), off(-0.5, 0.1, 0), off(-0.2, 0.0, 0), off(0.2, 0.0, 0), off(0.5, 0.14, -0.06), off(0.75, 0.42, -0.45), off(0.7, 0.62, -1.15), off(0.55, 0.75, -2.0), off(0.5, 0.85, -3.2)], false, 'centripetal'), WAY = way.getLength(), start = way.getPointAt(0), gate = 0;
+    way.arcLengthDivisions = 400; (function () { var i, d, m = 9; for (i = 0; i <= 200; i++) { d = way.getPointAt(i / 200).distanceTo(P.at); if (d < m) { m = d; gate = i / 200 * WAY; } } })();
+    var E = V(0, 0, 0), lead = V(0, 0, 0);
+    function hang(l, time, out) {                                      // the loose coil that hangs from the end E, l away from it
+      var g = Math.min(1, l * 3.5), a = l * 6.2; out.copy(E).addScaledVector(right, -0.31 * l + 0.05 * g * Math.sin(2.3 * l + time * 0.6)).addScaledVector(up, -0.13 * l + g * (0.135 * Math.cos(a) - 0.10 + 0.07 * Math.sin(1.7 * l + time * 0.5))).addScaledVector(front, 0.05 * l + g * 0.135 * Math.sin(a)); return out;
+    }
+    var qv = V(0, 0, 0);
+    function message(t, time, size) {
+      var made = ramp(4.5, 10.9, t) * 0.35 + 0.65 * Math.max(0, Math.min(1, (t - 4.5) / 6.4)), count = made * MADE, tail = ramp(13.6, 14.9, t) * 13, cut = [0, ramp(8.5, 9.8, t), ramp(12.0, 13.2, t)], i, L = 0, n, l, r, f, h, s, w, z, g;
+      h = 6.3 * Math.pow(Math.max(0, Math.min(1, (t - 15.3) / 5.6)), 1.25); size *= 1 - ramp(20.9, 21.8, t);
+      g = ramp(10.7, 11.9, t); tmp.copy(polAt).addScaledVector(up, -0.2).addScaledVector(front, 0.12); at(0.62, -0.42, 0.45, qv); E.lerpVectors(tmp, qv, g);
+      for (i = NRNA - 1; i >= 0; i--) { far[i] = L; n = kind[i]; if (n === 3) L += DS * Math.max(0, Math.min(1, tail - (i - MADE))); else L += DS * Math.max(0, Math.min(1, count - i)) * (n ? 1 - cut[n] : 1); }
+      hang(L, time, lead);
+      for (i = 0; i < NRNA; i++) {
+        l = far[i] + h; n = kind[i];
+        if (l <= L || !h) hang(l, time, node[i]);
+        else { s = Math.min(l - L, WAY); way.getPointAt(s / WAY, node[i]); f = Math.exp(-s * 3); w = 1 - Math.exp(-Math.pow((s - gate) / 0.55, 2)); node[i].addScaledVector(lead, f).addScaledVector(start, -f).addScaledVector(up, w * 0.09 * Math.cos(l * 6.2) * (1 - f)).addScaledVector(front, w * 0.09 * Math.sin(l * 6.2) * (1 - f)); }
+        if (n === 1 || n === 2) {                                         // an intron bends into a loop, is cut out, floats away and is taken apart
+          z = n === 1 ? ramp(9.9, 12.4, t) : ramp(13.3, 15.6, t); r = 0.135 * cut[n]; w = n === 1 ? -1 : 1; k = i - first[n]; f = Math.min(1, k / 13) * PI2; k = Math.max(0, k - 13) * 0.042 * z;      // the last links are the tail of the loop
+          node[i].addScaledVector(right, Math.sin(f) * r + w * (0.55 * z + k * 0.8)).addScaledVector(up, -(1 - Math.cos(f)) * r - 0.35 * z + k * 0.7).addScaledVector(front, 0.35 * z);
+        }
+      }
+      for (i = 0; i < NRNA - 1; i++) {
+        n = kind[i]; r = (n === 3 ? i - MADE < tail - 1 : i < count - 1) || (i < MADE && t > 11) ? 0.036 : 0; if (i === MADE - 1 && tail < 1) r = 0;
+        if (n === 1 || n === 2) r *= 1 - (n === 1 ? ramp(11.6, 12.7, t) : ramp(14.9, 16.0, t)) ; f = kind[i + 1]; if (n !== f && n !== 3 && f !== 3 && cut[n || f] > 0.995) r = 0;
+        rna.rod(i, node[i], node[i + 1], r * size);
+      }
+      [1, 2].forEach(function (n) { rna.rod(NRNA + n - 1, node[first[n] - 1], node[first[n] + 18], cut[n] > 0.9 ? 0.036 * size : 0); });
+      rna.rod(NRNA - 1, node[0], node[0], 0); rna.done();
+      cap.ball(0, node[0], 0.07 * size * ramp(5.2, 5.8, t)); cap.done();
+      [2, 8, 40].forEach(function (i, k) { f = ramp(14.7, 15.5, t); tmp.copy(node[i]).addScaledVector(up, 0.055).addScaledVector(front, 0.03 + 0.4 * (1 - f)); l = far[i] + h - L - gate; guide.ball(k, tmp, 0.075 * size * f * (1 - ramp(0.45, 1.0, l))); }); guide.done();
+      knife.forEach(function (m, k) { var b = k ? ramp(11.5, 12.0, t) * (1 - ramp(13.3, 13.9, t)) : ramp(8.0, 8.5, t) * (1 - ramp(9.9, 10.5, t)); m.position.copy(node[first[k + 1] - 1]).addScaledVector(up, 0.02 + 0.3 * (1 - b)); m.quaternion.copy(face); m.scale.setScalar(Math.max(1e-3, b * 0.95)); });
+      return h;
+    }
+    var face = st.face, spin = new T.Quaternion(), Z = V(0, 0, 1);
+
+    /* ---------------------------------------------------------------- the other enzymes, and the names that follow them all */
+    st.part('enzyme');
+    var remodeller = st.blob(rgb(0xe07a4a), [[-0.12, 0.1, 0, 0.14], [0.11, 0.12, 0, 0.13], [0.17, -0.05, 0.02, 0.11], [-0.18, -0.06, 0.02, 0.11]], 0.7, 41), capper = st.blob(rgb(0x4aa8e0), [[-0.05, 0.03, 0, 0.085], [0.06, 0, 0, 0.08]], 0.7, 42), tailer = st.blob(rgb(0xe0c04a), [[-0.07, 0.03, 0, 0.1], [0.07, 0.04, 0, 0.09], [0, -0.07, 0, 0.09]], 0.7, 43), stripper = st.blob(rgb(0xe0604a), [[-0.06, 0, 0, 0.09], [0.07, 0.02, 0, 0.085]], 0.7, 44), hand = V(0, 0, 0);
+    var names = F.names(up, ['SWI/SNF', 'RNA polymerase II', 'Capping enzyme', 'Spliceosome', 'Poly(A) polymerase', 'NXF1', 'DDX19']), name = names.set;
+    function enzymes(t) {
+      function show(m, s) { m.quaternion.copy(face); m.scale.setScalar(Math.max(1e-3, s)); }
+      var w = ramp(0.3, 0.9, t) * (1 - ramp(3.0, 3.7, t)); hand.lerpVectors(hub[2].p, hub[3].p, ramp(1.3, 2.0, t)); remodeller.position.copy(hand).addScaledVector(up, 0.03 + 0.35 * (1 - w)).addScaledVector(front, 0.08); show(remodeller, w * 0.95); name(0, remodeller.position, 0.44, w > 0.5);
+      name(1, pol.position, 0.46, t > 4.0 && t < 11.0);
+      w = ramp(4.95, 5.4, t) * (1 - ramp(6.5, 7.0, t)); capper.position.copy(node[0]).addScaledVector(right, -0.06 - 0.3 * (1 - w)).addScaledVector(front, 0.05); show(capper, w); name(2, capper.position, -0.13, w > 0.5);
+      knife.forEach(function (m) { if (m.scale.x > 0.5) hand.copy(m.position); }); name(3, hand, -0.3, knife.some(function (m) { return m.scale.x > 0.5; }));
+      w = ramp(13.1, 13.6, t) * (1 - ramp(14.9, 15.4, t)); hand.copy(node[MADE - 1 + Math.round(ramp(13.6, 14.9, t) * 12)]); tailer.position.copy(hand).addScaledVector(right, 0.05 + 0.3 * (1 - w)).addScaledVector(front, 0.05); show(tailer, w); name(4, tailer.position, 0.3, w > 0.5);
+      guide.at(0, hand); name(5, hand, 0.24, t > 15.0 && t < 17.3);
+      w = ramp(16.2, 16.9, t) * (1 - ramp(20.2, 20.9, t)); stripper.position.copy(P.at).addScaledVector(P.out, 0.33).addScaledVector(right, 0.15).addScaledVector(front, 0.1); show(stripper, w); name(6, stripper.position, -0.12, w > 0.5);
+    }
+
+    var focus = V(0, 0, 0), head = 0;
+    return {
+      next: { id: 'rer', text: 'Continue to the ER' }, steps: STEPS, long: LONG, objects: objects, fixed: fixed, view: { p: at(0, -0.78, 0.5), r: 2.05, turn: Math.atan2(front.x, front.z), tilt: Math.acos(front.y) },
+      /* the picture at the time t; time only makes loose things sway */
+      set: function (t, time) {
+        var size = ramp(0, 0.7, t) * (1 - ramp(LONG - 0.7, LONG, t)), on = ramp(3.5, 4.4, t) * (1 - ramp(10.9, 12, t)), x = -1.15 + 2.2 * Math.max(0, Math.min(1, (t - 4.5) / 6.4));
+        fibre(x, 0, 0, time, polAt); dna(t, time, size, x, ramp(4.1, 4.7, t) * (1 - ramp(10.8, 11.3, t)));
+        pol.position.copy(polAt).addScaledVector(up, 0.75 * (1 - on)).addScaledVector(right, t > 8 ? 0.4 * (1 - on) : -0.3 * (1 - on)); pol.quaternion.copy(face).multiply(spin.setFromAxisAngle(Z, 0.08 * Math.sin(time * 2.1))); pol.scale.setScalar(Math.max(1e-3, on));
+        head = message(t, time, size); enzymes(t);
+        if (t < STEPS[1].at) at(0, 0.38, 0, focus); else if (t < STEPS[2].at) focus.copy(polAt); else if (t < STEPS[3].at) focus.copy(node[t < 11.4 ? first[1] - 1 : first[2] - 1]); else focus.copy(P.at);
+      },
+      names: names.all, focus: focus, top: at(0, 1.0, 0), side: at(1.75, 0, 0),
+      /* for the tests */
+      state: function () { return { size: rna.mesh.count, inside: node[0].distanceTo(A.NUCLEUS), gate: Math.min.apply(null, node.map(function (n) { return n.distanceTo(P.at); })), end: node[NRNA - 1].distanceTo(A.NUCLEUS), bad: node.some(function (n) { return !isFinite(n.x + n.y + n.z); }) }; }
+    };
+  }
+  root.Stories.nucleus = make;
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>
+/* The cell in 3D: what the rough endoplasmic reticulum does, as a short film. The messenger RNA meets a ribosome, the first piece of
+   the protein sends the ribosome to the ER, and the protein is threaded inside. Its first part folds while the rest is being made. More
+   ribosomes follow on the same message (a polysome). Two ribosomes whose growing chains pair up are a disome: in cis on one message,
+   and in a second scene in trans on two messages. After release the last part of the protein folds too. These are
+   possible paths, not one recipe: a third scene shows three different proteins side by side, one that folds during synthesis, one that
+   folds after release, and one that does both. They end in three different shapes, because the path can affect the shape.
+   The stage is a piece of the ER, enlarged and cut open, over the real one. Everything follows from the time t alone.
+
+   In each scene one clock drives all ribosomes: m, the number of links that the first one has made. The ribosomes stand still on their
+   channels and the message slides through them. In cis the second is always GAP links behind the first, and the third behind it.
+   The signal settles in the channel with its front end towards the cytosol, and the chain behind it loops into the ER.
+   Simplified: sizes and speed, a short protein of two parts, and the receptor of the signal particle is not drawn.
+   Pairing in the ER is a proposal: it has been shown elsewhere in the cell. The texts behind "Read more" say so, and say what is not
+   known about cis and trans, and about folding during or after synthesis. Sources: SOURCES in words.js. */
+(function (root) {
+  'use strict';
+  var T = root.THREE, S = root.Shapes, F = root.Film, V = F.V, ramp = F.ramp, rgb = S.rgb, mix = S.mix, PI2 = 6.283185;
+  var COL = { er: rgb(0x5a9fb4), inside: rgb(0x2f6678), heads: rgb(0xcfe6ea), tails: rgb(0x3f7484), large: rgb(0x3f72cf), small: rgb(0xe08a3c), message: rgb(0xf2b13c), tail: rgb(0xf7dfa0), cap: rgb(0xe8574a),
+    signal: rgb(0xf0566a), chain: [rgb(0x7fd08a), rgb(0x4fb57f)], srp: rgb(0x9a4fe0), channel: rgb(0xf0a45c), help: rgb(0xd8b04a), trna: rgb(0x9fc3dd) };
+  var EARLY = { sac: 0.3, channel: 0.2 }, STEPS = [
+    { at: 0, still: 4.7, text: 'The messenger RNA meets a ribosome.', lit: EARLY, more: {
+      text: ['The small part of the ribosome comes to the RNA first, near its front end, and slides along until it finds the start. Then the large part joins, and the first links of the protein are put together.'], from: ['brito'] } },
+    { at: 5.2, still: 8.9, text: 'The first piece of the new protein is a signal: go to the ER.', lit: { sac: 0.3, channel: 0.2, message: 0.5 }, more: {
+      text: ['Many proteins that will be sent out or placed in membranes begin with such a signal. A particle called SRP, drawn in purple, recognises it and slows or pauses the ribosome on the way to the ER.', 'There are other ways too. Some proteins reach the ER without SRP, and some ribosomes are at the ER even before the signal appears.'], from: ['kellogg', 'lakkaraju', 'aviram', 'jan', 'child'] } },
+    { at: 9.5, still: 12.2, text: 'The ribosome docks on a channel in the membrane.', lit: { message: 0.5 }, more: {
+      text: ['At the membrane, SRP finds its receptor, hands the ribosome over to the channel and lets go, to be used again. The channel is called Sec61.', 'The signal, drawn in red, settles in the wall of the channel with its front end towards the cytosol. The chain behind it loops into the ER. An enzyme, signal peptidase, usually cuts the signal off while the protein is still being made.'], from: ['hsieh', 'liaci', 'voorhees', 'gemmer', 'spc'] } },
+    { at: 12.7, still: 18.6, tag: 'One possible path', text: 'A part can fold while the rest is still being made: cotranslational.', lit: { message: 0.3, second: 0.15, third: 0.1 }, near: [0.55, -0.12, 1.02], more: {
+      text: ['Most proteins begin to fold while they are still being made. The newest 30 to 40 links are still hidden in the tunnel of the ribosome, so a part can fold only when it has come out.', 'In the ER, the first part of an antibody light chain closes its disulfide bond as soon as it has come through the membrane. Helper proteins, the chaperones, can already bind the growing chain. BiP is one of them.'], from: ['mitsikosta', 'liutkute', 'bergman', 'chen', 'wangbip'] } },
+    { at: 19.6, still: 23.6, text: 'More ribosomes follow on the same RNA: a polysome.', more: {
+      text: ['Several ribosomes read the same messenger RNA, one behind the other. Each makes its own copy of the protein, so one RNA gives many.', 'Polysomes have been seen directly on the ER membrane, with their ribosomes sitting on the channels.'], from: ['warner', 'gemmer'] } },
+    { at: 25.2, still: 30.5, tag: 'One possible path', text: 'Some proteins pair up on one RNA: a disome in cis.', lit: { third: 0.12 }, near: [0.35, -0.10, 1.08], more: {
+      text: ['The leading and the lagging ribosome read the same RNA, so their chains grow side by side. In human cells, hundreds of proteins start to pair while both copies are still being made. For the protein lamin the evidence points to cis. Its chains also help each other to fold: if they meet too late, they can get stuck in a wrong shape.', 'This was shown for proteins of the cytosol and the nucleus. It may be just as common in the ER, but that is not proven.', 'Two ribosomes that have collided are also called a disome. That is something else.'], from: ['bertolini', 'wruck', 'zhao'] } },
+    { at: 31.4, still: 38.2, tag: 'One possible path', text: 'Others pair up across two RNAs: a disome in trans.', near: [-0.05, 0.08, 1.36], more: {
+      text: ['Here two RNAs of the same kind lie close together, and the chains meet across them. This has been seen by electron microscopy for the bacterial enzyme PheA, in a study that is not yet peer reviewed. In yeast and in human cells, growing chains of two different proteins have been found to meet as well.', 'What decides between cis and trans is not known. Many ribosomes on one RNA may favour cis. RNAs that lie close together, and chains that pair early, may favour trans.'], from: ['koubek', 'panasenko', 'wu', 'bertolini'] } },
+    { at: 39.2, still: 45.4, tag: 'One possible path', text: 'Some parts fold only after release: posttranslational.', lit: { message: 0.2, ribosome: 0.3, second: 0.3, channel: 0.4 }, near: [-0.05, -0.16, 1.04], more: {
+      text: ['What decides when a part folds? Only some of it is known. The firmest rule: two pieces can meet only when both have come out of the ribosome, and in the ER also through the membrane. What needs the end of the chain has to wait for release. The second part of an antibody light chain is an example.', 'The size and shape of the part, the speed of translation, the surface of the ribosome and the chaperones matter as well.', 'Many proteins do both. Influenza hemagglutinin starts to fold on the ribosome and closes its long-range bonds after release. It is still hard to predict from the sequence alone.'], from: ['bergman', 'robinson', 'cassaignau', 'buhr', 'santos', 'zhaov'] } },
+    { at: 48, still: 60.6, tag: 'Often a mix', text: 'Proteins take different paths, and the path can affect their shape.', near: [-0.05, -0.02, 1.52], marks: [[0.75, 'during synthesis'], [-0.05, 'after release'], [-0.85, 'a mix of both']], more: {
+      text: ['There is no fixed order that all proteins follow. The scenes before this one were examples.', 'Each part of a protein can fold during its synthesis or after release. A protein can stay alone or find a partner. That partner can be growing on the same RNA, growing on another RNA, or be finished already.', 'One protein can combine several of these. An antibody is an example: parts of its chains fold during synthesis, other parts wait for release, and a growing heavy chain can join a finished partner.', 'The path can matter for the shape. A protein of the eye lens, gamma-B crystallin, reached different shapes from exactly the same amino acids when it was written with other codons, which changed the speed of translation. The three shapes here are examples.'], from: ['robinson', 'bertolini', 'shiber', 'bergman', 'buhr'] } }
+  ], LONG = 65.5, CUT = 31.2, CUT2 = 47.8;
+
+  root.Stories.rer = function (mat) {
+    var turn = -0.2, tilt = 0.86, front = V(Math.sin(tilt) * Math.sin(turn), Math.cos(tilt), Math.sin(tilt) * Math.cos(turn)), st = F.stage(mat, 'rer', front, V(-6.7, 3.0, 0.3)), at = st.at, up = st.up, right = st.right;
+
+    /* ---------------------------------------------------------------- the piece of ER: a flat sac without its front */
+    var W = 1.62, H = 0.5, MID = -0.56, THICK = 0.11, b = new S.Builder(), heads = [], i;
+    function edge(u, k, v) {                                            // u goes around, k is 1 outside and 0 inside, v goes back
+      var a = u * PI2, c = Math.cos(a), s = Math.sin(a), q = Math.pow(Math.pow(Math.abs(c), 5) + Math.pow(Math.abs(s), 5), -0.2), t = v * Math.PI / 2, m = Math.pow(Math.max(0, Math.cos(t)), 0.45), wob = 0.02 * Math.sin(c * 7);
+      return V((c * q * (W - THICK * (1 - k))) * m, MID + wob * m + s * q * (H - THICK * (1 - k)) * m, -(0.85 - THICK * (1 - k)) * Math.sin(t));
+    }
+    b.grid(120, 24, function (u, v) { return edge(u, 1, v); }, COL.er, true); b.grid(120, 24, function (u, v) { return edge(u, 0, v); }, COL.inside, true);
+    b.grid(240, 6, function (u, v) { return edge(u, v, 0); }, function (u, v) { return mix(COL.tails, COL.inside, 1 - Math.abs(v * 2 - 1)); }, true);
+    st.part('sac');
+    /* its necks to the sheets below */
+    [[-1.1, -0.3], [1.05, -0.35], [0, -0.45]].forEach(function (n) { b.tube([V(n[0], MID - H + 0.12, n[1]), V(n[0], MID - H - 0.25, n[1] - 0.1), V(n[0] * 1.1, MID - H - 0.75, n[1] - 0.35)], function (v) { return 0.15 + 0.1 * Math.pow(v * 2 - 1, 2); }, 12, 14, COL.er); });
+    var sac = [st.add(new T.Mesh(b.geometry(), st.skin({ bump: 0.25, scale: 5, wet: 0.7 })))], last = null, row, p;
+    for (row = 0; row < 2; row++) for (last = null, i = 0; i < 1600; i++) { p = edge(i / 1600, row, 0).setZ(0.004); if (!last || p.distanceTo(last) > 0.047) { heads.push({ p: p, s: 0.0245, col: COL.heads }); last = p; } }
+    sac.push(st.add(S.copies(S.pebble(1, 0), st.skin({ copies: true, wet: 0.8 }), heads)));
+    /* the channels in the upper membrane, also cut in half */
+    var PLACE = [0.75, -0.05, -0.85];
+    st.part('channel'); b = new S.Builder(); PLACE.forEach(function (x) { [-1, 1].forEach(function (s) { b.tube([V(x + s * 0.115, MID + H + 0.05, -0.01), V(x + s * 0.085, MID + H - 0.055, 0), V(x + s * 0.115, MID + H - 0.16, -0.01)], 0.055, 10, 12, COL.channel); }); b.ball(V(x, MID + H - 0.055, -0.08), 0.1, COL.channel, 0.1, 16); });
+    sac.push(st.add(new T.Mesh(b.geometry(), st.skin({ wet: 0.6 }))));
+    sac.forEach(function (m) { m.quaternion.copy(st.face); });
+
+    /* ---------------------------------------------------------------- ribosomes, message, carriers and proteins */
+    var NAMES = ['ribosome', 'second', 'third'], GAP = 12, NP = 54, SIG = 8, TWO = 26, DP = 0.062, TUNNEL = 0.36, TOP = MID + H, DOCK = TOP + 0.40, CODON = 0.8 / GAP, GREENS = [COL.chain, [rgb(0xd9e27a), rgb(0xa8c653)], COL.chain], i;
+    var team = NAMES.map(function (n, r) {
+      st.part(n); var o = { r: r, a: PLACE[r], b: 0, c: 0, made: 0, pos: [], hub: [V(0, 0, 0), V(0, 0, 0)] }, i, col = function (i) { return i < SIG ? COL.signal : GREENS[r][i < TWO ? 0 : 1]; };
+      o.large = st.blob(COL.large, [[0, -0.14, 0, 0.23], [-0.16, -0.06, 0.02, 0.15], [0.17, -0.07, 0, 0.15], [0.02, -0.27, 0, 0.13]], 0.85, 5); o.small = st.blob(COL.small, [[-0.1, 0.16, 0, 0.14], [0.1, 0.17, 0, 0.14], [0.01, 0.25, -0.02, 0.12]], 0.9, 6);
+      o.carrier = st.balls(6, COL.trna, 1, 0.1); o.gift = st.balls(2, GREENS[r][0], 1, 0); st.part(r === 0 ? 'protein' : r === 1 ? 'partner' : 'third');
+      o.beads = st.balls(NP, col, 2, 0.04); o.thread = st.rods(NP - 1, col, 0.5); for (i = 0; i < NP; i++) o.pos.push(V(0, 0, 0)); return o;
+    });
+    st.part('srp'); var srp = st.blob(COL.srp, [[-0.06, 0, 0, 0.1], [0.07, 0.03, 0, 0.09], [0.01, -0.08, 0.01, 0.08]], 0.9, 7); st.part('help'); var help = st.blob(COL.help, [[-0.12, 0.05, 0, 0.17], [0.1, 0.09, 0, 0.15], [0, -0.12, 0, 0.16]], 0.6, 8);
+    st.part('peptidase'); var peptidase = st.blob(rgb(0x3fb8a0), [[-0.05, 0.02, 0, 0.085], [0.05, 0.03, 0, 0.08], [0, -0.07, 0, 0.07]], 0.75, 9);
+    var names = F.names(up, ['SRP', 'Sec61', 'Signal peptidase', 'BiP', 'Leading ribosome', 'Lagging ribosome']);
+    var NM = 84, DM = 0.06, knot = [], tmp = V(0, 0, 0), focus = V(0, 0, 0), x2 = [0, 0, 0], h0 = [0, 0, 0], h1 = [0, 0, 0], trans = false, mixed = false;
+    /* the messages: one in cis, two of the same kind in trans, and three different ones in the last scene */
+    var message = [0, 1, 2].map(function () { st.part('message'); var o = { rna: st.rods(NM - 1, function (i) { return i > NM - 13 ? COL.tail : COL.message; }, 0.7), cap: st.balls(1, COL.cap, 2, 0.05), node: [] }, i; for (i = 0; i < NM; i++) o.node.push(V(0, 0, 0)); return o; });
+    /* where a link sits in its folded part: links 8 to 25 are the first part, the rest the second */
+    for (i = 0; i < NP; i++) { var n0 = i < TWO ? SIG : TWO, len = i < TWO ? TWO - SIG : NP - TWO, f = (i - n0 + 0.5) / len, z = 1 - 2 * f, q = Math.sqrt(Math.max(0, 1 - z * z)), rad = i < TWO ? 0.092 : 0.108; knot.push([rad * q * Math.cos(f * 17), rad * z, rad * q * Math.sin(f * 17)]); }
+
+    /* the last scene: each path ends in a shape of its own. The first keeps two round parts, the second becomes a barrel, and the third a
+       round part with a long helix. Where link k of ribosome r belongs, from the middle of its channel. */
+    function final(r, k) {
+      var n, g; if (r === 1) { n = k - SIG; g = n * PI2 / 11.5; return [0.125 * Math.cos(g), -0.53 + 0.17 * (1 - 2 * n / (NP - SIG - 1)), 0.13 + 0.125 * Math.sin(g)]; }
+      if (r === 2 && k >= TWO) { n = k - TWO; g = n * PI2 / 5.2; return [0.01 + n * 0.0062 + 0.052 * Math.cos(g), -0.55 + n * 0.0115, 0.13 + 0.052 * Math.sin(g)]; }
+      return [knot[k][0], (k < TWO ? -0.66 : -0.42) + knot[k][1], (k < TWO ? 0.16 : 0.13) + knot[k][2]];
+    }
+    function put(m, a, y, c, s) { at(a, y, c, m.position); m.quaternion.copy(st.face); m.scale.setScalar(Math.max(1e-3, s)); }
+    function part(a, b, t) { return Math.max(0, Math.min(1, (t - a) / (b - a))); }
+    /* the way of a chain that has come e past the end of the tunnel: through the membrane, down, and then to one side */
+    function inside(o, e, side) { var x = Math.max(0, e - 0.17); x2[0] = o.a + side * Math.max(0, x - 0.2) * 0.9; x2[1] = e < 0.17 ? o.b - TUNNEL - Math.max(0, e) : TOP - 0.13 - Math.min(0.37, x * 1.1); x2[2] = 0.07 + 0.05 * Math.min(1, x * 3); return x2; }
+    /* the clock of each scene */
+    function links(t) { return t < CUT ? 17 * part(5.4, 8.4, t) + 19 * part(12.7, 19.6, t) + 8 * part(19.6, 25.2, t) + 8.5 * part(25.2, 30.8, t) : t < CUT2 ? 36 + 17.4 * part(31.4, 38.4, t) + 8 * part(39.2, 41.6, t) : 24 + 30.4 * part(48, 56.2, t) + 6 * part(56.2, 58, t); }
+
+    /* a message through the ribosome R: level to the left for a while, then both ends bend up. k is how tightly they bend. */
+    function thread(o, R, m, level, k, most, come, time, size) {
+      var i, x, u, e, w, y, a, rest; for (i = 0; i < NM; i++) {
+        x = i * DM - 0.3 - m * CODON; u = x < 0 ? Math.max(0, -x - level) : x; e = Math.min(u * k, most); rest = Math.max(0, u - most / k); w = Math.min(1, u * 2.2); y = (1 - Math.cos(e)) / k + rest * Math.sin(most); a = Math.sin(e) / k + rest * Math.cos(most);
+        at(R.a + (x < 0 ? -Math.min(-x, level) - a : a) + 1.7 * come, R.b + 0.045 + y + w * 0.05 * Math.sin(3.4 * x + time * 0.8) + 0.45 * come + 0.012 * Math.sin(5 * x + time) * (x < 0 ? 1 : 0), R.c - 0.22 * y + w * 0.06 * Math.sin(2.6 * x + 1 + time * 0.6), o.node[i]);
+        if (i) o.rna.rod(i - 1, o.node[i - 1], o.node[i], 0.034 * size);
+      }
+      o.rna.done(); o.cap.ball(0, o.node[0], 0.066 * size); o.cap.done();
+    }
+
+    function set(t, time) {
+      trans = t >= CUT; mixed = t >= CUT2;                               // trans: every ribosome has a message of its own
+      var stay = ramp(0, 0.8, t) * (1 - ramp(LONG - 0.8, LONG, t)), show = stay * (mixed ? ramp(CUT2, CUT2 + 0.8, t) : trans ? ramp(CUT, CUT + 0.8, t) * (1 - ramp(CUT2 - 0.5, CUT2, t)) : 1 - ramp(CUT - 0.5, CUT, t)), dock = ramp(9.7, 11.8, t), m = links(t), come = 1 - ramp(0.4, 2.6, t), join = 1 - ramp(3.0, 4.5, t), inn = ramp(11.7, 12.7, t), sway = 0.02 * Math.sin(time * 1.3);
+      var pair = mixed ? 0 : trans ? ramp(45, 51, m) : ramp(46, 50.5, m), last = mixed ? ramp(58, 60.4, t) : trans ? ramp(41.8, 44.6, t) : 0, middle = trans ? -0.05 : 0.35, k, e, s, w, d, g, a, y, c, n, R = team[0];
+      sac.forEach(function (o) { o.position.copy(st.mid); o.scale.setScalar(Math.max(1e-3, stay)); });
+
+      /* the ribosomes. In cis the first comes with the message and the others join behind it; in trans two stand on messages of their own */
+      team.forEach(function (o) {
+        var first = !trans && !o.r, behind = mixed ? 0 : trans ? 2 * o.r : GAP * o.r, sc;
+        o.here = trans ? (o.r < 2 || mixed ? 1 : 0) : o.r ? ramp([0, 17.2, 32][o.r], [0, 21.5, 37.5][o.r], m) : 1; o.made = o.here ? Math.max(0, Math.min(NP, m - behind)) : 0; o.off = trans ? ramp(NP + 0.5 + behind, NP + 4.5 + behind, m) : 0;
+        o.a = mixed ? PLACE[o.r] : trans ? [PLACE[0], PLACE[2], PLACE[1]][o.r] : o.r ? PLACE[o.r] : PLACE[0] - 0.25 * (1 - dock); o.b = first ? 0.98 + (DOCK - 0.98) * dock + sway * (1 - dock) : DOCK + 0.55 * (1 - o.here); o.c = first ? 0.30 - 0.22 * dock : 0.08;
+        sc = show * (first ? 1 : ramp(0, 0.3, o.here)) * (1 - ramp(0.55, 1, o.off));
+        put(o.small, o.a + 0.35 * o.off - 0.45 * (1 - o.here), o.b + 0.75 * o.off + 0.35 * (1 - o.here), o.c, sc * (first ? ramp(0.6, 1.6, t) : 1));
+        put(o.large, o.a - (first ? 1.1 * join : 0) - 0.3 * o.off, o.b - (first ? 0.12 * join : 0) + 0.6 * o.off, o.c + (first ? 0.1 * join : 0), sc * (first ? ramp(2.4, 3.2, t) : 1));
+      });
+      if (team[2].beads) [team[2].beads, team[2].thread].forEach(function (g) { g.mesh.material.uniforms.uTint.value.setRGB(mixed ? 1.05 : 1, mixed ? 0.62 : 1, mixed ? 1.6 : 1); });   // in the last scene the third is a different protein
+      if (mixed) team.forEach(function (o) { thread(message[o.r], o, m, 0, 3.4, 1.57, 0, time + 2 * o.r, show); });
+      else if (trans) { thread(message[0], team[0], m, 0, 2.6, 1.35, 0, time, show); thread(message[1], team[1], m - 2, 0, 2.6, 1.35, 0, time + 2, show); }
+      else { thread(message[0], R, m, 0.8 * ramp(16.5, 21, m) + 0.8 * ramp(31.5, 37, m), 0.85, 2.6, come, time, show); thread(message[1], R, m, 0, 0.85, 2.6, 0, time, 0); }
+      if (!mixed) thread(message[2], R, m, 0, 0.85, 2.6, 0, time, 0);
+
+      team.forEach(function (o) {
+        /* carriers bring the links, one after the other */
+        var busy = o.made > 0.2 && o.made < NP && !(t > 8.5 && t < 12.6) && o.here > 0.95 ? 1 : 0, side = o.r === 1 ? 1 : -1, cut = ramp(25, 30, o.made), out = o.r || trans ? 1 : inn, free = 0.85 * ramp(0, 0.6, o.off), loose, len, far, turn1, e1,
+          during = mixed && o.r === 0, after = mixed && o.r === 1, coil = after ? SIG : TWO, turns;      // which parts fold on the way: both, none, or (as in the scenes before) the first
+        for (n = 0; n < 2; n++) {
+          d = ((t - 5.2) / 1.1 + n / 2 + o.r * 0.3) % 1; if (d < 0) d += 1; g = 1 - ramp(0, 0.42, d); s = ramp(0.62, 1, d); w = 0.055 * show * busy * ramp(0, 0.12, d) * (1 - ramp(0.88, 1, d)); a = o.a + 0.05 + 0.4 * g - 0.42 * s; y = o.b + 0.03 + 0.28 * g + 0.3 * s; c = o.c + 0.13 + 0.35 * g + 0.3 * s;
+          o.carrier.ball(n * 3, at(a, y + 0.055, c, tmp), w); o.carrier.ball(n * 3 + 1, at(a, y, c, tmp), w * 0.85); o.carrier.ball(n * 3 + 2, at(a + 0.05, y + 0.03, c, tmp), w * 0.8); o.gift.ball(n, at(a, y - 0.06, c, tmp), d < 0.55 ? w * 0.75 : 0);
+        }
+        o.carrier.done(); o.gift.done();
+
+        /* the first part: it hangs under the channel while it grows, moves on when the next links come, and then finds its partner */
+        e1 = (o.made - coil + 1) * DP - TUNNEL; inside(o, Math.min(Math.max(0.34, e1 + 0.1), 0.68), side); h0[0] = x2[0]; h0[1] = x2[1]; h0[2] = 0.13; w = mixed ? last : o.r < 2 ? pair : 0; a = mixed ? o.a : middle - side * 0.112;
+        h0[0] += (a - h0[0]) * w; h0[1] += (-0.66 + 0.008 * Math.sin(time * 1.2) - h0[1]) * w; h0[2] += (0.16 - h0[2]) * w; at(h0[0], h0[1], h0[2], o.hub[0]);
+        /* the second part: a loose coil between the channel and the first part, until it is free and folds */
+        var fromX = o.a, fromY = TOP - 0.13; w = ramp(0.3, 1, o.off); fromX += (h0[0] - side * 0.16 - fromX) * w; fromY += (h0[1] + (after ? 0.5 : 0.36) - fromY) * w; o.fold = [0, 0]; h1[0] = mixed ? o.a : middle - side * 0.118; h1[1] = -0.42 + 0.008 * Math.sin(time * 1.2); h1[2] = 0.13; at(h1[0], h1[1], h1[2], o.hub[1]);
+        len = Math.max(0.05, e1 + free - 0.17); far = Math.hypot(h0[0] - fromX, h0[1] - fromY); turns = after ? 2.3 + 0.35 * Math.max(0, len - 1) : 2.5; loose = Math.min(after ? 0.12 + 0.1 * Math.min(1, len / 2) : 0.12 + 0.05 * w, Math.sqrt(Math.max(0, len * len - far * far)) / (PI2 * turns));
+
+        for (k = 0; k < NP; k++) {
+          d = (Math.min(o.made, k < SIG ? 19 : 99) - k) * DP + (k < SIG ? 0 : free); e = d - TUNNEL; a = o.a; y = o.b - Math.max(0, d); c = o.c - 0.02; s = 0.037;
+          if (e > 0) {
+            inside(o, e, side);
+            if (k >= coil && !during && e > 0.17) { g = Math.min(1, (e - 0.17) / len); turn1 = g * PI2 * turns; w = Math.min(1, 6 * g, 5 * (1 - g)) * loose; x2[0] = fromX + (h0[0] - fromX) * g + w * Math.sin(turn1 + time * 0.5); x2[1] = fromY + (h0[1] - fromY) * g + 0.5 * w * Math.cos(turn1 * 0.8 + time * 0.4); x2[2] = 0.12 + w * Math.cos(turn1 + time * 0.5); }
+            /* the first chain comes out into the cytosol until its ribosome has docked */
+            a = o.a - 0.42 * e + 0.05 * Math.min(1, e * 5) * Math.sin(8 * e + time * 1.2); y = o.b - TUNNEL - 0.42 * e; c = o.c + 0.06 * Math.min(1, e * 5) * Math.cos(8 * e + time);
+            a += (x2[0] + 0.02 * Math.sin(9 * e + time) - a) * out; y += (x2[1] - y) * out; c += (x2[2] - c) * out;
+          }
+          if (k < SIG) {                                                  // the signal stays in the wall of the channel, its front end towards the cytosol, until it is cut off and taken apart
+            w = o.r || trans ? ramp(9, 15, o.made) : inn; a += (o.a + side * (0.05 + 0.24 * cut) + 0.022 * Math.sin(k * 1.75) - a) * w; y += (TOP + 0.045 - k * 0.031 - y) * w; c += (0.1 + 0.022 * Math.cos(k * 1.75) - c) * w; s *= 1 - ramp(27.5, 32, o.made);
+          }
+          else { w = k < TWO ? (after ? last : ramp(0.2, 0.42, e) * out) : during ? ramp(0.2, 0.42, e) : ramp((NP - k) / (NP - TWO) * 0.5, 0.5 + (NP - k) / (NP - TWO) * 0.5, last); g = k < TWO ? h0 : h1; o.fold[k < TWO ? 0 : 1] += w / (k < TWO ? TWO - SIG : NP - TWO); a += (g[0] + knot[k][0] - a) * w; y += (g[1] + knot[k][1] - y) * w; c += (g[2] + knot[k][2] - c) * w; s += 0.011 * w;
+            if (mixed && last > 0) { g = final(o.r, k); a += (o.a + g[0] - a) * last; y += (g[1] + 0.008 * Math.sin(time * 1.2 + o.r) - y) * last; c += (g[2] - c) * last; } }
+          at(a, y, c, o.pos[k]); w = show * Math.max(0, Math.min(1, o.made - k)) * (o.r && !trans ? ramp(0.4, 0.9, o.here) : 1); o.beads.ball(k, o.pos[k], s * w);
+          if (k) o.thread.rod(k - 1, o.pos[k - 1], o.pos[k], k === SIG && cut > 0.02 ? 0 : 0.016 * w * (k < SIG ? 1 - ramp(27.5, 32, o.made) : 1));
+        }
+        o.beads.done(); o.thread.done();
+      });
+
+      /* the particle that found the signal brings the ribosome to the membrane, lets go and stays outside */
+      w = ramp(7.3, 8.4, t) * (1 - ramp(11.7, 12.7, t)); srp.position.copy(R.pos[4]).addScaledVector(right, -0.05 - 0.6 * (1 - w)).addScaledVector(up, 0.25 * (1 - w)).addScaledVector(front, 0.05).lerp(at(-0.5, 0.62, 0.35, tmp), ramp(10.3, 11.5, t)); srp.quaternion.copy(st.face); srp.scale.setScalar(Math.max(1e-3, w * show * 1.15));
+      /* a chaperone holds the growing chain for a while */
+      w = trans ? 0 : ramp(22, 26, m) * (1 - ramp(33, 36, m)); put(help, PLACE[0] + 0.27 + 0.4 * (1 - w), -0.62, 0.1, show * Math.max(0.001, w) * 0.8);
+      names.set(0, srp.position, 0.26, srp.scale.x > 0.5); names.set(1, at(PLACE[0] + 0.2, TOP - 0.02, 0.1, tmp), 0, t > 11.6 && t < 14.6); names.set(3, help.position, -0.2, help.scale.x > 0.5);
+      /* the enzyme that cuts off the signal works on the inner side of the membrane */
+      w = trans ? 0 : ramp(22.5, 24.5, m) * (1 - ramp(29, 31, m)); put(peptidase, PLACE[0] - 0.24 - 0.12 * (1 - w), TOP - 0.21, 0.1, show * w); names.set(2, peptidase.position, -0.14, w > 0.5 && !trans);
+      w = !trans && t > 25.3 && t < 30.6; names.set(4, at(PLACE[0], DOCK, 0.1, tmp), 0.44, w); names.set(5, at(PLACE[1], DOCK, 0.1, tmp), 0.44, w);
+      if (t < STEPS[1].at) at(R.a, R.b, R.c, focus); else if (t < STEPS[2].at) focus.copy(R.pos[3]); else if (t < STEPS[3].at) at(R.a, R.b - 0.2, 0, focus); else if (t < STEPS[4].at) focus.copy(R.hub[0]); else if (t < STEPS[5].at) at(0, DOCK, 0, focus); else at(middle, -0.55, 0, focus);
+    }
+    STEPS.forEach(function (s) { if (s.near) s.view = { p: at(s.near[0], s.near[1], 0), r: s.near[2] }; if (s.marks) s.marks = s.marks.map(function (m) { return { p: at(m[0], -1.17, 0.1), text: m[1] }; }); });
+    return { names: names.all, next: { id: 'golgi', text: 'Continue to the Golgi' }, steps: STEPS, long: LONG, objects: st.objects, fixed: [], view: { p: at(0, 0.12, 0), r: 1.62, turn: turn, tilt: tilt }, set: set, focus: focus, top: at(0, 1.52, 0), side: at(1.78, 0, 0),
+      /* for the tests: heights on the stage, compared with the two faces of the upper membrane */
+      state: function () {
+        function h(p) { return p.clone().sub(st.mid).dot(up); } function wide(l) { var m = l[Math.floor(l.length / 2)]; return Math.max.apply(null, l.map(function (p) { return p.distanceTo(m); })); }
+        var A = team[0], B = team[1], all = [], rna = message[0].node.concat(trans ? message[1].node : [], mixed ? message[2].node : []); team.forEach(function (o) { all = all.concat(o.pos.slice(0, Math.floor(o.made))); });
+        return { message: Math.min.apply(null, rna.map(h)), signal: [h(A.pos[0]), h(A.pos[SIG - 1])], messages: mixed ? 3 : trans ? 2 : 1, tall: team.map(function (o) { var y = o.pos.slice(SIG).map(h); return Math.max.apply(null, y) - Math.min.apply(null, y); }), fold: team.map(function (o) { return o.fold; }), first: h(A.pos[SIG]), above: TOP, below: TOP - THICK, long: NP, made: team.map(function (o) { return o.made; }), here: team.map(function (o) { return o.here * (1 - o.off); }), srp: srp.scale.x > 0.01 ? h(srp.position) : 9,
+          size: wide(A.pos.slice(SIG, TWO)), size2: wide(A.pos.slice(TWO)), apart: A.hub[0].distanceTo(B.hub[0]), lowest: all.length ? Math.min.apply(null, all.map(h)) : 0, bad: all.concat(rna).some(function (n) { return !isFinite(n.x + n.y + n.z); }) };
+      } };
+  };
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>
+/* The cell in 3D: what the Golgi apparatus does, as a short film. A vesicle brings the protein from the ER, the protein moves up
+   through the stack, its sugars are trimmed and rebuilt, and it is sorted and sent on: out of the cell, or by way of an endosome to a lysosome.
+   The stage is a stack of sacs, enlarged and cut open, over the real one. Everything follows from the time t alone.
+   Simplified: sizes and speed, four sacs, and the cell surface and the endosome stand close by. The sacs themselves move up here
+   and carry the protein (cisternal maturation, the picture most often used today); vesicles between the sacs also play a part.
+   The sugars have the usual colours: blue N-acetylglucosamine, green mannose, yellow galactose, purple sialic acid. */
+(function (root) {
+  'use strict';
+  var T = root.THREE, S = root.Shapes, F = root.Film, V = F.V, ramp = F.ramp, rgb = S.rgb, mix = S.mix, PI2 = 6.283185;
+  var COL = { near: rgb(0xf0c06a), far: rgb(0xd9695a), er: rgb(0x4fa3bd), protein: [rgb(0x7fd08a), rgb(0x4fb57f)], other: [rgb(0x9b7fe0), rgb(0x7a5fd0)], heads: rgb(0xf0c3a4), tails: rgb(0x9a5a50), lyso: rgb(0x7fa6dc), junk: rgb(0x9dbbe2) };
+  var BLUE = rgb(0x2f7be0), GREEN = rgb(0x35b04a), YELLOW = rgb(0xffd21f), PURPLE = rgb(0xa437b8);
+  /* a sugar tree next to its protein: right, up, colour, and when it comes and goes */
+  var TREE = [[0.125, 0, BLUE, -1, 99], [0.165, 0, BLUE, -1, 99], [0.207, 0, GREEN, -1, 99], [0.238, 0.034, GREEN, -1, 99], [0.238, -0.034, GREEN, -1, 99],
+    [0.28, 0.018, GREEN, -1, 10.6], [0.28, 0.056, GREEN, -1, 10.9], [0.28, -0.018, GREEN, -1, 11.2], [0.28, -0.056, GREEN, -1, 11.5], [0.32, 0.036, GREEN, -1, 10.3], [0.32, -0.036, GREEN, -1, 10.4],
+    [0.277, 0.046, BLUE, 12.0, 99], [0.277, -0.046, BLUE, 12.3, 99], [0.317, 0.054, YELLOW, 13.0, 99], [0.317, -0.054, YELLOW, 13.3, 99], [0.357, 0.06, PURPLE, 14.0, 99], [0.357, -0.06, PURPLE, 14.3, 99]];
+  var LONG = 27; F.TREE = TREE;                                         // the next film shows the finished tree
+
+  root.Stories.golgi = function (mat) {
+    var turn = 0.3, tilt = 0.86, front = V(Math.sin(tilt) * Math.sin(turn), Math.cos(tilt), Math.sin(tilt) * Math.cos(turn)), st = F.stage(mat, 'golgi', front, V(5.1, 3.1, 1.7)), at = st.at, i, k, b, tmp = V(0, 0, 0), focus = V(0, 0, 0);
+    function put(m, a, y, c, s) { at(a, y, c, m.position); m.quaternion.copy(st.face); m.scale.setScalar(Math.max(1e-3, s)); }
+
+    /* ---------------------------------------------------------------- the stack: one shape, used for every sac */
+    var W = 1.12, H = 0.135, D = 0.6, THICK = 0.032, SLOT = 0.4, LOW = -0.78;
+    function edge(u, o, v) {                                            // around, outside (1) or inside (0), backwards
+      var a = u * PI2, c = Math.cos(a), s = Math.sin(a), q = Math.pow(Math.pow(Math.abs(c), 5) + Math.pow(Math.abs(s), 5), -0.2), w = v * Math.PI / 2, m = Math.pow(Math.max(0, Math.cos(w)), 0.45), n = THICK * (1 - o), x = c * q * (W - n) * m;
+      return V(x, s * q * (H * (0.86 + 0.3 * Math.pow(Math.abs(x) / W, 5)) - n) * m + 0.11 * x * x / (W * W) + 0.012 * Math.sin(x * 6), -(D - n) * Math.sin(w));
+    }
+    b = new S.Builder(); b.grid(110, 16, function (u, v) { return edge(u, 1, v); }, [1, 1, 1], true); b.grid(110, 16, function (u, v) { return edge(u, 0, v); }, [0.5, 0.42, 0.42], true); b.grid(160, 2, function (u, v) { return edge(u, v, 0); }, [1, 0.97, 0.92], true);
+    var shape = b.geometry(), sacs = []; st.part('stack');
+    for (k = -3; k <= 3; k++) sacs.push({ k: k, m: st.add(new T.Mesh(shape, st.skin({ bump: 0.2, scale: 5, wet: 0.7 }))) });
+    /* small vesicles that carry enzymes back down */
+    st.part('back'); var back = st.balls(8, function (i) { return mix(COL.near, COL.far, i / 8); }, 2, 0.05);
+
+    /* ---------------------------------------------------------------- cargo: two proteins for the outside, two for the lysosome */
+    function ball(col, name) {
+      var g = F.globe(col);
+      st.part(name); return [0, 1].map(function () { return st.add(new T.Mesh(g, st.skin({ wet: 0.6 }))); });
+    }
+    var ours = ball(COL.protein, 'protein'), others = ball(COL.other, 'other'); st.part('sugar'); var sugar = st.balls(TREE.length * 2, function (i) { return TREE[i % TREE.length][2]; }, 2, 0);
+    st.part('vesicle'); function bubble(col, glass, seed) { return st.blob(col, [[0, 0, 0, 1]], glass, seed); }
+    var inn = [bubble(COL.er, 0.5, 1), bubble(COL.er, 0.5, 2)], out = [bubble(COL.far, 0.5, 3), bubble(COL.far, 0.5, 4)];
+
+    /* ---------------------------------------------------------------- where they go: the plasma membrane and a lysosome */
+    var MB = 1.3, GAP = 0.09, AX = -0.5, NA = 84, NC = 5, lx = 0.98, ly = 1.0; st.part('surface');
+    var heads = st.balls(NA * NC * 2, COL.heads, 0, 0), tails = st.rods(NA * NC, COL.tails, 0.3); st.part('lysosome');
+    var lyso = bubble(COL.lyso, 0.55, 5), junk = st.balls(9, COL.junk, 1, 0.3), p = V(0, 0, 0), q = V(0, 0, 0);
+
+    var STEPS = [
+      { at: 0, still: 2.4, text: 'A vesicle brings the protein from the ER.', lit: { stack: 0.35, back: 0.1, surface: 0, lysosome: 0, other: 0.4 }, more: {
+        text: ['Proteins leave the ER in membrane carriers. Here they are two round vesicles. In human cells they are often a network of tubes, and they pass a station between the ER and the Golgi.'], from: ['weigel', 'appenzeller'] } },
+      { at: 5.2, still: 7.0, text: 'The protein moves up through the stack.', lit: { back: 0.3, surface: 0, lysosome: 0, other: 0.4 }, more: {
+        text: ['Here each sac moves up with its proteins, while small vesicles with a coat called COPI bring some of the enzymes back down. In yeast this has been filmed, and in animal cells large collagen molecules cross the Golgi without leaving the sacs.', 'The question is not settled. Small proteins may also travel in vesicles, between sacs that stay where they are.'], from: ['losev', 'bonfanti', 'liucopi', 'glick', 'pellett'] } },
+      { at: 9.4, still: 14.8, text: 'On the way, its sugars are trimmed and rebuilt.', lit: { stack: 0.3, back: 0, surface: 0, lysosome: 0, other: 0.1 }, more: {
+        text: ['The sugar tree is trimmed first and then rebuilt. Blue is N-acetylglucosamine, green is mannose, yellow is galactose and purple is sialic acid. Enzymes in the wall of the sacs do the work, one after the other, and trimming and adding overlap.', 'Not every protein gets the full tree; some keep a simpler one. The sugars can protect a protein from being cut, keep it in solution, and help other molecules to recognise it.'], from: ['moremen', 'chengnt', 'khoder', 'welch', 'varki'] }, view: { p: at(0.0, 0.02, 0), r: 0.92 } },
+      { at: 16, still: 18.6, text: 'At the top, proteins are sorted into vesicles.', lit: { back: 0, surface: 0, lysosome: 0 }, more: {
+        text: ['On this side, proteins are packed into different carriers for different addresses. Most enzymes for the lysosome carry a label, mannose 6-phosphate. A receptor in the membrane, the M6P receptor, holds on to it.', 'Not all proteins go on. Proteins that belong in the ER, but came along, are sent back.'], from: ['guo', 'braulke', 'leborgne', 'brauer'] } },
+      { at: 20.2, still: 23.6, text: 'Each vesicle goes to its own address.', lit: { stack: 0.2, back: 0 }, more: {
+        text: ['The green proteins leave the cell. The purple ones are enzymes for the lysosome. They come to an endosome first, drawn in blue, and reach the lysosome from there. The receptor that brought them returns to the Golgi.'], from: ['braulke', 'canuel'] } }
+    ];
+    /* the enzymes that work on the sugar tree sit in the wall of the sac, one after the other */
+    st.part('enzyme'); var TEAM = [['Mannosidase', 0x3aa35a, 9.9, 11.9], ['GlcNAc transferase', 0x3f86e0, 11.7, 12.9], ['Galactosyltransferase', 0xe0b92a, 12.7, 13.9], ['Sialyltransferase', 0xa94fc0, 13.7, 15.2]], tools = TEAM.map(function (e, n) { return st.blob(rgb(e[1]), [[-0.045, 0, 0, 0.062], [0.045, 0.01, 0, 0.058]], 0.75, 50 + n); });
+    st.part('receptor'); var holder = [0, 1].map(function (n) { return st.blob(rgb(0xf08a3a), [[0, 0, 0, 0.045], [-0.05, 0.01, 0, 0.032]], 0.95, 60 + n); }), names = F.names(st.up, TEAM.map(function (e) { return e[0]; }).concat(['COPI vesicles', 'M6P receptor']));
+    var up1 = 0, sac0 = 0, open = 0, freed = 0;
+    function set(t, time) {
+      var show = ramp(0, 0.8, t) * (1 - ramp(LONG - 0.8, LONG, t)), lift = -0.6 + 0.6 * ramp(3, 4.7, t) + ramp(5.6, 8.2, t) + ramp(9.8, 12, t) + ramp(12.9, 15.4, t), y0, j, s, w, a, y, c, z, d, g;
+      sacs.forEach(function (o) {
+        var at0 = o.k + lift, size = ramp(-0.6, -0.02, at0) * (1 - ramp(3.15, 3.8, at0)); if (o.k === 0) size *= 1 - ramp(18.6, 20.4, t);
+        put(o.m, 0, LOW + SLOT * at0 + 0.008 * Math.sin(time + o.k), 0, show * size); mixTo(o.m.material.uniforms.uTint.value, Math.max(0, Math.min(1, at0 / 3)));
+      });
+      y0 = LOW + SLOT * lift + 0.008 * Math.sin(time); up1 = lift; sac0 = y0;
+      for (j = 0; j < 8; j++) { d = (time * 0.06 + j / 8) % 1; a = (j % 2 ? 1 : -1) * (1.3 + 0.06 * Math.sin(j * 3 + time * 0.5)); back.ball(j, at(a, 0.55 - 1.4 * d, -0.1 - 0.05 * (j % 3), tmp), 0.062 * show * ramp(0, 0.1, d) * (1 - ramp(0.9, 1, d))); } back.done();
+
+      /* in with two vesicles from below, out with two others at the top */
+      var come = [ramp(0.3, 3.1, t), ramp(0.9, 3.4, t)], melt = ramp(3.1, 4.7, t), bud = ramp(16.4, 18.2, t), go = ramp(20.3, 22.2, t), merge = ramp(22.3, 23.6, t), V0 = [[-1.0 + 0.62 * come[0], -1.75 + 0.93 * come[0]], [1.2 - 0.72 * come[1], -1.8 + 0.97 * come[1]]];
+      open = Math.sin(Math.PI * ramp(22.2, 25.4, t)); freed = ramp(22.7, 24.6, t);
+      inn.forEach(function (m, n) { put(m, V0[n][0], V0[n][1], 0.1, show * 0.215 * (1 - melt)); });
+      var top = LOW + SLOT * 3 + H + 0.14, O = [[-0.42 + (AX + 0.42) * go, top + 0.13 * bud + (MB - 0.2 - top - 0.13) * go], [0.5 + (lx - 0.66) * 0.55 * go, top + 0.13 * bud + (ly - top - 0.16) * go]];
+      put(out[0], O[0][0], O[0][1], 0.12, show * 0.205 * bud * (1 - merge)); put(out[1], O[1][0] + 0.2 * merge, O[1][1], 0.12, show * 0.205 * bud * (1 - merge));
+      [ours, others].forEach(function (pair, n) {
+        pair.forEach(function (m, j) {
+          var side = j ? 1 : -1; a = V0[n][0] + (n ? 0.075 : -0.045) * 1 + side * 0.04 + (n ? -0.06 : 0) ; y = V0[n][1] + side * 0.085; c = 0.13;
+          a += ((n ? [0.55, 0.82][j] : [-0.78, -0.2][j]) - a) * melt; y += (y0 + 0.11 * a * a / (W * W) + 0.006 * Math.sin(time * 1.4 + j) - y) * melt; c += (0.05 - c) * melt;
+          w = ramp(16.6 + j * 0.3, 18.0 + j * 0.3, t); a += (O[n][0] - (n ? 0 : 0.06) + side * 0.02 - a) * w; y += (O[n][1] + side * 0.085 - y) * w; c += (0.14 - c) * w;
+          if (n) { a += (lx + side * 0.09 - a) * merge; y += (ly + side * 0.05 - y) * merge; }
+          else { a += side * 0.36 * freed; y += (MB + 0.33 + 0.04 * j - y) * freed; c += 0.1 * freed; }
+          put(m, a, y, c, show); m.rotateZ(0.12 * Math.sin(time * 0.9 + j + n)); m.userData.h = y;
+          if (!n) for (k = 0; k < TREE.length; k++) { g = TREE[k]; s = ramp(g[3], g[3] + 0.4, t) * (1 - ramp(g[4], g[4] + 0.5, t)); z = ramp(g[4], g[4] + 0.5, t); sugar.ball(j * TREE.length + k, at(a + g[0] + 0.07 * z, y + g[1] + 0.05 * z * (g[1] < 0 ? -1 : 1), c + 0.03 + 0.05 * z, tmp), 0.0205 * show * s); }
+        });
+      }); sugar.done();
+      tools.forEach(function (m, n) {
+        w = ramp(TEAM[n][2], TEAM[n][2] + 0.35, t) * (1 - ramp(TEAM[n][3] - 0.35, TEAM[n][3], t)); m.position.copy(ours[1].position).addScaledVector(st.right, [0.27, 0.27, 0.31, 0.35][n]).addScaledVector(st.up, 0.085).addScaledVector(front, 0.06 + 0.15 * (1 - w)); m.quaternion.copy(st.face); m.scale.setScalar(Math.max(1e-3, show * w)); names.set(n, m.position, 0.16, w > 0.5);
+      });
+      holder.forEach(function (m, n) { w = ramp(16.8, 18, t) * (1 - ramp(22.4, 23.2, t)); m.position.copy(others[n].position).addScaledVector(st.right, -0.105).addScaledVector(front, 0.02); m.quaternion.copy(st.face); m.scale.setScalar(Math.max(1e-3, show * w)); });
+      names.set(5, holder[0].position, -0.2, t > 17.6 && t < 20.1); names.set(4, at(1.32, 0.0, 0, tmp), 0, t > 5.6 && t < 9.2);
+
+      /* the membrane opens where the vesicle joins it */
+      for (i = 0; i < NA; i++) for (j = 0; j < NC; j++) {
+        a = (i + 0.5) / NA * 3.3 - 1.65; d = a - AX; w = Math.exp(-j * j * 0.12) * 0.23 * open; a += (d < 0 ? -1 : 1) * w * Math.exp(-Math.abs(d) * 3.2); y = MB + 0.02 * Math.sin(a * 3 + time * 0.5) - 0.13 * open * Math.exp(-Math.pow((Math.abs(a - AX) - 0.22) * 7, 2)) * Math.exp(-j * 0.3); c = -j * 0.062; k = i * NC + j;
+        at(a, y, c, p); at(a, y + GAP, c, q); heads.ball(k * 2, p, 0.024 * show); heads.ball(k * 2 + 1, q, 0.024 * show); tails.rod(k, p, q, 0.012 * show);
+      }
+      heads.done(); tails.done();
+      /* an endosome receives them, and in time it turns into a lysosome */
+      w = ramp(24, 26, t); [lyso, junk.mesh].forEach(function (m) { m.material.uniforms.uTint.value.setRGB(1 + 0.35 * w, 1 + 0.18 * w, 1 - 0.6 * w); });
+      put(lyso, lx, ly, 0, show * (0.25 + 0.035 * merge)); for (i = 0; i < 9; i++) junk.ball(i, at(lx + 0.13 * Math.cos(i * 2.4 + time * 0.1) * (0.5 + i / 18), ly + 0.13 * Math.sin(i * 2.4 + time * 0.1) * (0.5 + i / 18), -0.06 + 0.05 * Math.sin(i * 5), tmp), 0.042 * show); junk.done();
+      if (t >= STEPS[4].at) at(0.3, 1.0, 0, focus); else focus.copy(ours[0].position);
+    }
+    function mixTo(c, f) { var m = mix(COL.near, COL.far, f); c.setRGB(m[0], m[1], m[2]); }
+
+    return { names: names.all, next: { id: 'membrane', text: 'Continue to the cell surface' }, steps: STEPS, long: LONG, objects: st.objects, fixed: [], view: { p: at(0, 0.2, 0), r: 1.72, turn: turn, tilt: tilt }, set: set, focus: focus, top: at(0, 1.72, 0), side: at(1.75, 0, 0),
+      /* for the tests: heights on the stage */
+      state: function () { return { bad: ours.concat(others).some(function (m) { return !isFinite(m.position.x + m.position.y + m.position.z); }), protein: ours[0].userData.h, other: others[0].position.distanceTo(lyso.position), sac: sac0, high: H, slot: up1, surface: MB + GAP, open: open, freed: freed }; } };
+  };
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>
+/* The cell in 3D: what happens after the Golgi, as a short film at the plasma membrane. A motor carries the vesicle along a microtubule,
+   the vesicle joins the membrane and lets its proteins out, and one protein stays in the membrane. Then three examples of jobs, each in a
+   scene of its own: a growth factor that signals to another cell (modelled on EGF: one for each
+   receptor, and the two receptors hold each other by their own arms), antibodies that hold a virus, and collagen that builds a fibre.
+   These are possible jobs, not one route: every protein has its own. Outside the cell is always up.
+   Everything follows from the time t alone. Simplified: sizes and speed, one motor, few molecules, and the neighbours stand close by. */
+(function (root) {
+  'use strict';
+  var T = root.THREE, S = root.Shapes, F = root.Film, V = F.V, ramp = F.ramp, rgb = S.rgb, mix = S.mix, PI2 = 6.283185;
+  var COL = { heads: rgb(0xf0c3a4), tails: rgb(0xa35f52), tube: [rgb(0x9fd3b0), rgb(0x6fb08c)], motor: rgb(0xe0a03c), vesicle: rgb(0xd9695a), stay: rgb(0xe8843c), receptor: [rgb(0x6f8fe0), rgb(0x4f6fc8)], signal: rgb(0xffd45a), virus: [rgb(0xc65a78), rgb(0x9c3f62)],
+    heavy: rgb(0x58b3c9), light: rgb(0xbfe3ea), collagen: [rgb(0xe9d9b0), rgb(0xd9b98a), rgb(0xc99a72)], pin: rgb(0x8a6cc4) };
+  var ONE = 'One possible job', CUTS = [0, 16.2, 24.2, 32.2], LONG = 40;
+
+  root.Stories.membrane = function (mat) {
+    /* the camera stands low, so that the open water is behind what happens outside, and the cell behind what happens inside */
+    var turn = -0.3, tilt = 1.3, front = V(Math.sin(tilt) * Math.sin(turn), Math.cos(tilt), Math.sin(tilt) * Math.cos(turn)), st = F.stage(mat, 'membrane', front, V(4.2, 2.75, 5.6)), at = st.at, i, k, b, tmp = V(0, 0, 0), p = V(0, 0, 0), q = V(0, 0, 0), focus = V(0, 0, 0);
+    function put(m, a, y, c, s, spin) { at(a, y, c, m.position); m.quaternion.copy(st.face); if (spin) m.rotateZ(spin); m.scale.setScalar(Math.max(1e-3, s)); }
+    function body(build, o) { var g = new S.Builder(); build(g); return st.add(new T.Mesh(g.geometry(), st.skin(o || { wet: 0.6 }))); }
+
+    /* ---------------------------------------------------------------- the membrane: rows of lipids that can move apart */
+    var NA = 88, NC = 6, GAP = 0.13, WIDE = 3.9; st.part('surface');
+    var heads = st.balls(NA * NC * 2, COL.heads, 1, 0), tails = st.rods(NA * NC, COL.tails, 0.3);
+    function membrane(y0, open, x0, time, show, tint) {
+      var i, j, a, d, w, y, c; for (i = 0; i < NA; i++) for (j = 0; j < NC; j++) {
+        a = (i + 0.5) / NA * WIDE - WIDE / 2; d = a - x0; w = Math.exp(-j * j * 0.1) * 0.3 * open; a += (d < 0 ? -1 : 1) * w * Math.exp(-Math.abs(d) * 2.6); y = y0 + 0.018 * Math.sin(a * 3 + time * 0.5) - 0.16 * open * Math.exp(-Math.pow((Math.abs(a - x0) - 0.29) * 6, 2)) * Math.exp(-j * 0.3); c = -j * 0.075 - (i % 2) * 0.02;
+        at(a, y, c, p); at(a, y + GAP, c, q); heads.ball((i * NC + j) * 2, p, 0.027 * show); heads.ball((i * NC + j) * 2 + 1, q, 0.027 * show); tails.rod(i * NC + j, p, q, 0.013 * show);
+      }
+      heads.done(); tails.done(); heads.mesh.material.uniforms.uTint.value.setRGB(tint[0], tint[1], tint[2]); tails.mesh.material.uniforms.uTint.value.setRGB(tint[0], tint[1], tint[2]);
+    }
+
+    /* ---------------------------------------------------------------- scene 1: the way to the surface */
+    var FROM = [-1.75, -1.5], TO = [0.35, -0.52], DIR = Math.atan2(TO[1] - FROM[1], TO[0] - FROM[0]), PORT = -0.3; st.part('road');
+    var road = body(function (g) { var a, l, n = 58; for (l = 0; l < n; l++) for (a = 0; a < 9; a++) { var w = a / 9 * PI2, x = l * 0.043 - 0.1 + a * 0.0045; g.ball(V(x, 0.062 * Math.cos(w), 0.062 * Math.sin(w)), 0.027, COL.tube[l % 2], 0, 6); } }, { wet: 0.4 });
+    st.part('motor'); var feet = st.balls(2, COL.motor, 2, 0.15), stalk = st.rods(3, COL.motor, 0.6);
+    st.part('vesicle'); var bag = st.blob(COL.vesicle, [[0, 0, 0, 1]], 0.5, 3); st.part('pins'); var pins = st.rods(8, function (i) { return i < 4 ? COL.pin : COL.signal; }, 0.5);
+    st.part('stays'); var stays = body(function (g) { g.ball(V(0, 0.2, 0), 0.085, COL.stay, 0.2, 18); g.ball(V(0.05, 0.31, 0), 0.07, COL.stay, 0.2, 16); g.tube([V(0, 0.16, 0), V(0, 0, 0), V(0, -0.16, 0)], 0.03, 6, 10, COL.stay); g.ball(V(0, -0.2, 0), 0.065, mix(COL.stay, [0.4, 0.2, 0.1], 0.3), 0.2, 16); });
+    st.part('protein'); var globes = [0, 1, 2].map(function () { return st.add(new T.Mesh(F.globe([rgb(0x7fd08a), rgb(0x4fb57f)]), st.skin({ wet: 0.6 }))); }); st.part('sugar');
+    var tree = F.TREE.filter(function (g) { return g[4] === 99; }), sugar = st.balls(tree.length * 3, function (i) { return tree[i % tree.length][2]; }, 2, 0);
+    function globe(j, a, y, c, s, spin, bare) { put(globes[j], a, y, c, s, spin); tree.forEach(function (g, k) { var x = g[0] * s, z = g[1] * s, cs = Math.cos(spin), sn = Math.sin(spin); sugar.ball(j * tree.length + k, at(a + x * cs - z * sn, y + x * sn + z * cs, c + 0.03 * s, tmp), s > 0.02 && !bare ? 0.0205 * s : 0); }); }
+
+    /* ---------------------------------------------------------------- scene 2: a growth factor and its receptors */
+    st.part('receptor'); var halves = [-1, 1].map(function (s) { return body(function (g) { var c = COL.receptor[s < 0 ? 0 : 1]; g.ball(V(0, 0.25, 0), 0.105, c, 0.2, 20); g.ball(V(s * 0.03, 0.47, 0), 0.115, c, 0.2, 20); g.ball(V(s * 0.17, 0.33, -0.02), 0.075, c, 0.2, 16); g.tube([V(0, 0.2, 0), V(0, 0.05, 0), V(0, -0.14, 0)], 0.034, 6, 10, c); g.ball(V(0, -0.24, 0), 0.115, c, 0.22, 20); }); });
+    /* the arms with which two receptors hold each other; they come out when the growth factor has bound */
+    var arms = [-1, 1].map(function (s) { return body(function (g) { g.tube([V(0, 0, 0), V(-s * 0.08, 0.012, 0.01), V(-s * 0.155, -0.005, 0.02)], 0.036, 6, 10, mix(COL.receptor[1], COL.signal, 0.55)); g.ball(V(-s * 0.155, -0.005, 0.02), 0.045, mix(COL.receptor[1], COL.signal, 0.55), 0.1, 12); }); });
+    st.part('signal'); var sparks = st.balls(22, COL.signal, 2, 0);
+
+    /* ---------------------------------------------------------------- scene 3: a virus and antibodies */
+    st.part('virus'); var virus = body(function (g) { g.ball(V(0, 0, 0), 0.32, COL.virus[1], 0.02, 30); for (var i = 0; i < 92; i++) { var h = 1 - 2 * (i + 0.5) / 92, a = i * 2.399963, r = Math.sqrt(1 - h * h); g.ball(V(r * Math.cos(a) * 0.335, h * 0.335, r * Math.sin(a) * 0.335), 0.055, COL.virus[i % 3 ? 0 : 1], 0.15, 9); } });
+    st.part('antibody'); var ANTI = [0.35, 1.45, 2.5, 3.55, 4.6, 5.65], bodies = ANTI.map(function () { return body(function (g) {
+      /* the tips of both arms stand at the origin, the stem points away */
+      [-1, 1].forEach(function (s) { g.ball(V(s * 0.135, 0.04, 0), 0.052, COL.light, 0.15, 12); g.ball(V(s * 0.095, 0.035, 0.05), 0.05, COL.heavy, 0.15, 12); g.ball(V(s * 0.09, 0.13, 0), 0.052, COL.light, 0.15, 12); g.ball(V(s * 0.055, 0.125, 0.045), 0.05, COL.heavy, 0.15, 12); g.tube([V(s * 0.06, 0.15, 0.02), V(s * 0.03, 0.2, 0.02), V(s * 0.03, 0.25, 0.01)], 0.015, 6, 7, COL.heavy); g.ball(V(s * 0.038, 0.29, 0.01), 0.05, COL.heavy, 0.15, 12); g.ball(V(s * 0.04, 0.38, 0.01), 0.053, COL.heavy, 0.15, 12); });
+    }); });
+
+    /* ---------------------------------------------------------------- scene 4: collagen */
+    var NF = 9, NS = 34; st.part('collagen'); var ropes = st.rods(NF * 3 * (NS - 1), function (i) { return COL.collagen[Math.floor(i / (NS - 1)) % 3]; }, 0.6), last = [V(0, 0, 0), V(0, 0, 0), V(0, 0, 0)];
+
+    var STEPS = [
+      { at: 0, still: 3.4, text: 'A motor protein pulls the vesicle along a microtubule.', lit: { surface: 0.35, sugar: 0.6 }, more: {
+        text: ['Carriers from the Golgi travel along microtubules, pulled by motor proteins such as kinesins. KIF5B is an important one in human cells. Many are not small round vesicles, as drawn here, but larger, tube-like pieces of membrane.'], from: ['hirschberg', 'fourriere', 'serra'] } },
+      { at: 5.6, still: 9.2, text: 'It joins the membrane and lets the proteins out.', lit: { road: 0.15, motor: 0.15 }, more: {
+        text: ['Proteins called SNAREs, drawn as small pins, drive the two membranes to become one.', 'Some proteins are sent out as fast as they are made. Others are stored until a signal comes: insulin, for example, is released when glucose rises. One cell can do both.'], from: ['weber', 'jahn', 'kelly', 'kuliawat'] } },
+      { at: 12, still: 14.2, text: 'Some proteins stay in the membrane and work there.', lit: { road: 0.1, motor: 0.1, protein: 0.3, sugar: 0.2, surface: 0.6 }, more: {
+        text: ['What sits in the membrane of the carrier becomes part of the membrane of the cell. The receptor that takes up LDL reaches the surface in this way.', 'Not every protein goes to the surface. Many enzymes for the lysosome get a label, mannose 6-phosphate, that leads them there. Many other proteins stay inside the cell.'], from: ['schmoranzer', 'staudt', 'uhlen'] } },
+      { at: 16.2, still: 22.8, tag: ONE, text: 'Others carry a message: a growth factor finds its receptor.', lit: { surface: 0.6 }, more: {
+        text: ['This scene follows the growth factor EGF, a small protein that is cut out of a much larger one in the membrane. When it binds, the receptor on another cell changes shape and puts out an arm. Two receptors then hold each other by these arms, and the signal goes on inside the cell.', 'Other receptors work in other ways. The insulin receptor, for example, is a pair even before insulin comes.'], from: ['bell', 'lemmon', 'li'] } },
+      { at: 24.2, still: 30.2, tag: ONE, text: 'Others defend: antibodies hold on to a virus.', lit: { surface: 0.35 }, more: {
+        text: ['Antibodies can keep a virus from attaching to a cell, stop it from getting in, or clump many virus particles together.', 'An antibody has two arms. On some viruses both arms can hold the same particle, as drawn here. On HIV it is probably only one in most cases.'], from: ['reading', 'smith', 'galimidi'] } },
+      { at: 32.2, still: 38, tag: ONE, text: 'Others give support: collagen builds fibres between the cells.', lit: { surface: 0.35 }, more: {
+        text: ['One collagen molecule is three chains wound around each other: a triple helix. Outside the cell, many of these molecules line up and form long fibrils.'], from: ['shoulders', 'kadler'] } }
+    ];
+    var names = F.names(st.up, ['Kinesin', 'SNAREs', 'LDL receptor', 'EGF', 'EGF receptor']);
+    var info = {}, turnV = new T.Quaternion(), axis = V(0, 0, 1);
+    function set(t, time) {
+      var scene = 0, stay = ramp(0, 0.8, t) * (1 - ramp(LONG - 0.8, LONG, t)), show, on, a, y, c, d, w, j, s, r, ang; for (k = 1; k < 4; k++) if (t >= CUTS[k]) scene = k;
+      show = stay * (scene ? ramp(CUTS[scene], CUTS[scene] + 0.7, t) : 1) * (scene < 3 ? 1 - ramp(CUTS[scene + 1] - 0.6, CUTS[scene + 1], t) : 1);
+      var y0 = scene ? -0.62 : 0, tint = [[1, 1, 1], [0.72, 0.9, 1.25], [0.85, 1, 1.05], [1, 1, 1]][scene], open = scene ? 0 : ramp(7.2, 8.4, t) * (1 - ramp(10.2, 11.8, t)); on = [0, 1, 2, 3].map(function (n) { return n === scene ? show : 0; });
+      membrane(y0, open, PORT, time, stay * (scene ? ramp(CUTS[scene], CUTS[scene] + 0.7, t) : 1) * (scene < 3 ? 1 - ramp(CUTS[scene + 1] - 0.6, CUTS[scene + 1], t) : 1), tint);
+
+      /* 1 */
+      var ride = ramp(0.4, 5.4, t) * 0.6 + 0.4 * Math.max(0, Math.min(1, (t - 0.4) / 5)), lift = ramp(5.6, 7.2, t), melt = ramp(8.0, 9.8, t), walk = 0.25 + ride * 1.28, fx = FROM[0] + Math.cos(DIR) * walk, fy = FROM[1] + Math.sin(DIR) * walk, nx = -Math.sin(DIR), ny = Math.cos(DIR);
+      put(road, FROM[0], FROM[1], -0.12, on[0], DIR);
+      var step = ride * 15, foot = [Math.floor((step + 1) / 2) * 2 - 1, Math.floor(step / 2) * 2], part = step % 1, up = Math.sin(part * Math.PI) * 0.05, who = Math.floor(step) % 2, vx = fx + nx * 0.52, vy = fy + ny * 0.52; vx += (PORT - vx) * lift; vy += (-0.31 - vy) * lift;
+      for (j = 0; j < 2; j++) { d = ((j ? 1 : -1) * (who ? 1 - 2 * part : 2 * part - 1)) * 0.055; a = fx + Math.cos(DIR) * d + nx * (0.095 + (j === who ? 0 : up)); y = fy + Math.sin(DIR) * d + ny * (0.095 + (j === who ? 0 : up)); at(a, y, -0.1, j ? q : p); feet.ball(j, j ? q : p, 0.05 * on[0]); }
+      at(fx + nx * 0.17, fy + ny * 0.17, -0.1, tmp); stalk.rod(0, p, tmp, 0.016 * on[0]); stalk.rod(1, q, tmp, 0.016 * on[0]); at(fx + nx * 0.27, fy + ny * 0.27, -0.09, p); stalk.rod(2, tmp, p, 0.02 * on[0]); feet.done(); stalk.done();
+      put(bag, vx, vy, 0.08, on[0] * 0.27 * (1 - melt));
+      for (j = 0; j < 4; j++) { s = j < 2 ? -1 : 1; w = on[0] * ramp(5.8, 6.8, t) * (1 - ramp(8.6, 9.6, t)); a = PORT + s * (0.13 + 0.05 * (j % 2) + 0.1 * open); at(a, -0.13, 0.05, p); at(a - s * 0.03, 0.02, 0.05, q); pins.rod(j, p, q, 0.012 * w); at(a + s * 0.02, -0.13, 0.05, p); at(a + s * 0.01, 0.02, 0.05, q); pins.rod(j + 4, p, q, 0.012 * w); } pins.done();
+      /* the one that stays: it sits in the vesicle's own skin, looking inwards, and so it looks outwards once the skin has joined */
+      var hx = vx - 0.265 * Math.cos(0.5), hy = vy + 0.265 * Math.sin(0.5), into = ramp(8.0, 10.6, t); a = hx + (-0.95 - hx) * into; y = hy + (GAP / 2 - hy) * into; put(stays, a, y, 0.07, on[0] * (0.62 + 0.55 * into), (-Math.PI / 2 - 0.5) * (1 - into) + 0.05 * Math.sin(time));
+      if (scene === 0) for (j = 0; j < 3; j++) {
+        w = ramp(8.1 + j * 0.45, 11.2 + j * 0.45, t); a = vx + [-0.10, 0.03, 0.0][j] + 0.012 * Math.sin(time + j * 2); y = vy + [0.05, -0.11, 0.12][j]; a += ([PORT - 0.05, PORT + 0.45, PORT + 1.05][j] - a) * w * w; y += ([0.95, 0.62, 0.85][j] + 0.03 * Math.sin(time * 0.8 + j) - y) * w; globe(j, a, y, 0.12, on[0] * (0.85 + 0.35 * w), 0.4 * Math.sin(time * 0.4 + j * 2) * w);
+      }
+
+      /* 2 */
+      var come = [ramp(16.5, 18.6, t), ramp(16.9, 19.0, t)], reach = ramp(18.9, 19.7, t), grip = ramp(19.6, 20.9, t);
+      halves.forEach(function (m, n) {
+        s = n ? 1 : -1; a = s * (0.56 - 0.375 * grip) + 0.02 * Math.sin(time * 0.7 + n * 2) * (1 - grip); ang = -s * 0.24 * (1 - reach); put(m, a, y0 + GAP / 2, 0.06, on[1] * 1.15, ang);
+        w = 0.33 * 1.15; put(arms[n], a - Math.sin(ang) * w - s * 0.09, y0 + GAP / 2 + Math.cos(ang) * w, 0.1, on[1] * 1.15 * reach);
+        if (scene === 1) { var ga = a + s * 0.33, gy = y0 + GAP / 2 + 0.55, c1 = come[n]; globe(n, s * 1.35 + (ga - s * 1.35) * c1, 1.2 + (gy - 1.2) * c1 + 0.02 * Math.sin(time * 1.2 + n) * (1 - c1), 0.1, on[1] * 0.95, n ? 0.5 + 0.2 * (1 - c1) : 2.64 - 0.3 * (1 - c1), true); }
+      });
+      if (scene === 1) globe(2, 0.1 + 0.03 * Math.sin(time), 1.15 + 0.03 * Math.sin(time * 0.8), -0.2, on[1] * 0.95, 1.2, true);
+      if (scene > 1) for (j = 0; j < 3; j++) globe(j, 0, 0, 0, 0, 0);
+      for (j = 0; j < 22; j++) { d = ((t - 20.8) * 0.42 - j / 22) ; w = d > 0 ? d % 1 : 0; ang = -Math.PI / 2 + (((j * 7) % 22) / 21 - 0.5) * 2.5; r = 0.1 + 0.85 * w; sparks.ball(j, at(Math.cos(ang) * r * 1.35, y0 - 0.22 + Math.sin(ang) * r * 0.62, 0.1, tmp), d > 0 ? 0.03 * on[1] * ramp(0, 0.12, w) * (1 - ramp(0.7, 1, w)) : 0); } sparks.done();
+
+      /* 3: the virus comes down to the cell, is held, and gets no further */
+      var fall = ramp(24.4, 26.8, t), away = ramp(29.0, 32, t), vX = -0.75 + 0.75 * fall + 0.12 * away, vY = 1.4 - 1.02 * fall + 0.35 * away + 0.02 * Math.sin(time); put(virus, vX, vY, 0, on[2], 0.25 * Math.sin(time * 0.3)); info.virus = vY - 0.39; info.held = 0;
+      bodies.forEach(function (m, n) { w = ramp(25.2 + n * 0.38, 27.2 + n * 0.38, t); info.held += w > 0.99 ? 1 : 0; ang = ANTI[n]; r = 0.375 + 1.3 * (1 - w); c = [0.16, 0.12, 0.2, 0.14, 0.2, 0.12][n]; put(m, vX + Math.cos(ang) * r, vY + Math.sin(ang) * r, c * (1 - 0.2 * w) + 0.05, on[2] * ramp(0, 0.2, w) * 1.05); turnV.setFromAxisAngle(axis, ang - Math.PI / 2 + (1 - w) * (n % 2 ? 1.6 : -1.6) + 0.05 * Math.sin(time * 1.1 + n)); m.quaternion.multiply(turnV); });
+
+      /* 4: ropes of three chains come together, each a little further along than the next */
+      for (j = 0; j < NF; j++) {
+        w = ramp(32.8 + j * 0.32, 35.2 + j * 0.32, t); ang = j ? (j - 1) / (NF - 1) * PI2 : 0; r = j ? 0.115 : 0; var tiltA = ((j * 5) % 9 - 4) * 0.11 * (1 - w), cx = (((j * 4) % 9) - 4) * 0.24 * (1 - w) + ((j % 3) - 1) * 0.16 * w, cy = 0.35 + (0.28 + (((j * 7) % 9) - 4) * 0.12) * (1 - w) + Math.sin(ang) * r * w, cz = Math.cos(ang) * r * w + (((j * 2) % 9) - 4) * 0.05 * (1 - w); info.spread = j ? Math.max(info.spread, Math.abs(cy - 0.35)) : 0;
+        for (k = 0; k < NS; k++) for (s = 0; s < 3; s++) {
+          d = (k / (NS - 1) - 0.5) * 2.5; a = k * 0.62 + s * PI2 / 3 + j; y = 0.03 * Math.sin(d * 3 + time * 0.6 + j) * (1 - w) + Math.cos(a) * 0.03; at(cx + d * Math.cos(tiltA) - y * Math.sin(tiltA), cy + d * Math.sin(tiltA) + y * Math.cos(tiltA), cz + 0.1 + Math.sin(a) * 0.03, tmp);
+          if (k) ropes.rod((j * 3 + s) * (NS - 1) + k - 1, last[s], tmp, 0.021 * on[3]); last[s].copy(tmp);
+        }
+      } ropes.done(); sugar.done();
+
+      names.set(0, at(fx + nx * 0.12 + 0.3, fy + ny * 0.12 - 0.02, 0, tmp), 0, scene === 0 && t > 0.8 && t < 6.2); names.set(1, at(PORT + 0.5, -0.12, 0, tmp), 0, scene === 0 && t > 6.3 && t < 8.7); names.set(2, stays.position, -0.42, scene === 0 && t > 11.6 && t < 15.7);
+      w = scene === 1 && t > 16.9 && t < 23.7; names.set(3, globes[1].position, 0.2, w); names.set(4, halves[0].position, -0.5, w);
+      info.scene = scene; info.inside = globes[0].position.clone().sub(st.mid).dot(st.up); info.open = open; info.grip = grip; info.stays = stays.position.clone().sub(st.mid).dot(st.up);
+      if (scene === 0) { if (t < STEPS[1].at) at(vx, vy, 0, focus); else if (t < STEPS[2].at) at(PORT, 0.2, 0, focus); else focus.copy(stays.position); } else at(0, [0, 0.1, 0.2, 0.35][scene], 0, focus);
+    }
+    return { names: names.all, steps: STEPS, long: LONG, objects: st.objects, fixed: [], view: { p: at(0, -0.02, 0), r: 1.62, turn: turn, tilt: tilt }, set: set, focus: focus, top: at(0, 1.45, 0), side: at(1.72, 0, 0),
+      state: function () { return { scene: info.scene, inside: info.inside, stays: info.stays, open: info.open, grip: info.grip, virus: info.virus, held: info.held, spread: info.spread, bad: st.objects.some(function (m) { return !isFinite(m.position.x + m.position.y + m.position.z); }) }; } };
+  };
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>
+/* The cell in 3D: the words. For each part its name and one short sentence on what it does; the model should do the rest.
+   General textbook cell biology, without numbers. The order here is the order of the list. No page access. */
+(function (root) {
+  'use strict';
+  var WORDS = {
+    nucleus: { name: 'Nucleus', text: 'Keeps the DNA, where genes are copied into RNA.' },
+    chromatin: { name: 'Chromatin', text: 'DNA wound around proteins, so that it fits in the nucleus.' },
+    nucleolus: { name: 'Nucleolus', text: 'Makes the parts of ribosomes.' },
+    pore: { name: 'Nuclear pores', text: 'Gates that control what goes in and out of the nucleus.' },
+    rer: { name: 'Rough endoplasmic reticulum', text: 'Makes and folds proteins for export and for membranes.' },
+    ser: { name: 'Smooth endoplasmic reticulum', text: 'Makes lipids and stores calcium.' },
+    ribosome: { name: 'Free ribosomes', text: 'Read messenger RNA and build proteins.' },
+    golgi: { name: 'Golgi apparatus', text: 'Modifies proteins, sorts them and sends them on.' },
+    vesicle: { name: 'Transport vesicles', text: 'Carry cargo from one membrane to another.' },
+    mito: { name: 'Mitochondria', text: 'Turn the energy in food into ATP.' },
+    lysosome: { name: 'Lysosomes', text: 'Break down worn-out parts, so they can be used again.' },
+    peroxisome: { name: 'Peroxisomes', text: 'Break down certain fatty acids.' },
+    endosome: { name: 'Endosomes', text: 'Sort what the cell takes in.' },
+    lipid: { name: 'Lipid droplets', text: 'Store fat.' },
+    membrane: { name: 'Plasma membrane', text: 'The border of the cell. Proteins leave here, or stay and work.' },
+    centrosome: { name: 'Centrosome', text: 'The starting point of the microtubules.' },
+    microtubule: { name: 'Microtubules', text: 'Roads for the transport of vesicles and organelles.' },
+    actin: { name: 'Actin filaments', text: 'Give the cell its shape and let it move.' },
+    filament: { name: 'Intermediate filaments', text: 'Make the cell strong against pulling.' },
+    cytosol: { name: 'Cytosol', text: 'The crowded fluid between the organelles.' }
+  };
+  var NOTE = 'A typical animal cell. Small things are drawn much too large, and colours, shapes and numbers are illustrative. The films are simplified. “Read more” in each film says how, and names the sources.';
+  /* the papers behind "Read more" in the films */
+  var SOURCES = {
+    hirschberg: ['Hirschberg et al., Journal of Cell Biology 1998', '10.1083/jcb.143.6.1485'],
+    fourriere: ['Fourrière et al., Journal of Cell Science 2020', '10.1242/jcs.237016'],
+    jahn: ['Jahn and Scheller, Nature Reviews Molecular Cell Biology 2006', '10.1038/nrm2002'],
+    kelly: ['Kelly, Science 1985', '10.1126/science.2994224'],
+    kuliawat: ['Kuliawat and Arvan, Journal of Cell Biology 1994', '10.1083/jcb.126.1.77'],
+    schmoranzer: ['Schmoranzer et al., Journal of Cell Science 2003', '10.1242/jcs.00748'],
+    staudt: ['Staudt et al., International Journal of Molecular Sciences 2016', '10.3390/ijms18010047'],
+    uhlen: ['Uhlén et al., Science Signaling 2019', '10.1126/scisignal.aaz0274'],
+    lemmon: ['Lemmon et al., Cold Spring Harbor Perspectives in Biology 2014', '10.1101/cshperspect.a020768'],
+    li: ['Li et al., eLife 2022', '10.7554/eLife.81286'],
+    reading: ['Reading and Dimmock, Archives of Virology 2007', '10.1007/s00705-006-0923-8'],
+    smith: ['Smith et al., PNAS 1993', '10.1073/pnas.90.15.7015'],
+    galimidi: ['Galimidi et al., Cell 2015', '10.1016/j.cell.2015.01.016'],
+    shoulders: ['Shoulders and Raines, Annual Review of Biochemistry 2009', '10.1146/annurev.biochem.77.032207.120833'],
+    kadler: ['Kadler, International Journal of Experimental Pathology 2017', '10.1111/iep.12224'],
+    he: ['He et al., Science 2020', '10.1126/science.aaz9761'],
+    sahu: ['Sahu et al., Biochemical Pharmacology 2020', '10.1016/j.bcp.2020.114200'],
+    garg: ['Garg et al., Molecular Cell 2023', '10.1016/j.molcel.2023.06.002'],
+    fica: ['Fica et al., Nature 2013', '10.1038/nature12734'],
+    schonemann: ['Schönemann et al., Genes & Development 2014', '10.1101/gad.250985.114'],
+    xie: ['Xie and Ren, Traffic 2019', '10.1111/tra.12691'],
+    turgay: ['Turgay and Medalia, Nucleus 2017', '10.1080/19491034.2017.1337622'],
+    penagos: ['Penagos-Puig and Furlan-Magaril, Frontiers in Cell and Developmental Biology 2020', '10.3389/fcell.2020.579137'],
+    king: ['King et al., Nucleus 2024', '10.1080/19491034.2024.2319957'],
+    spector: ['Spector and Lamond, Cold Spring Harbor Perspectives in Biology 2011', '10.1101/cshperspect.a000646'],
+    ashkenazy: ['Ashkenazy-Titelman et al., Biochemical Journal 2020', '10.1042/BCJ20190132'],
+    spc: ['Liaci et al., Molecular Cell 2021', '10.1016/j.molcel.2021.07.031'],
+    wangbip: ['Wang et al., Gene 2017', '10.1016/j.gene.2017.03.005'],
+    chengnt: ['Chen et al., Journal of Biological Chemistry 2009', '10.1074/jbc.M109.023630'],
+    khoder: ['Khoder-Agha et al., Journal of Biological Chemistry 2019', '10.1074/jbc.RA119.009539'],
+    welch: ['Welch and Munro, FEBS Letters 2019', '10.1002/1873-3468.13553'],
+    leborgne: ['Le Borgne and Hoflack, Biochimica et Biophysica Acta 1998', '10.1016/s0167-4889(98)00057-3'],
+    serra: ['Serra-Marques et al., eLife 2020', '10.7554/eLife.61302'],
+    weber: ['Weber et al., Cell 1998', '10.1016/s0092-8674(00)81404-x'],
+    bell: ['Bell et al., Nucleic Acids Research 1986', '10.1093/nar/14.21.8427'],
+    luger: ['Luger et al., Nature 1997', '10.1038/38444'],
+    cremer: ['Cremer and Cremer, Cold Spring Harbor Perspectives in Biology 2010', '10.1101/cshperspect.a003889'],
+    liworkman: ['Li et al., Cell 2007', '10.1016/j.cell.2007.01.015'],
+    bai: ['Bai and Morozov, Trends in Genetics 2010', '10.1016/j.tig.2010.08.003'],
+    filipovski: ['Filipovski et al., Science 2022', '10.1126/science.abo3851'],
+    bernecky: ['Bernecky et al., Nature Structural & Molecular Biology 2017', '10.1038/nsmb.3465'],
+    ghosh: ['Ghosh and Lima, WIREs RNA 2010', '10.1002/wrna.19'],
+    galej: ['Galej et al., Chemical Reviews 2018', '10.1021/acs.chemrev.7b00499'],
+    tilgner: ['Tilgner et al., Genome Research 2012', '10.1101/gr.134445.111'],
+    darnell: ['Darnell, RNA 2013', '10.1261/rna.038596.113'],
+    liutail: ['Liu et al., International Journal of Molecular Sciences 2022', '10.3390/ijms231910985'],
+    wang: ['Wang et al., Nature 2008', '10.1038/nature07509'],
+    tress: ['Tress et al., Trends in Biochemical Sciences 2017', '10.1016/j.tibs.2016.08.008'],
+    cheng: ['Cheng et al., Cell 2006', '10.1016/j.cell.2006.10.044'],
+    mehlin: ['Mehlin et al., Journal of Cell Biology 1995', '10.1083/jcb.129.5.1205'],
+    petrovic: ['Petrovic et al., Science 2022', '10.1126/science.abm9798'],
+    demagistris: ['De Magistris, International Journal of Molecular Sciences 2021', '10.3390/ijms222111767'],
+    rekosh: ['Rekosh and Hammarskjöld, WIREs RNA 2018', '10.1002/wrna.1470'],
+    weigel: ['Weigel et al., Cell 2021', '10.1016/j.cell.2021.03.035'],
+    appenzeller: ['Appenzeller-Herzog and Hauri, Journal of Cell Science 2006', '10.1242/jcs.03019'],
+    losev: ['Losev et al., Nature 2006', '10.1038/nature04717'],
+    bonfanti: ['Bonfanti et al., Cell 1998', '10.1016/s0092-8674(00)81723-7'],
+    liucopi: ['Liu et al., PNAS 2018', '10.1073/pnas.1810291115'],
+    glick: ['Glick and Luini, Cold Spring Harbor Perspectives in Biology 2011', '10.1101/cshperspect.a005215'],
+    pellett: ['Pellett et al., eLife 2013', '10.7554/eLife.01296'],
+    moremen: ['Moremen et al., Nature Reviews Molecular Cell Biology 2012', '10.1038/nrm3383'],
+    varki: ['Varki, Glycobiology 2017', '10.1093/glycob/cww086'],
+    guo: ['Guo et al., Annual Review of Cell and Developmental Biology 2014', '10.1146/annurev-cellbio-100913-013012'],
+    braulke: ['Braulke and Bonifacino, Biochimica et Biophysica Acta 2009', '10.1016/j.bbamcr.2008.10.016'],
+    brauer: ['Bräuer et al., Science 2019', '10.1126/science.aaw2859'],
+    canuel: ['Canuel et al., Histology and Histopathology 2009', '10.14670/HH-24.481'],
+    brito: ['Brito Querido et al., Nature Reviews Molecular Cell Biology 2024', '10.1038/s41580-023-00624-9'],
+    kellogg: ['Kellogg et al., International Journal of Molecular Sciences 2021', '10.3390/ijms22126284'],
+    lakkaraju: ['Lakkaraju et al., Cell 2008', '10.1016/j.cell.2008.02.049'],
+    aviram: ['Aviram et al., Nature 2016', '10.1038/nature20169'],
+    jan: ['Jan et al., Science 2014', '10.1126/science.1257521'],
+    child: ['Child et al., RNA 2023', '10.1261/rna.079643.123'],
+    hsieh: ['Hsieh and Shan, International Journal of Molecular Sciences 2021', '10.3390/ijms23010281'],
+    liaci: ['Liaci and Förster, International Journal of Molecular Sciences 2021', '10.3390/ijms222111871'],
+    voorhees: ['Voorhees and Hegde, Science 2016', '10.1126/science.aad4992'],
+    warner: ['Warner, Knopf and Rich, PNAS 1963', '10.1073/pnas.49.1.122'],
+    bergman: ['Bergman and Kuehl, J. Supramol. Struct. 1979', '10.1002/jss.400110103'],
+    chen: ['Chen et al., PNAS 1995', '10.1073/pnas.92.14.6229'],
+    zhao: ['Zhao et al., Genome Biology 2021', '10.1186/s13059-020-02256-0'],
+    bertolini: ['Bertolini et al., Science 2021', '10.1126/science.abc7151'],
+    gemmer: ['Gemmer et al., Nature 2023', '10.1038/s41586-022-05638-5'],
+    wruck: ['Wruck et al., Nature Communications 2025', '10.1038/s41467-025-61500-y'],
+    buhr: ['Buhr et al., Molecular Cell 2016', '10.1016/j.molcel.2016.01.008'],
+    panasenko: ['Panasenko et al., Nature Structural & Molecular Biology 2019', '10.1038/s41594-018-0179-5'],
+    shiber: ['Shiber et al., Nature 2018', '10.1038/s41586-018-0462-y'],
+    liutkute: ['Liutkute et al., Biomolecules 2020', '10.3390/biom10010097'],
+    robinson: ['Robinson and Bulleid, Cells 2020', '10.3390/cells9091994'],
+    zhaov: ['Zhao et al., Biophysical Journal 2020', '10.1016/j.bpj.2020.06.037'],
+    cassaignau: ['Cassaignau et al., Nature Chemistry 2021', '10.1038/s41557-021-00796-x'],
+    koubek: ['Koubek et al., bioRxiv 2025 (preprint)', '10.1101/2025.11.12.687954'],
+    wu: ['Wu et al., PNAS 2026', '10.1073/pnas.2517258123'],
+    santos: ['Santos et al., Molecular Cell 2026', '10.1016/j.molcel.2026.02.022'],
+    mitsikosta: ['Mitsikosta et al., Nature Communications 2026', '10.1038/s41467-026-78090-y']
+  };
+  /* after a film: the way on, and the end of the way */
+  var ONWARD = 'Do you want to continue on the journey from DNA to protein?', ARRIVED = 'You have followed the whole journey from DNA to protein.';
+  root.Words = { ONWARD: ONWARD, ARRIVED: ARRIVED, WORDS: WORDS, NOTE: NOTE, SOURCES: SOURCES };
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>
+/* The cell in 3D: the page around the model. The speech bubble, the names on the model, the list, the tools and the address. */
+(function () {
+  'use strict';
+  var WORDS = window.Words.WORDS, IDS = Object.keys(WORDS), view = null, sel = null, names = false, open = true, seen = {}, calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches, moving = !calm;
+  var MAIN = ['nucleus', 'mito', 'golgi', 'rer', 'ser', 'membrane', 'nucleolus', 'chromatin', 'lysosome', 'centrosome', 'peroxisome', 'lipid', 'endosome', 'vesicle', 'microtubule'];
+  function $(id) { return document.getElementById(id); }
+  function el(tag, text, cls, fn) { var e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; if (fn) { e.type = 'button'; e.addEventListener('click', fn); } return e; }
+  /* The visitor is led from film to film. Only the next part of the route can be opened, and those that have been seen. What lies
+     in the nucleus counts for the nucleus. */
+  var ROUTE = ['nucleus', 'rer', 'golgi', 'membrane'], WITHIN = { pore: 'nucleus', chromatin: 'nucleus', nucleolus: 'nucleus' };
+  function next() { return ROUTE.filter(function (r) { return !seen[r]; })[0]; }
+  function may(id) { return !view || seen[id] || id === next(); }
+  function tapped(id, at) { id = (at && named(at)) || id; id = WITHIN[id] || id; if (id === 'membrane' && sel) return null;              // it is behind everything: only a tap in the whole cell means it
+    return id && ROUTE.indexOf(id) >= 0 && may(id) ? id : null; }
+
+  function fail() { $('load').hidden = true; $('fail').hidden = false; $('tools').hidden = true; showList(true); bubble(); }
+
+  function showList(on) {
+    [].forEach.call($('list').querySelectorAll('.chip'), function (b) { b.hidden = !!view && ROUTE.indexOf(b.dataset.id) < 0; b.disabled = !may(b.dataset.id); }); $('list').hidden = !on; $('tList').setAttribute('aria-expanded', on ? 'true' : 'false'); }
+  function fillList() {
+    var c = el('div', '', 'chips'); IDS.forEach(function (id) { var b = el('button', WORDS[id].name, 'chip', function () { choose(id, true); }); b.dataset.id = id; c.appendChild(b); });
+    $('list').appendChild(c); $('list').appendChild(el('p', window.Words.NOTE));
+  }
+  function choose(id, focus) {
+    sel = WORDS[id] ? id : null; if (view) showList(false); bubble(); tag();
+    [].forEach.call($('list').querySelectorAll('.chip'), function (b) { if (b.dataset.id === sel) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
+    try { history.replaceState(null, '', sel ? '#' + sel : location.pathname + location.search); } catch (e) { /* the address is only a convenience */ }
+    if (!view) return;
+    wantFocus = !!focus; view.play(null); view.pick(sel); if (sel && !open) setOpen(true);
+    view.setFree(area()); if (sel) view.go(sel, calm ? 0 : 1500); else view.home(calm ? 0 : 1300);
+  }
+
+  /* ------------------------------------------------------------------ the speech bubble */
+  var lastY = null, wantY = 0, wantFocus = false, box = [0, 0], tail = null;
+  function bubble(on, over) { if (view) view.held = false; $('bubble').classList.remove('wide');                                                   // on: the film of the part is playing; over: it has just ended
+    var b = $('bubble'), w = WORDS[sel]; b.textContent = ''; b.hidden = true; if (!w) return;
+    tail = el('i'); b.appendChild(tail); 
+    /* during and after the film there is no title, to save room; it stays for people who listen to the page */
+    var h = el('h2', w.name, on || over ? 'quiet' : ''); h.tabIndex = -1; b.appendChild(h);
+    b.appendChild(el('p', over ? (view.story(sel).next ? window.Words.ONWARD : window.Words.ARRIVED) : w.text));
+    var x = el('button', '×', 'x', back); x.setAttribute('aria-label', on ? 'Stop the film' : 'Close'); b.appendChild(x);
+    film = view && view.story(sel); step = -1; dots = [];
+    if (film && on) {
+      var row = el('div', '', 'dots'); film.steps.forEach(function (s, i) { var d = el('button', '', '', function () { playFrom(i); }); d.setAttribute('aria-label', 'Step ' + (i + 1) + ': ' + s.text); row.appendChild(d); dots.push(d); });
+      var m = el('button', 'Read more', 'more', function () { read($('bubble').querySelector('.text') === null); }); m.hidden = true; row.appendChild(m); b.appendChild(row);
+    } else if (film) {
+      if (seen[sel] && film.next) b.appendChild(el('button', film.next.text, 'how', function () { choose(film.next.id, true); }));
+      b.appendChild(el('button', seen[sel] ? 'See it again' : 'See how it works', 'how', function () { wantFocus = true; playFrom(0); bubble(true); }));
+    }
+    b.hidden = false; box = [b.offsetWidth, b.offsetHeight]; b.hidden = !!view;
+    if (!view) b.style.transform = 'translate(' + (window.innerWidth - box[0]) / 2 + 'px,160px)';
+  }
+  /* A part with a film offers it in its bubble. The film plays once, with one short line for each step, and then the part is back.
+     When nothing may move, the dots show a still picture of each step. */
+  var film = null, step = -1, dots = [];
+  function leave(over) { view.play(null); wantFocus = $('bubble').contains(document.activeElement); bubble(false, over); view.go(sel, calm ? 0 : 1300); }
+  function back() { if (view && view.playing() >= 0) leave(); else { choose(null); $('view').focus({ preventScroll: true }); } }
+  /* the longer text of a step, with its sources; the film waits while it is open */
+  function size() { var b = $('bubble'), h = b.hidden; b.hidden = false; box = [b.offsetWidth, b.offsetHeight]; b.hidden = h; }
+  function read(on) {
+    var b = $('bubble'), old = b.querySelector('.text'), m = b.querySelector('.more'), more = film && step >= 0 && film.steps[step].more; if (old) old.remove(); on = !!(on && more); view.held = on; b.classList.toggle('wide', on);
+    if (m) { m.textContent = on ? 'Go on' : 'Read more'; m.setAttribute('aria-expanded', on ? 'true' : 'false'); }
+    if (on) {
+      var d = el('div', '', 'text'), p = el('p', 'Sources: ', 'from'); more.text.forEach(function (t) { d.appendChild(el('p', t)); });
+      more.from.forEach(function (k, i) { var s = window.Words.SOURCES[k], a = el('a', s[0]); a.href = 'https://doi.org/' + s[1]; a.target = '_blank'; a.rel = 'noopener'; if (i) p.appendChild(document.createTextNode('; ')); p.appendChild(a); }); p.appendChild(document.createTextNode('.')); d.appendChild(p); b.insertBefore(d, b.querySelector('.dots'));
+    }
+    size(); if (view) view.touch();
+  }
+  function playFrom(i) { read(false); var s = film.steps[i]; view.play(sel, moving ? s.at : s.still, calm ? 0 : 1600); }
+  function advance() {
+    if (!film) return; var t = view.playing(), i, n = -1; if (t < 0) return;
+    for (i = 0; i < film.steps.length; i++) if (t >= film.steps[i].at) n = i;
+    if (n === step) return; step = n; if (moving) view.look(film.steps[n].view || film.view, 1500); $('bubble').querySelector('p').textContent = film.steps[n].text;
+    dots.forEach(function (d, k) { if (k === n) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current'); });
+    read(false); $('bubble').querySelector('.more').hidden = !film.steps[n].more;
+    var tag = $('bubble').querySelector('.tag'); if (!tag) { tag = el('span', '', 'tag'); $('bubble').insertBefore(tag, $('bubble').querySelector('p')); } tag.textContent = film.steps[n].tag || ''; tag.hidden = !film.steps[n].tag; size();
+  }
+  /* the arrow in the whole cell: it points at the first part of the route whose film has not been seen */
+  function guide() {
+    var s = $('start'), id = next(), p = !sel && open && id && !view.busy() && view.opened() && view.screen(id), text = id === ROUTE[0] ? 'Start here' : 'Continue here';
+    s.hidden = !p; if (!p) return; if (s.textContent !== text) s.textContent = text; s.setAttribute('aria-label', text + ': ' + WORDS[id].name); s.dataset.id = id;
+    s.style.transform = 'translate(' + (p.x - s.offsetWidth / 2).toFixed(1) + 'px,' + Math.max(48, p.y - p.r * 0.62 - s.offsetHeight - 10).toFixed(1) + 'px)';
+  }
+  /* small names on the stage: marks belong to a step, names follow the molecules while they are at work */
+  var marks = [];
+  function mark() {
+    var want = film && step >= 0 && view.playing() >= 0 ? (film.steps[step].marks || []).concat((film.names || []).filter(function (n) { return n.on; })) : [];
+    want.forEach(function (m, i) { var e = marks[i], p = view.screen(m.p); if (!e) { e = marks[i] = el('span', '', 'mark'); $('labels').appendChild(e); } if (e.textContent !== m.text) e.textContent = m.text; e.classList.toggle('name', m.on === true); e.hidden = !p; if (p) e.style.transform = 'translate(' + (p.x - e.offsetWidth / 2).toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)'; });
+    for (var i = want.length; i < marks.length; i++) marks[i].hidden = true;
+  }
+  function tall() { return window.innerWidth < 700; }
+  /* It stands above the part on a phone and to the right of it on a wide screen, and follows the part when the cell turns. */
+  function follow(dt) {
+    var b = $('bubble'), p, W = window.innerWidth, H = window.innerHeight, x, y, gap; if (!sel) return;
+    if (view.busy()) { b.hidden = true; return; }
+    p = view.screen(sel); if (!p) { b.hidden = true; return; }
+    if (film && view.playing() >= 0) {                                      // beside or above the stage, with the tail towards what happens
+      p = view.screen(film.focus) || p; var e = view.screen(tall() ? film.top : film.side) || p;
+      if (tall()) { x = W / 2 - box[0] / 2; y = e.y - box[1]; } else { x = e.x; y = p.y - box[1] / 2;
+        if (lastY === null) lastY = wantY = y; if (Math.abs(y - wantY) > 60) wantY = y;      // it stands still until the action has moved well away, so that its buttons are easy to hit
+        lastY = Math.abs(wantY - lastY) < 0.5 ? wantY : lastY + (wantY - lastY) * (1 - Math.exp(-dt * 6)); y = lastY; }
+    } else { lastY = null;
+    gap = Math.max(26, Math.min(p.r * (tall() ? 0.5 : 0.85), Math.min(W, H) * (tall() ? 0.24 : 0.38)));
+    if (tall()) { x = p.x - box[0] / 2; y = p.y - gap - box[1]; } else { x = p.x + gap; y = p.y - gap * 0.2 - box[1] / 2; }
+    }
+    x = Math.max(12, Math.min(W - box[0] - 12, x)); y = Math.max(50, Math.min($('tools').getBoundingClientRect().top - box[1] - 14, y));
+    b.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+    /* the tail sits on the edge that faces the part */
+    var dx = p.x - x - box[0] / 2, dy = p.y - y - box[1] / 2, flat = Math.abs(dx) / box[0] > Math.abs(dy) / box[1], in_ = 26;
+    tail.hidden = Math.abs(dx) < box[0] / 2 && Math.abs(dy) < box[1] / 2;
+    tail.style.left = (flat ? (dx > 0 ? box[0] : 0) : Math.max(in_, Math.min(box[0] - in_, box[0] / 2 + dx))) + 'px';
+    tail.style.top = (flat ? Math.max(in_, Math.min(box[1] - in_, box[1] / 2 + dy)) : (dy > 0 ? box[1] : 0)) + 'px';
+    if (b.hidden) { b.hidden = false; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); if (wantFocus) { wantFocus = false; b.querySelector('h2').focus({ preventScroll: true }); } }
+  }
+  function press(id, on) { $(id).setAttribute('aria-pressed', on ? 'true' : 'false'); }
+  function setOpen(on) { open = on; press('tOpen', on); view.open(on, calm); tag(); }
+
+  /* ------------------------------------------------------------------ names on the model */
+  var tags = {};
+  function tag() { for (var id in tags) tags[id].hidden = true; }
+  function label() {
+    var used = [], f = area(), show = names && open;
+    (sel ? [] : MAIN).forEach(function (id) {
+      var t = tags[id], p = show && view.screen(id), w, h, r;
+      if (!t) { t = tags[id] = el('span', WORDS[id].name); $('labels').appendChild(t); t.size = [t.offsetWidth, t.offsetHeight]; }
+      if (p) { w = t.size[0]; h = t.size[1]; r = [p.x - w / 2, p.y - h - 15, p.x + w / 2, p.y];
+        if (r[0] < f.x + 4 || r[2] > f.x + f.w - 4 || r[1] < 52 || r[3] > f.y + f.h - 4 || used.some(function (q) { return r[0] < q[2] + 6 && r[2] > q[0] - 6 && r[1] < q[3] + 2 && r[3] > q[1] - 2; })) p = null; }
+      t.hidden = !p; if (p) { used.push(r); t.box = r; t.style.transform = 'translate(' + r[0].toFixed(1) + 'px,' + r[1].toFixed(1) + 'px)'; }
+    });
+  }
+  /* the names let fingers through to the model, so that a drag can start on one; a tap on a name counts for its part */
+  function named(at) { for (var id in tags) { var r = tags[id].box; if (!tags[id].hidden && at.x >= r[0] && at.x <= r[2] && at.y >= r[1] - 4 && at.y <= r[3] - 11) return id; } return null; }
+  /* the part of the window where the cell, or the chosen part with room for its bubble, should stand */
+  function area() {
+    var W = window.innerWidth, t = $('tools').getBoundingClientRect().top, y = sel && tall() ? 150 : 46, right = sel && !tall() ? Math.min(250, W * 0.22) : 0;
+    return { x: 0, y: y, w: W - right, h: Math.max(120, t - y) };
+  }
+
+  function start() {
+    if (!window.THREE) return fail();
+    view = new window.View($('view'), $('stage'), function (id, at) {
+      if (view.playing() >= 0) return;                                  // during a film a tap changes nothing
+      var part = tapped(id, at); if (part) { if (part !== sel) choose(part); } else if (!id && sel) choose(null);
+    }, function (id, at) {
+$('view').classList.toggle('hit', !!(tapped(id, at) && view.playing() < 0 && tapped(id, at) !== sel));
+    });
+    if (!view.ok) { view = null; return fail(); }
+    $('load').hidden = true; view.setFree(area()); view.home(0); view.move(moving); press('tMove', moving);
+    view.ended = function () { seen[sel] = true; leave(true); };
+    view.still = function () { moving = false; press('tMove', false); };
+    if (calm) view.open(true, true); else if (sel) { view.open(true, true); } else { view.home(0, 1.25); setTimeout(function () { view.open(true); if (!sel) view.home(2400); }, 700); }
+    if (sel) { view.pick(sel); view.go(sel, 0); }
+    $('tList').onclick = function () { showList($('list').hidden); };
+    document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (!$('list').hidden) showList(false); else if (sel) back(); });
+    $('view').addEventListener('pointerdown', function () { showList(false); });
+    $('skip').onclick = function () { view.ended(); $('bubble').querySelector('h2').focus({ preventScroll: true }); wantFocus = true; };    // a skipped film counts as seen
+    $('start').onclick = function () { choose(this.dataset.id, true); };
+    $('tHome').onclick = function () { choose(null); }; $('tOpen').onclick = function () { setOpen(!open); };
+    $('tNames').onclick = function () { names = !names; press('tNames', names); if (!names) tag(); label(); };
+    $('tMove').onclick = function () { moving = !moving; press('tMove', moving); view.move(moving); };
+    $('tIn').onclick = function () { view.zoom(0.7); }; $('tOut').onclick = function () { view.zoom(1.4); };
+    var was = 0, sizeT = null;
+    window.addEventListener('resize', function () { clearTimeout(sizeT); sizeT = setTimeout(function () { view.setFree(area()); view.resize(); if (sel) view.go(sel, 0); else view.home(0); }, 80); });
+    (function loop(now) {
+      requestAnimationFrame(loop);                                      // first, so that one failed picture does not stop the next
+      var dt = was ? Math.max(0, Math.min(0.1, (now - was) / 1000)) : 0; was = now;   // the first time can lie before the start
+      if (view.frame(now, dt)) { label(); advance(); follow(dt); guide(); mark(); $('skip').hidden = view.playing() < 0 || view.held; }
+    })(performance.now());
+    window.Cell = { view: view, choose: choose, state: function () { return { sel: sel, open: open, names: names, moving: moving }; } };
+  }
+
+  var h = location.hash.slice(1); if (h === ROUTE[0]) sel = h;
+  window.addEventListener('hashchange', function () { var id = location.hash.slice(1); if (!WORDS[id]) id = null; if (id !== sel && (!id || (ROUTE.indexOf(id) >= 0 && may(id)))) choose(id); });
+  fillList(); bubble();
+  requestAnimationFrame(function () { setTimeout(function () { try { start(); } catch (e) { view = null; fail(); console.error(e); } }, 20); });
+})();
+
+</script>
+</body>
+</html>

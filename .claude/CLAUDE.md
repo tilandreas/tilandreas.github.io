@@ -126,6 +126,15 @@ container stand.
 - An earlier 2D "FPLC run trainer" (a manual run with valves and a chromatogram) exists outside this
   repository. Its model was the basis of the removed `src/engine.js`.
 
+## The cell in 3D
+
+- Page: `virtual-lab/cell-3d/`, written by the build. Sources: `_src/cell-3d/`; read its `README.md`, which also says where
+  the work stands. Listed in `virtual-lab.html`.
+- A realistic animal cell, cut open. Every element has an id in `src/anatomy.js`, a text in `src/words.js` and a place for the
+  camera. It shares `three.min.js` with the FPLC trainer.
+- Commands, from `_src/cell-3d/`: `python3 build.py`, `python3 test/walk.py` with `phone`, `desktop` (each also in halves, `look` and `films`), `nowebgl` and `live`, and
+  `python3 test/shots.py` for pictures. Never edit the built page by hand.
+
 # Skerry Flight
 
 - Page: `skerry-flight/`, a flight simulator that runs in the browser. It is reached by its direct link and is
