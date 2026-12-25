@@ -333,13 +333,16 @@
       var tx = Math.max(q.x + Math.min(0.5, q.w / 2), Math.min(q.x + q.w - Math.min(0.5, q.w / 2), x)), tz = Math.max(q.y + Math.min(0.5, q.h / 2), Math.min(q.y + q.h - Math.min(0.5, q.h / 2), z));
       tx = (tx + t.x) / 2; tz = (tz + t.z) / 2;
       // stand back, to have more of the thing in view: within the same square, or from something tall as far as one still reaches it
-      var nx = x - Math.max(q.x, Math.min(q.x + q.w, x)), nz = z - Math.max(q.y, Math.min(q.y + q.h, z)), l = Math.hypot(nx, nz), bx = x, bz = z;
+      var nx = x - Math.max(q.x, Math.min(q.x + q.w, x)), nz = z - Math.max(q.y, Math.min(q.y + q.h, z)), l = Math.hypot(nx, nz), bx = x, bz = z, away = l;
       if (l && !stay) for (var d = tall(t) ? 1.7 : 0.88; d > l; d -= 0.1) {
         var ax = x + nx / l * (d - l), az = z + nz / l * (d - l);
-        if (fits(ax, az) && (tall(t) ? floor.cell(Math.floor(ax), Math.floor(az)).room === q.room && clear([x, z], [ax, az]) : Math.floor(ax) === Math.floor(x) && Math.floor(az) === Math.floor(z))) { bx = ax; bz = az; break; }
+        if (fits(ax, az) && (tall(t) ? floor.cell(Math.floor(ax), Math.floor(az)).room === q.room && clear([x, z], [ax, az]) : Math.floor(ax) === Math.floor(x) && Math.floor(az) === Math.floor(z))) { bx = ax; bz = az; away = d; break; }
       }
-      return { x: bx, z: bz, yaw: Math.atan2(-(tx - bx), -(tz - bz)), pitch: Math.atan2(Math.min(1.35, t.high * 0.8) - EYE, Math.max(0.8, Math.hypot(tx - bx, tz - bz))) * 0.8 };
+      return { x: bx, z: bz, away: away, yaw: Math.atan2(-(tx - bx), -(tz - bz)), pitch: Math.atan2(Math.min(1.35, t.high * 0.8) - EYE, Math.max(0.8, Math.hypot(tx - bx, tz - bz))) * 0.8 };
     }
+    /* How well q is seen from the square (x, y) beside it: 2 is well. Something tall shows only its side from the gap next to it, so there it
+       takes a place in front of it (1: beside it) from which one can step back (0: one cannot). */
+    function view(q, x, y) { var t = things.filter(function (k) { return k.o === q; })[0]; return !t || !tall(t) ? 2 : aim(q, x + 0.5, y + 0.5).away < 1.2 ? 0 : y >= q.y + q.h ? 2 : 1; }
     function face(q, then) { ready(); look = aim(q, me.x, me.z); if (!look) return then && then(); if (o.calm()) { me.x = look.x; me.z = look.z; me.yaw = look.yaw; me.pitch = look.pitch; look = null; o.moved(); wake(); return then && then(); } look.then = then; look.t = 0; wake(); }
     function glance(q) {   // turn to a thing without going there, or, with nothing given, to the door the student has to take
       if (o.calm()) return;
@@ -577,7 +580,7 @@
     scene.traverse(function (m) { if (m.material && m.material.isMeshStandardMaterial) m.material.envMapIntensity = 0.58; });
     gl.shadowMap.autoUpdate = false; gl.shadowMap.needsUpdate = true;   // nothing that casts a shadow moves
     return {
-      me: me, size: size, place: place, hold: hold, nudge: nudge, turnBy: turnBy, walk: follow, face: face, ahead: ahead, pick: pick, direction: direction, stop: rest, wake: wake,
+      me: me, size: size, place: place, hold: hold, nudge: nudge, turnBy: turnBy, walk: follow, view: view, face: face, ahead: ahead, pick: pick, direction: direction, stop: rest, wake: wake,
       at: function () { return [Math.floor(me.x), Math.floor(me.z)]; },
       busy: function () { return !!(walk || look || held.length || owed.go || owed.turn || (stage && stage.k !== stage.to)); },
       glance: glance, bench: bench, leave: leave, staged: function () { return stage ? { k: stage.k, to: stage.to, cut: !!stage.cut } : null; },
