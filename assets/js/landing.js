@@ -12,20 +12,21 @@
   if (!root) return;
   var button = root.querySelector('.name'), cv = root.querySelector('canvas');
   var calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
-  var openAt = 0, near = false, wake = function () {};
+  var openAt = 0, clickAt = 0, near = false, wake = function () {};
 
-  function open() {
-    if (root.classList.contains('is-open')) return;
+  function open(e) {
+    if (root.classList.contains('is-open')) {
+      // the second click of a double-click must not follow a link that is only just appearing
+      if (e.timeStamp - clickAt < 700) e.preventDefault();
+      return;
+    }
+    clickAt = e.timeStamp;
     root.classList.add('is-open');
     button.setAttribute('aria-expanded', 'true');
     openAt = performance.now();
     wake();
   }
-  root.addEventListener('click', function (e) {
-    // the second click of a double-click must not follow a link that is only just appearing
-    if (openAt && performance.now() - openAt < 700) e.preventDefault();
-    open();
-  });
+  root.addEventListener('click', open);
   // with the pointer or the keyboard on the name, the noise gives way a little
   ['pointerenter', 'focus'].forEach(function (e) { button.addEventListener(e, function () { near = true; }); });
   ['pointerleave', 'blur'].forEach(function (e) { button.addEventListener(e, function () { near = false; }); });
