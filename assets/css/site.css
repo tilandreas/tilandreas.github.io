@@ -153,14 +153,16 @@ body {
 .landing .still { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 100% 50%; }
 .landing h1, .landing nav { z-index: 1; }
 
-/* at rest the name is large at the foot of the page; after the click it stands where it stands on every other page */
-.landing h1 { position: absolute; left: var(--edge); bottom: calc(var(--edge) * .8); font-size: 8.4vw; font-weight: 760; font-stretch: 122%; line-height: 1; white-space: nowrap; transition: bottom 1.1s cubic-bezier(.5, 0, .1, 1), font-size 1.1s cubic-bezier(.5, 0, .1, 1); }
-.landing .name { all: unset; cursor: inherit; }
+/* at rest the name is large at the foot of the page; after the click it stands where it stands on every other page. The headline moves, and the
+   button in it changes its size: when one element does both, Safari drops the movement */
+.landing h1 { position: absolute; left: var(--edge); bottom: calc(var(--edge) * .8); transition: bottom 1.1s cubic-bezier(.5, 0, .1, 1); }
+.landing .name { all: unset; display: block; cursor: inherit; font-size: 8.4vw; font-weight: 760; font-stretch: 122%; letter-spacing: -.02em; line-height: 1; white-space: nowrap; transition: font-size 1.1s cubic-bezier(.5, 0, .1, 1), margin-left 1.1s cubic-bezier(.5, 0, .1, 1); }
 .landing .name:focus-visible { outline: 3px solid var(--accent); outline-offset: 8px; box-shadow: 0 0 0 8px var(--grey); }
-.landing.is-open h1 { bottom: calc(100% - var(--header) / 2 - 12px); font-size: 24px; }
+.landing.is-open h1 { bottom: calc(100% - var(--header) / 2 - 12px); }
+.landing.is-open .name { font-size: 24px; }
 /* small shifts to the left, as for the headlines: the first letters stand on one line */
-.landing h1 { margin-left: -.045em; }
-.landing.is-open h1 { margin-left: 0; }
+.landing .name { margin-left: -.045em; }
+.landing.is-open .name { margin-left: 0; }
 .landing nav a { margin-left: -.012em; }
 .landing nav a[href^="research"] { margin-left: -.065em; }
 
@@ -176,7 +178,7 @@ body {
   .landing canvas { --virus-x: 56; --virus-y: 38; --virus-wide: 138; --virus-tall: 120; --angle: 52; --reach: 74; }
   .landing.is-open canvas { --virus-x: 60; --virus-y: 40; --virus-tall: 59; }
   .landing .still { inset: 12% 0 41%; height: 47%; object-position: 50% 50%; }
-  .landing h1 { font-size: 11.9vw; }
+  .landing .name { font-size: 11.9vw; }
   .landing nav a { font-size: clamp(34px, min(11vw, 6vh), 92px); }
 }
 @media (prefers-reduced-motion: reduce) { .landing *, .landing canvas { transition: none !important; } }
@@ -300,5 +302,6 @@ body {
   .site-name { font-size: 22px; }
   .site-header .site-name { width: 100%; margin-bottom: -10px; padding: 11px 0; }
   .site-header nav { gap: 0 24px; }
-  .landing.is-open h1 { bottom: calc(100% - 43px); font-size: 22px; } /* where the name stands in that header */
+  .landing.is-open h1 { bottom: calc(100% - 43px); } /* where the name stands in that header */
+  .landing.is-open .name { font-size: 22px; }
 }
