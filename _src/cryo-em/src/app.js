@@ -18,6 +18,8 @@
     good: { n: 'Good ice', ok: 1, o: { t: 36, wet: 1 }, l: ['image', 'hole', 'square', 'grid'], s: 'Even grey. Every protein stands alone.' },
     fine: { n: 'A little thicker', ok: 1, o: { t: 48, wet: 1 }, l: ['image', 'hole'], s: 'Less contrast, but still easy to see.' },
     thick: { n: 'Too thick', o: { t: 150, wet: 1 }, l: ['image', 'hole', 'square', 'grid'], s: 'Dark and grainy. The proteins are hidden.' },
+    clipok: { n: 'Clipped well', ok: 1, hide: 1, o: {}, l: ['clip'], s: 'Flat grid, the clip all around.' }, clipbad: { n: 'Clipped badly', hide: 1, o: { bad: 1 }, l: ['clip'], s: 'Bent grid, the clip not in place.' },
+    slotok: { n: 'Straight in the cassette', ok: 1, hide: 1, o: {}, l: ['slot'], s: 'All grids in line.' }, slotbad: { n: 'Crooked in the cassette', hide: 1, o: { bad: 1 }, l: ['slot'], s: 'One grid is tilted, one sticks out.' },
     black: { n: 'Far too thick', hide: 1, o: { t: 320, wet: 1 }, l: ['grid'], s: 'Almost every square is dark.' },
     thin: { n: 'Too thin', o: { t: 9, wet: 1 }, l: ['hole', 'image'], s: 'The middle is empty. Proteins crowd at the edge.' },
     dry: { n: 'Dried out', o: { t: 0, wet: 1 }, l: ['hole', 'square', 'image'], s: 'Bright, empty holes. The water is gone.' },
@@ -42,6 +44,8 @@
 
   /* ---------- the tour ---------- */
   function mark(i, j, label, kind, d, below) { return { at: Dive.atlasAt(i, j), d: d, label: label, kind: kind, below: below }; }
+  /* the seven movements of clipping and loading, in this order; the room counts them */
+  function gear(name) { var f = function (d) { if (room.ok) room.gear[name](d); else d(); }; f.gear = true; return f; }
   var TOUR = [
     /* ---- chapter 1: freezing ---- */
     { name: 'Hello', ch: 1, spot: 'room', beats: [
@@ -77,9 +81,19 @@
     { name: 'Glacios', ch: 2, spot: 'scope', beats: [
       { t: 'Is the grid any good? We check it in the Glacios, a 200 kV electron microscope.', tags: [['Glacios', [30, 86, -128]]] }] },
     { name: 'Clip', ch: 2, spot: 'clip', beats: [
-      { t: 'A stiff ring is clipped around the grid. Now a robot arm can hold it.', go: 'Clip it', at: [60, 4.95, 15.5], during: 'Click!', act: function (d) { D('clip', d); }, tags: [] }] },
-    { name: 'Load', ch: 2, spot: 'cassette', beats: [
-      { t: 'The cassette holds 12 grids. The Glacios takes them in by itself, so they stay cold and clean.', go: 'Load it', at: [60, 4.9, 15.5], during: 'Into the cassette, and into the Glacios.', act: function (d) { D('load', d); }, tags: [['12 places', [62.8, 6.1, 14.5]]] }] },
+      { t: 'The microscope’s robot cannot hold a bare grid. So we clip each grid into a stiff ring.', spot: 'station', tags: [['Ring', [60, 4.6, 15.5]], ['C-clip tool', [57.4, 9.6, 12.8]], ['Cassette', [62.8, 7.5, 13.8]]] },
+      { t: 'Careful! We work in liquid nitrogen. It burns skin. Cool all the tools first.', warn: true, spot: 'station' },
+      { t: 'The ring lies in the holder. The grid goes flat into it.', go: 'Lay it in', at: [60, 4.95, 15.5], during: 'Gently. Hold it by the rim.', spot: 'clip', act: gear('lay'), tags: [['Ring', [59.84, 4.3, 15.5]]] },
+      { t: 'A springy C-clip locks the grid in. Press the tool straight down.', go: 'Press', at: [60, 4.95, 15.5], during: 'Ring, grid, C-clip: like a sandwich.', spot: 'clip', act: gear('press') },
+      { t: 'Turn it over to check. Nothing may fall out!', go: 'Turn it over', at: [60, 4.95, 15.5], during: 'It holds!', spot: 'clip', act: gear('flip') },
+      { t: 'The grid is flat, and the clip sits all the way in. A bent grid is hard to focus.', pair: [['clipok', 'clip', 'flat, locked'], ['clipbad', 'clip', 'bent, loose']] }] },
+    { name: 'Cassette', ch: 2, spot: 'cassette', beats: [
+      { t: 'The cassette has 12 places. Write down which grid goes where!', go: 'Put it in', at: [60, 4.9, 15.5], during: 'Into place 12.', act: gear('slot'), tags: [['12 places', [62.8, 6.1, 14.5]]] },
+      { t: 'Every grid sits straight and all the way in, so that the robot can take it.', pair: [['slotok', 'slot', 'straight'], ['slotbad', 'slot', 'crooked']] }] },
+    { name: 'Autoloader', ch: 2, spot: 'cab', beats: [
+      { t: 'The cassette travels in the NanoCab, a small can with liquid nitrogen.', spot: 'cab', go: 'Put it in', at: [66, 10, 14], during: 'Quick, and keep it cold. Then the lid.', act: gear('cab'), tags: [['NanoCab', [82, 11, 13]]] },
+      { t: 'Now we dock the NanoCab on the Glacios.', spot: 'cab', go: 'Dock it', at: [82, 13, 13], during: 'The autoloader pulls the cassette in. No damp air gets inside.', act: gear('dock') },
+      { t: 'Look inside! A robot arm takes one grid at a time and puts it in the beam.', spot: 'inside', cut: true, go: 'Load grid 12', at: [400, 5.4, -1], during: 'From the cassette, into the microscope.', act: gear('arm'), tags: [['Cassette', [392.8, 4.4, 1]], ['Microscope', [406.4, 9.4, 2]]] }] },
     { name: 'Atlas', ch: 2, spot: 'scope', beats: [
       { t: 'First a map. Many small pictures together show the whole grid. We call it the atlas.', dive: 'grid', see: { reveal: true } },
       { t: 'Read the greys. Dark: thick ice. Very bright: no ice, or no foil.', dive: 'grid', see: { marks: [mark(12, 11, 'Too thick', 'no', 0.2), mark(8, 3, 'Torn', 'no', 0.2), mark(7, 7, 'Good', 'ok', 0.24, true)] } },
@@ -105,7 +119,7 @@
       { t: 'Not enough protein, or a mound in each square? This helps.', pair: [['few', 'image', 'More protein', 'Too few'], ['uneven', 'square', 'Treat again', 'Uneven']], go: 'Next' },
       { t: '12 grids take about 6 hours. Not all will be good, and that is normal. Well done!', go: 'Good and bad ice', end: true }] }
   ];
-  var BEATS = []; TOUR.forEach(function (s, i) { s.beats.forEach(function (b, k) { b.step = i; b.k = k; b.i = BEATS.length; b.done = s.beats.slice(0, k).some(function (x) { return x.act; }); BEATS.push(b); }); });
+  var BEATS = []; TOUR.forEach(function (s, i) { s.beats.forEach(function (b, k) { b.step = i; b.k = k; b.i = BEATS.length; b.done = s.beats.slice(0, k).some(function (x) { return x.act; }); b.gear = BEATS.filter(function (x) { return x.act && x.act.gear; }).length; BEATS.push(b); }); });
   var CH2 = TOUR.map(function (t) { return t.ch; }).indexOf(2);
   /* where the camera stands once a movement is over */
   var AFTER = { 'Pick up': 'freezer', Sample: 'grid', 'Blot and plunge': 'splash' };
@@ -117,7 +131,7 @@
   function D(name) { var a = [].slice.call(arguments, 1); if (room.ok) return room[name].apply(room, a); a.reverse().some(function (f) { if (typeof f === 'function') { f(); return true; } }); }
 
   function say(text, warn) { $('words').textContent = text; $('bubble').classList.toggle('warn', !!warn); if (!calm()) { $('bubble').classList.remove('pop'); void $('bubble').offsetWidth; $('bubble').classList.add('pop'); } }
-  function cards(list) { var c = $('cards'); c.textContent = ''; c.className = list.length === 1 ? 'one' : BEATS[S.at].dive || BEATS[S.at].step > 10 ? 'big' : ''; list.forEach(function (x) { c.append(x); }); frame(); }
+  function cards(list) { var c = $('cards'); c.textContent = ''; c.className = list.length === 1 ? 'one' : TOUR[BEATS[S.at].step].ch === 2 ? 'big' : ''; list.forEach(function (x) { c.append(x); }); frame(); }
   /* the room moves up, so that what matters is never behind the bubble */
   function frame() { room.pad = $('ui').offsetHeight + 8; room.head = $('top').offsetHeight; dive.pad = $('talk').offsetHeight + $('nav').offsetHeight + 30; dive.head = room.head; dive.wake(); }
   function first(step) { return TOUR[step].beats[0].i; }
@@ -128,16 +142,17 @@
   }
   function pins(list, hot) { return room.ok ? room.hot((list || []).map(function (t) { return { label: t[0], at: t[1], tag: true }; }).concat(hot || [])) : []; }
 
-  function pose(s, done) {
+  function pose(s, done, gearDone) {
     var n = s + (done ? 1 : 0);                            // how far the grid has come
-    if (room.ok) room.pose({ closed: n > 4 && n < 8, held: n > 4 && n < 8, drop: n === 6, pool: n === 7, clipped: n > 9, loaded: n > 10 });
+    if (room.ok) room.pose({ closed: n > 4 && n < 8, held: n > 4 && n < 8, drop: n === 6, pool: n === 7, gear: gearDone });
     tablet(s < 2 ? null : P.eth);
   }
   /* fresh: the room is not already in the right state, because we came from another step or went back */
   function show(i, fresh) {
     clearInterval(timer); var mine = ++run, b = BEATS[i], s = TOUR[b.step]; S.at = i; save();
     room.paused = !!b.dive;
-    if (fresh) { var spot = b.done && AFTER[s.name] || s.spot; pose(b.step, b.done); if (b.dive) D('set', spot); else D('goTo', spot, i ? 1.3 : 0.01); }
+    if (fresh) { var spot = b.spot || b.done && AFTER[s.name] || s.spot; pose(b.step, b.done, b.gear); if (b.dive) D('set', spot); else D('goTo', spot, i ? 1.3 : 0.01); }
+    else if (b.spot && room.ok && room.spot() !== b.spot) D(b.cut ? 'set' : 'goTo', b.spot);
     if (b.dive) dive.show(b.dive, b.pair ? { dark: true } : b.see); else dive.hide();
     progress(b.step); say(b.t, b.warn);
     cards(b.pair ? b.pair.map(function (p) { return card.apply(null, p); }) : []);

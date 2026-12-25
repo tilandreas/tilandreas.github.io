@@ -148,6 +148,27 @@
       noise(c, s, r, 70, 1.5); noise(c, s, r, 46 + Math.min(60, t * 0.5), 2.6);
     }
   };
+  /* drawings of the clipped grid and of the cassette, for the good and bad cards */
+  draw.clip = function (c, s, o) {
+    c.fillStyle = '#0f333d'; c.fillRect(0, 0, s, s); c.save(); c.translate(s / 2, s / 2);
+    disc(c, 0, 0, s * 0.43); c.fillStyle = '#e0ab3a'; c.fill(); disc(c, 0, 0, s * 0.33); c.fillStyle = '#0a252d'; c.fill(); disc(c, 0, 0, s * 0.345); c.strokeStyle = '#a87a1c'; c.lineWidth = s * 0.012; c.stroke();
+    c.save(); if (o.bad) { c.translate(s * 0.055, s * 0.05); c.rotate(0.22); c.scale(1, 0.86); }
+    var R = s * 0.325; disc(c, 0, 0, R); c.clip(); c.fillStyle = '#7f6a4c'; c.fillRect(-R, -R, 2 * R, 2 * R); c.strokeStyle = '#d98650'; c.lineWidth = s * 0.012;
+    for (var i = -7; i < 8; i++) { var x = i * R / 7.2; c.beginPath(); c.moveTo(x, -R); if (o.bad) c.quadraticCurveTo(x + R * 0.28, R * 0.1, x, R); else c.lineTo(x, R); c.stroke(); c.beginPath(); c.moveTo(-R, x); if (o.bad) c.quadraticCurveTo(R * 0.1, x + R * 0.3, R, x); else c.lineTo(R, x); c.stroke(); }
+    if (o.bad) { var g2 = c.createLinearGradient(-R, -R, R, R); g2.addColorStop(0.35, 'rgba(0,0,0,0)'); g2.addColorStop(0.5, 'rgba(0,0,0,0.5)'); g2.addColorStop(0.56, 'rgba(255,255,255,0.4)'); g2.addColorStop(0.72, 'rgba(0,0,0,0)'); c.fillStyle = g2; c.fillRect(-R, -R, 2 * R, 2 * R); }
+    c.restore(); disc(c, 0, 0, 1);
+    c.save(); if (o.bad) { c.translate(-s * 0.075, -s * 0.06); c.rotate(0.5); }
+    c.lineCap = 'round'; [['#45606a', 0.05], ['#e9f0f2', 0.034]].forEach(function (k) { c.beginPath(); c.arc(0, 0, s * 0.31, -1.2, 4.35); c.strokeStyle = k[0]; c.lineWidth = s * k[1]; c.stroke(); });
+    c.restore(); c.restore();
+  };
+  draw.slot = function (c, s, o) {
+    c.fillStyle = '#0f333d'; c.fillRect(0, 0, s, s); c.fillStyle = '#b9c8cd'; c.fillRect(s * 0.1, s * 0.05, s * 0.5, s * 0.9); c.fillStyle = '#e3ecee'; c.fillRect(s * 0.1, s * 0.05, s * 0.05, s * 0.9);
+    for (var i = 0; i < 5; i++) {
+      var y = s * (0.17 + i * 0.165); c.fillStyle = '#12303a'; c.fillRect(s * 0.24, y - s * 0.034, s * 0.36, s * 0.068);
+      c.save(); c.translate(s * 0.29, y); if (o.bad && i === 2) { c.translate(s * 0.2, -s * 0.02); c.rotate(-0.24); } if (o.bad && i === 3) c.translate(s * 0.17, 0);
+      c.fillStyle = '#e0ab3a'; c.fillRect(0, -s * 0.019, s * 0.42, s * 0.038); c.fillStyle = '#fff'; c.fillRect(s * 0.03, -s * 0.026, s * 0.36, s * 0.01); c.restore();
+    }
+  };
   function clumps(n, s, r, w) {
     var p = [], k = 3 + Math.floor(r() * 2);
     for (var i = 0; i < k; i++) { var x = s * (0.2 + r() * 0.6), y = s * (0.2 + r() * 0.6); for (var j = 0; j < n / k; j++) { x += (r() - 0.5) * w * 1.7; y += (r() - 0.5) * w * 1.7; p.push([x, y]); } }

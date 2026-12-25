@@ -7,7 +7,7 @@
 
   /* eye, target, vertical field of view on a wide screen */
   var SPOTS = {
-    room: [[-30, 46, 92], [2, 17, 0], 46], freezer: [[16, 36, 56], [1, 21, 0], 42], clip: [[60.75, 6.35, 17.3], [60.02, 4.36, 15.45], 24], cassette: [[63.4, 8.6, 21.6], [61.65, 5, 14.6], 30], screen: [[33, 25, 40], [33, 9, 9], 40],
+    room: [[-30, 46, 92], [2, 17, 0], 46], freezer: [[16, 36, 56], [1, 21, 0], 42], clip: [[60.7, 6.1, 17.6], [60.02, 4.5, 15.45], 25], station: [[63.4, 10.4, 23.5], [61, 5, 14.2], 32], cassette: [[63.4, 8.6, 21.6], [61.65, 5, 14.6], 30], cab: [[70, 27, 45], [73.5, 6, 13], 36], inside: [[402, 8, 24], [400, 1.2, -1], 39], screen: [[33, 25, 40], [33, 9, 9], 40],
     ethane: [[7, 33, 24], [0, 13, 2], 34], glow: [[-46, 25, 38], [-46, 9, -4], 40], dish: [[24.25, 1.75, 22.35], [24.02, 0.3, 21.02], 28],
     side: [[8.5, 28, 17], [0.4, 25.2, 2], 34], grid: [[1.55, 24.25, 2.95], [0, 23.93, 2], 26], shutter: [[13, 21, 25], [0, 17, 2], 40],
     splash: [[3.6, 16.3, 9], [0, 13.1, 2], 38], pool: [[6.5, 24, 15], [1.6, 11.6, 2], 34], scope: [[20, 34, -40], [33, 16, -165], 60]
@@ -159,12 +159,39 @@
     var cb = group(64, 0, 14); lathe([[0, 0], [10.4, 0], [11, 0.8], [11, 6.6], [10.2, 7.2], [9.6, 6.8], [9.6, 1.2], [0, 1.2]], foam, 0, 0, 0, cb);
     var n3 = solid(new T.CircleGeometry(9.6, 48), mat(0xa9d3dd, 0.08, 0, { transparent: true, opacity: 0.55 }), 0, 3.4, 0, cb); n3.rotation.x = -Math.PI / 2;
     cyl(1.5, 2.6, dark, -4, 2.5, 1.5, cb); cyl(0.3, 0.5, steel, -4, 4, 1.5, cb);
-    var POST = [-4, 4.27, 1.5], SLOT = [-1.2, 5.33, 0.62], gold = mat(0xe0ab3a, 0.32, 0.7);
-    var clip = group(POST[0], POST[1], POST[2], cb), clipGrid = makeGrid(); clipGrid.rotation.x = -Math.PI / 2; clip.add(clipGrid);
-    function hoop() { var h = new T.Mesh(new T.TorusGeometry(0.172, 0.026, 12, 48), gold); h.rotation.x = Math.PI / 2; h.castShadow = true; return h; }
-    var hoopOn = put(hoop(), 0, 0.012, 0, clip);
-    box(1.5, 3.9, 1.5, steel, -1.2, 4, -0.2, cb, 0.15); box(0.5, 1.4, 0.5, dark, -1.2, 6.5, -0.2, cb, 0.1);
-    for (var sl = 0; sl < 12; sl++) box(0.62, 0.075, 0.1, black, -1.2, 2.35 + sl * 0.27, 0.56, cb, 0.02);
+    var POST = [-4, 4.27, 1.5], SLOT = [-1.2, 5.33, 0.62], gold = mat(0xe0ab3a, 0.32, 0.7), silver = mat(0xdfe7ea, 0.2, 0.9);
+    function hoop(r, t, m, arc) { var h = new T.Mesh(new T.TorusGeometry(r, t, 12, 56, arc || 6.2832), m); h.rotation.x = Math.PI / 2; h.castShadow = true; return h; }
+    var clip = group(POST[0], POST[1], POST[2], cb), clipGrid = makeGrid(), cclip = hoop(0.142, 0.013, silver, 5.7); clip.add(hoop(0.172, 0.026, gold));       // ring, grid and C-clip, one on the other
+    clipGrid.rotation.x = -Math.PI / 2; put(clipGrid, 0, 0, 0, clip); put(cclip, 0, 0.026, 0, clip);
+    var twC = group(0, 0, 0, cb); prongs(twC, steel); twC.rotation.set(-0.3, 0, -0.75);
+    var tool = group(0, 0, 0, cb); cyl(0.17, 1.6, silver, 0, 0.8, 0, tool); cyl(0.42, 3.4, dark, 0, 3.3, 0, tool); cyl(0.46, 0.4, teal, 0, 1.7, 0, tool); put(hoop(0.142, 0.013, silver, 5.7), 0, -0.01, 0, tool);
+    var TOOL = [-6.6, 4.3, -1.2];
+    var cas = group(0, 0, 0, cb); box(1.5, 3.9, 1.5, steel, -1.2, 4, -0.2, cas, 0.15); box(0.5, 1.4, 0.5, dark, -1.2, 6.5, -0.2, cas, 0.1);
+    for (var sl = 0; sl < 12; sl++) { box(0.62, 0.075, 0.1, black, -1.2, 2.35 + sl * 0.27, 0.56, cas, 0.02); if (sl < 11) put(hoop(0.172, 0.026, gold), -1.2, 2.35 + sl * 0.27, 0.5, cas); }
+    var mine = put(hoop(0.172, 0.026, gold), -1.2, SLOT[1], 0.5, cas);
+
+    /* the NanoCab: a small insulated can that carries the cassette to the microscope */
+    var cab = group(82, 0, 13); lathe([[0, 0], [4.4, 0], [4.8, 0.5], [4.8, 9.4], [4.4, 9.8], [3.4, 9.8], [3.4, 1.4], [0, 1.4]], steel, 0, 0, 0, cab); cyl(4.86, 1.2, gold, 0, 7.6, 0, cab, 4.86, true);
+    var n4 = solid(new T.CircleGeometry(3.4, 40), mat(0xa9d3dd, 0.08, 0, { transparent: true, opacity: 0.6 }), 0, 7.8, 0, cab); n4.rotation.x = -Math.PI / 2;
+    var lid = group(0, 0, 0, cab); cyl(4.9, 1.3, dark, 0, 0.65, 0, lid); cyl(1.1, 1.2, teal, 0, 1.8, 0, lid);
+    var CASIN = [82 - 64 + 1.2, 1.4, 13 - 14 + 0.2];        // where the cassette stands in the can, seen from the cold box
+
+    /* inside the autoloader: a set of its own, far away from the room */
+    var ins = group(400, 0, 0), bulb = new T.PointLight(0xdff5ff, 1.25, 70, 1); bulb.position.set(1, 13, 17); ins.add(bulb);
+    box(170, 110, 2, mat(0x123a45, 0.85), 0, 0, -11, ins, 0.2); box(170, 2, 60, mat(0x0d2a33, 0.6), 0, -9, 14, ins, 0.2);
+    box(3.4, 11.6, 3.4, steel, -7.4, -2, 0, ins, 0.3);
+    function big() { var g = group(0, 0, 0, ins), m = makeGrid(); m.scale.setScalar(7.6); m.rotation.x = -Math.PI / 2; g.add(m); g.add(hoop(1.28, 0.17, gold)); return g; }
+    for (sl = 0; sl < 8; sl++) { box(0.2, 0.42, 2.9, black, -5.72, -6.4 + sl * 1.3, 0, ins, 0.05); if (sl < 7) big().position.set(-5.7, -6.4 + sl * 1.3, 0); }
+    var ONE = 2.7, load1 = big();
+    cyl(1.1, 15, white, 0, -1.6, -3.2, ins); var arm2 = group(0, ONE, -3.2, ins); box(2.6, 1.5, 2.6, teal, 0, 0, 0, arm2, 0.3); var slide = group(0, 0, 0, arm2); box(4.6, 0.42, 0.8, silver, 1.2, 0, 0, slide, 0.1); [-0.34, 0.34].forEach(function (z) { box(1.3, 0.16, 0.2, silver, 3.9, 0, z, slide, 0.05); });
+    [[8.2, 6], [-3, 6]].forEach(function (p) { cyl(3, p[1], white, 6.6, p[0], 0, ins, p[0] > 0 ? 2.1 : 3); }); cyl(3.2, 0.7, teal, 6.6, 0.4, 0, ins); cyl(3.2, 0.7, teal, 6.6, 5, 0, ins, 2.6);
+    var beamMat = new T.MeshBasicMaterial({ color: 0x8df0ff, transparent: true, opacity: 0, blending: T.AdditiveBlending, depthWrite: false }); cyl(1, 5, beamMat, 6.6, 2.8, 0, ins, 0.5); cyl(0.5, 5, beamMat, 6.6, 2.8, 0, ins, 0.25);
+    /* the arm turns from the cassette (1) to the column (0) and reaches out (0..1); held: it carries grid 1 */
+    var arms = { turn: 1, out: 0, held: false };
+    function armTo() {
+      var a = Math.PI * arms.turn * -1 + (1 - arms.turn) * 0; arm2.rotation.y = a - (arms.turn - 0.5) * 2 * 0.51; slide.position.x = arms.out * 2.9;
+      if (arms.held) { var r = 4.5 + arms.out * 2.9; load1.position.set(Math.cos(arm2.rotation.y) * r, ONE, -3.2 - Math.sin(arm2.rotation.y) * r); }
+    }
 
     function makeHand() {                                   // a blue glove, curled around whatever it holds along y
       var h = group(0, 0, 0), palm = solid(new T.SphereGeometry(1, 24, 18), glove, 0.5, 0, -2.6, h); palm.scale.set(2.5, 4.1, 2); h.remove(palm); h.add(palm);
@@ -278,7 +305,7 @@
     this.pose = function (o) {
       acts.length = 0; chamber.position.y = o.closed ? 0 : 10; if (o.pool) num(0, 10, 1.2, function (y) { chamber.position.y = y; }); arm.position.x = -6; stain(0); hand.position.set(0, HOME, 2);
       held.visible = !!o.held; lying.visible = true; drop.visible = false; filmMat.opacity = 0; pip.visible = tw.visible = false; plasmaMat.opacity = 0; plasma.intensity = 0; burst = 0; ring.material.opacity = 0;
-      hoopOn.position.y = o.clipped ? 0.012 : 1.1; clip.visible = !o.loaded; clip.position.set(POST[0], POST[1], POST[2]); capsule.visible = false; lampMat.color.set(o.loaded ? 0x7fd6a4 : 0xe3b341).convertSRGBToLinear(); if (o.pipette) { pip.visible = true; pip.rotation.z = -0.95; pip.position.set(0.2, HOME - 0.02, 2); } if (o.drop) water(1); if (o.pool) hand.position.y = POOL;
+      gearPose(o.gear || 0); if (o.pipette) { pip.visible = true; pip.rotation.z = -0.95; pip.position.set(0.2, HOME - 0.02, 2); } if (o.drop) water(1); if (o.pool) hand.position.y = POOL;
     };
     this.glow = function (then) { run(4.2, function (k) { var a = Math.min(1, k * 6, (1 - k) * 6) * (0.88 + 0.12 * Math.sin(k * 90)); plasmaMat.opacity = 0.2 * a; plasma.intensity = 2.6 * a; }, then, true); };
     this.hover = function () { tw.visible = true; tw.position.set(24.32, 0.62, 21); };
@@ -327,17 +354,41 @@
     function lin(c) { return c.convertSRGBToLinear(); }
     var seen = []; S.traverse(function (o) { var m = o.material; if (m && m.color && seen.indexOf(m) < 0) { seen.push(m); lin(m.color); } });
     lin(S.background); lin(S.fog.color);
-    this.clip = function (then) { num(1.1, 0.012, 1.3, function (y) { hoopOn.position.y = y; }, function () { run(0.6, function () {}, then); }); };
-    this.load = function (then) {
-      run(0.8, function (k) { clip.position.y = POST[1] + 2.4 * k; }, function () {
-        run(1.2, function (k) { clip.position.set(POST[0] + (SLOT[0] - POST[0]) * k, POST[1] + 2.4 + (SLOT[1] - POST[1] - 2.4) * k, POST[2] + (SLOT[2] + 0.5 - POST[2]) * k); }, function () {
-          run(0.7, function (k) { clip.position.z = SLOT[2] + 0.5 - 0.62 * k; }, function () {
-            capsule.visible = true; capsule.position.z = 100;
-            goTo('scope', 1.8, function () { num(100, 34, 1.8, function (z) { capsule.position.z = z; }, function () { capsule.visible = false; lampMat.color.set(0x7fd6a4).convertSRGBToLinear(); run(0.8, function () {}, then); }); });
-          });
-        });
-      });
+    /* clipping and loading. n: how many of the seven movements below are done */
+    var geared = 0; this.gearDone = function () { return geared; };
+    function gearPose(n) {
+      geared = n;
+      clip.visible = n < 4; clip.position.set(POST[0], POST[1], POST[2]); clip.rotation.x = 0; clipGrid.position.y = n ? 0.012 : 1.25; clipGrid.position.x = n ? 0 : 0.35; cclip.visible = n > 1;
+      twC.visible = !n; twC.position.set(POST[0] + 0.48, POST[1] + 1.25, POST[2]); tool.position.set(TOOL[0], TOOL[1], TOOL[2]); tool.children[3].visible = n < 2;
+      mine.visible = n > 3; if (n > 4) cas.position.set(CASIN[0], CASIN[1], CASIN[2]); else cas.position.set(0, 0, 0); if (n > 4) lid.position.set(0, 9.8, 0); else lid.position.set(-1, 0, 11);
+      cab.visible = n < 6; cas.visible = n < 6; capsule.visible = n > 5; capsule.position.z = 47; lampMat.color.set(n > 5 ? 0x7fd6a4 : 0xe3b341).convertSRGBToLinear();
+      arms.turn = n > 6 ? 0 : 1; arms.out = 0; arms.held = false; load1.position.set(n > 6 ? 6.6 : -5.7, ONE, 0); beamMat.opacity = n > 6 ? 0.3 : 0; armTo();
+    }
+    gearPose(0);
+    function wait(sec, then) { run(sec, function () {}, then); }
+    function glide(o, p, sec, then) { var a = o.position.clone(), b = new T.Vector3().fromArray(p); run(sec, function (k) { o.position.lerpVectors(a, b, k); }, then); }
+    this.gear = {
+      lay: function (then) {
+        run(1.4, function (k) { clipGrid.position.set(0.35 * (1 - k), 1.25 + (0.012 - 1.25) * k, 0); twC.position.set(POST[0] + 0.48 - 0.35 * k, POST[1] + 1.25 - 1.238 * k, POST[2]); }, function () { glide(twC, [POST[0] + 3, POST[1] + 5, POST[2]], 0.9, function () { twC.visible = false; if (then) then(); }); });
+      },
+      press: function (then) {
+        glide(tool, [POST[0], POST[1] + 1.1, POST[2]], 1.2, function () { glide(tool, [POST[0], POST[1] + 0.035, POST[2]], 0.6, function () {
+          cclip.visible = true; tool.children[3].visible = false; wait(0.4, function () { glide(tool, [POST[0], POST[1] + 2.4, POST[2]], 0.8, function () { glide(tool, TOOL, 0.7, then); }); });
+        }); });
+      },
+      flip: function (then) { num(POST[1], POST[1] + 0.75, 0.6, function (y) { clip.position.y = y; }, function () { num(0, Math.PI * 2, 2.2, function (a) { clip.rotation.x = a; }, function () { clip.rotation.x = 0; num(POST[1] + 0.75, POST[1], 0.5, function (y) { clip.position.y = y; }, then); }); }); },
+      slot: function (then) {
+        glide(clip, [POST[0], POST[1] + 2.4, POST[2]], 0.8, function () { glide(clip, [SLOT[0], SLOT[1], SLOT[2] + 0.7], 1.2, function () { glide(clip, [SLOT[0], SLOT[1], 0.5], 0.7, function () { clip.visible = false; mine.visible = true; wait(0.4, then); }); }); });
+      },
+      cab: function (then) { glide(cas, [0, 9, 0], 1.1, function () { glide(cas, [CASIN[0], 9, CASIN[2]], 1.4, function () { glide(cas, CASIN, 1.1, function () { glide(lid, [0, 13, 5], 0.7, function () { glide(lid, [0, 9.8, 0], 0.7, then); }); }); }); }); },
+      dock: function (then) { goTo('scope', 1.8, function () { cab.visible = cas.visible = false; capsule.visible = true; num(110, 47, 2, function (z) { capsule.position.z = z; }, function () { lampMat.color.set(0x7fd6a4).convertSRGBToLinear(); wait(0.9, then); }); }); },
+      arm: function (then) {
+        function out(a, b, next) { num(a, b, 0.8, function (v) { arms.out = v; armTo(); }, next); }
+        out(0, 1, function () { arms.held = true; armTo(); out(1, 0, function () { num(1, 0, 1.5, function (v) { arms.turn = v; armTo(); }, function () { out(0, 1, function () { arms.held = false; load1.position.set(6.6, ONE, 0); out(1, 0, function () { run(1.2, function (k) { beamMat.opacity = 0.3 * k; }, function () { wait(0.6, then); }); }); }); }); }); });
+      }
     };
+    Object.keys(this.gear).forEach(function (k, i) { var f = self.gear[k]; self.gear[k] = function (then) { f(function () { geared = i + 1; if (then) then(); }); }; });
+
     set('room'); requestAnimationFrame(frame);
   }
   root.Room = Room;

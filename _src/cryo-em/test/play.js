@@ -27,12 +27,13 @@ const three = fs.readFileSync(path.join(root, '../fplc-3d/node_modules/three/bui
     if (process.env.LOG) console.log(i, ((Date.now() - t0) / 1000).toFixed(1) + ' s');
     await p.waitForFunction(i => game.state().at === i && !document.getElementById('next').hidden, i, { timeout: 45000 }).catch(async () => { throw new Error('stuck before beat ' + i + ', at ' + await p.evaluate(() => game.state().at) + errors.join()); });
     await still(); if (shots) await p.waitForTimeout(350); await snap(await p.evaluate(i => 'beat-' + game.beats[i].step, i));
+    if (mode !== 'no3d') { const g = await p.evaluate(i => [game.beats[i].gear, game.room.gearDone()], i); assert.strictEqual(g[1], g[0], 'clipping and loading out of step at beat ' + i); }
     const want = await p.evaluate(i => ['grid', 'square', 'hole', 'image'].indexOf(game.beats[i].dive), i); assert.strictEqual(await p.evaluate(() => game.dive.depth()), want, 'wrong picture at beat ' + i);
     // nothing to choose: one way on, one way back
     assert.strictEqual(await p.locator('#nav .btn:visible').count(), 2); assert.strictEqual(await p.locator('input').count(), 0);
     if (i === 8) { await press('#back'); assert.strictEqual(await p.evaluate(() => game.state().at), 7); await press('#next'); await p.waitForFunction(() => game.state().at === 8 && !document.getElementById('next').hidden, null, { timeout: 45000 }); }
     const act = await p.evaluate(i => game.beats[i].act && game.beats[i].step, i); await press('#next');
-    if (shots && (act === 6 || act === 12)) for (let k = 0; k < 4; k++) { await p.waitForTimeout(400); await snap('plunge'); }
+    if (shots && (act === 6 || act >= 9 && act <= 13)) for (let k = 0; k < 3; k++) { await p.waitForTimeout(350); await snap('moving'); }
   }
   await p.waitForSelector('#book:not([hidden])'); await snap('book'); const seen = new Set();
   for (let k = 0; k < 13; k++) { seen.add(await p.locator('#what').textContent()); await press('#more'); await press('#fwd'); }
@@ -40,7 +41,7 @@ const three = fs.readFileSync(path.join(root, '../fplc-3d/node_modules/three/bui
   // skipping, with real taps: from the first bubble, and from the menu to any step
   const tap = async s => mode === 'phone' ? p.locator(s).tap({ timeout: 20000 }) : p.locator(s).click({ timeout: 20000 }), name = () => p.locator('#name').textContent();
   await tap('#back'); assert.strictEqual(await name(), 'Glacios'); await still(); await tap('#open'); await snap('menu'); await tap('#list1 button:nth-child(7)'); assert.strictEqual(await name(), 'Blot and plunge');
-  await tap('#next'); await tap('#open'); await tap('#list2 button:nth-child(7)'); assert.strictEqual(await name(), 'Test image'); await still(); assert.strictEqual(await p.evaluate(() => game.dive.depth()), 2);   // also in the middle of a movement
+  await tap('#next'); await tap('#open'); await tap('#list2 button:nth-child(8)'); assert.strictEqual(await name(), 'Test image'); await still(); assert.strictEqual(await p.evaluate(() => game.dive.depth()), 2);   // also in the middle of a movement
   await tap('#open'); await tap('#shutMenu'); assert.strictEqual(await name(), 'Test image');
   assert.deepStrictEqual(errors, []); await b.close(); console.log(mode + ': went through both chapters, no errors');
 })().catch(e => { console.error(e); process.exit(1); });

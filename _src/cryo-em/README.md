@@ -50,6 +50,10 @@ The page's Sources window says what is published, what is simulated and what is 
   ×210 grid, ×2600 square, ×6700 hole, ×120 000 image, 2.5 µm defocus; 3 to 5 squares and holes; about 6 hours for 12
   grids, automatic. Apoferritin on a Glacios: Hamdi and others (10.1371/journal.pone.0232540). The lab's camera and
   software are not known yet: the magnifications (`MAG` in `src/dive.js`) may differ.
+- Clipping and loading: Franken and others (10.1016/j.xpro.2022.101696), steps 40 to 44 and 63 to 64: C-clips into the
+  tools, cool down, ring-grid-C-clip sandwich, turn over to check, cassette into the NanoCab, dock. How grids must sit in
+  the cassette is common practice and marked as not checked. The seven movements are `gear` in `src/scene.js`, in order;
+  each beat knows how many are done, so Back and the menu can put the room in the right state.
 - If the lab sends its own numbers, change `PROTOCOL` in `src/model.js`, the bubbles in `src/app.js` and the Sources window.
 - Blot time against ice thickness and the amount of protein are illustrative.
 - No real micrographs yet. Not tried on a real phone.
