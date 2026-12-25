@@ -6,7 +6,8 @@
   function make(b) {
     var data = b.data, pen = b.pen, view = b.view, C = b.C, done = b.done, sub = b.sub;
     var el = b.el, svg = b.svg, para = b.para, paras = b.paras, calm = b.calm;
-    var glow = 0, caught = false, shot = null;
+    var glow = 0, caught = false, shot = null, part = null;   // part: the one the student is reading about
+    var ring = data.menu[0].map.map(function (p) { return { w: p.w, colour: C[p.colour] || C.link }; });   // the parts, for the 3D bench
 
     /* ---------- the scene ---------- */
     function dot(x, y, c, s) { pen.fillStyle = c; pen.fillRect(Math.round(x), Math.round(y), s || 1, s || 1); }
@@ -80,8 +81,8 @@
       if (s) pen.drawImage(s, left - Math.round(s.width / 2), view.h - 16 - s.height + 4);
     }
     function bob() {   // the plasmid drifts a little, unless the visitor asked for less motion
-      if (calm() || !pen) return;
-      b.loop(function (t) { glow = Math.round(Math.sin(t * 1.43) * 1.5 + 1.5); });
+      if (calm() || !pen || shot) return;
+      b.loop(function (t) { glow = Math.round(Math.sin(t * 1.43) * 1.5 + 1.5); return t < 4.4; });   // once up and down: nothing moves for long beside a text
     }
     function win(then) {
       if (!pen || calm()) { caught = true; b.paint(); return then(); }
@@ -232,14 +233,17 @@
       var strip = el('div', { className: 'map', role: 'group', 'aria-label': 'The parts of the construct, in reading direction' });
       strip.append(el('div', { className: 'arrow', textContent: "5′ → 3′  transcription runs this way" }));
       var row = el('div', { className: 'blocks' }), out = el('div', { className: 'partbox' });
-      topic.map.forEach(function (part) {
-        var bt = el('button', { type: 'button', className: 'block', 'data-c': part.colour, 'aria-pressed': 'false', textContent: part.label });
-        bt.style.flexGrow = part.w;
+      topic.map.forEach(function (piece, i) {
+        var bt = el('button', { type: 'button', className: 'block', 'data-c': piece.colour, 'aria-pressed': 'false', textContent: piece.label });
+        bt.style.flexGrow = piece.w;
         bt.onclick = function () {
           Array.prototype.forEach.call(row.children, function (c) { c.setAttribute('aria-pressed', c === bt); });
           out.textContent = '';
-          out.append(el('h4', { textContent: part.name }));
-          paras(part.text).forEach(function (p) { out.append(p); });
+          out.append(el('h4', { textContent: piece.name }));
+          paras(piece.text).forEach(function (p) { out.append(p); });
+          out.append(el('div', { className: 'row' }, [b.onward(row.children, i, function (n) { return topic.map[n].label; })]));
+          part = i; b.paint();   // it lights up in the 3D ring
+          b.reveal(out);
         };
         row.append(bt);
       });
@@ -252,28 +256,34 @@
     function strategyPanel(topic) {
       var wrap = el('div', {});
       paras(topic.intro).forEach(function (p) { wrap.append(p); });
-      var pick = el('div', { className: 'ways', role: 'group', 'aria-label': 'Three ways to join the fragment to the vector' });
+      var pick = el('div', { className: 'ways three', role: 'group', 'aria-label': 'Three ways to join the fragment to the vector' });
       var stage = el('div', { className: 'stage' });
       topic.ways.forEach(function (way) {
         var bt = el('button', { type: 'button', className: 'btn wide', 'aria-pressed': 'false' }, [el('b', { textContent: way.name }), el('small', { textContent: way.line })]);
         bt.onclick = function () {
           Array.prototype.forEach.call(pick.children, function (c) { c.setAttribute('aria-pressed', c === bt); });
-          show(way, 0);
+          show(way, 0); b.reveal(stage);
         };
         pick.append(bt);
       });
-      function show(way, at) {
+      function show(way, at, again) {
         var step = way.steps[at];
         stage.textContent = '';
         stage.append(el('h4', { textContent: way.name + ': step ' + (at + 1) + ' of ' + way.steps.length }));
         if (pen) stage.append(assembly(way.id, step.view));
         stage.append(para(step));
         var row = el('div', { className: 'row' });
-        if (at + 1 < way.steps.length) row.append(el('button', { type: 'button', className: 'btn primary', textContent: 'Next', onclick: function () { show(way, at + 1); } }));
-        if (at) row.append(el('button', { type: 'button', className: 'btn', textContent: 'Back', onclick: function () { show(way, at - 1); } }));
-        if (at + 1 === way.steps.length) { sub[way.id] = true; row.append(el('button', { type: 'button', className: 'btn', textContent: 'Start again', onclick: function () { show(way, 0); } })); }
+        if (at + 1 < way.steps.length) row.append(el('button', { type: 'button', className: 'btn primary', textContent: 'Next', onclick: function () { show(way, at + 1, true); } }));
+        if (at) row.append(el('button', { type: 'button', className: 'btn', textContent: 'Back', onclick: function () { show(way, at - 1, true); } }));
+        if (at + 1 === way.steps.length) {
+          sub[way.id] = true;
+          var rest = topic.ways.filter(function (w) { return !sub[w.id]; })[0], n = rest ? topic.ways.indexOf(rest) : 0;
+          row.append(rest ? el('button', { type: 'button', className: 'btn primary', textContent: 'Next: ' + rest.name, onclick: function () { pick.children[n].click(); pick.children[n].focus({ preventScroll: true }); } }) : el('button', { type: 'button', className: 'btn primary', textContent: 'To the questions', onclick: b.toQuiz }));
+          row.append(el('button', { type: 'button', className: 'btn', textContent: 'Start again', onclick: function () { show(way, 0, true); } }));
+        }
         stage.append(row);
-        stage.append(el('p', { className: 'small', textContent: Object.keys(sub).length + ' of 3 routes seen' }));
+        stage.append(el('p', { className: 'small', textContent: topic.ways.filter(function (w) { return sub[w.id]; }).length + ' of 3 routes seen' }));
+        if (again) b.read(stage.firstChild);
       }
       wrap.append(pick, stage);
       pick.firstChild.click();
@@ -284,7 +294,7 @@
     function prepPanel(topic) {
       var wrap = el('div', {});
       paras(topic.intro).forEach(function (p) { wrap.append(p); });
-      var tabs = el('div', { className: 'ways', role: 'group', 'aria-label': 'The steps of a preparation' }), stage = el('div', { className: 'stage' });
+      var tabs = el('div', { className: 'ways many', role: 'group', 'aria-label': 'The steps of a preparation' }), stage = el('div', { className: 'stage' });
       topic.steps.forEach(function (step, i) {
         var bt = el('button', { type: 'button', className: 'btn', 'aria-pressed': 'false', textContent: (i + 1) + '. ' + step.name });
         bt.onclick = function () {
@@ -294,7 +304,8 @@
           if (pen) stage.append(prepView(step.view));
           paras(step.text).forEach(function (p) { stage.append(p); });
           sub[step.id] = true;
-          if (i + 1 < topic.steps.length) stage.append(el('button', { type: 'button', className: 'btn primary', textContent: 'Next: ' + topic.steps[i + 1].name, onclick: function () { tabs.children[i + 1].click(); tabs.children[i + 1].focus(); } }));
+          stage.append(el('div', { className: 'row' }, [b.onward(tabs.children, i, function (n) { return topic.steps[n].name; })]));
+          b.reveal(stage);
         };
         tabs.append(bt);
       });
@@ -305,13 +316,13 @@
     }
 
     return {
-      height: function (wide) { return wide ? 118 : 104; },
+      height: 104,
       paint: paint,
       start: bob,
       win: win,
-      over: function () { return caught && !shot; },
-      state: function () { return { caught: caught, throwing: !!shot }; },
-      panel: function (topic) { return topic.id === 'design' ? designPanel(topic) : topic.id === 'strategy' ? strategyPanel(topic) : prepPanel(topic); }
+      pose: function () { return { parts: ring, designed: !!done.design, joined: !!done.strategy, prepared: !!done.prep, caught: caught, t: shot ? shot.t : null, part: part }; },
+      state: function () { return { caught: caught, throwing: !!shot, part: part }; },
+      panel: function (topic) { part = null; return topic.id === 'design' ? designPanel(topic) : topic.id === 'strategy' ? strategyPanel(topic) : prepPanel(topic); }
     };
   }
 

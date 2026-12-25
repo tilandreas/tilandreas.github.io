@@ -1,10 +1,11 @@
 /* The lab editor: moves furniture and edits texts in the browser, and hands the result over as text. */
 (function () {
   'use strict';
+  document.body.classList.remove('game');   // the lab fills the window only while somebody tries it: see mode()
   var $ = function (id) { return document.getElementById(id); }, T = 16, M = LabModel;
   var base = JSON.parse($('data').textContent), KEY = 'lab-editor-draft';
   var state = M.open(base), past = [], future = [], now, picked = -1, placing = null, zoom = 2;
-  var TALKS = { welcomeTouch: 'The guide: welcome, on a phone', welcomeKeys: 'The guide: welcome, on a computer', welcomeTouch3d: 'The guide: welcome in 3D, on a phone', welcomeKeys3d: 'The guide: welcome in 3D, on a computer', coatFirst: 'The guide: put on a coat', diamond: 'The guide: what the diamonds are', doorRefused: 'At the door without a coat', coatOn: 'Putting on the coat', coatAgain: 'The coat rack, with the coat on', notebookStory: 'Notebook: the story', notebookNone: 'Notebook: nothing finished yet', notebookDone: 'Notebook: before the list of finished stations' };
+  var TALKS = { welcome: 'The guide: welcome', diamond: 'The guide: what the diamonds are', coatFirst: 'The guide: put on a coat', howTouch3d: 'The guide: how to move in 3D, on a phone', howKeys3d: 'The guide: how to move in 3D, on a computer', howTouch: 'The guide: how to move on the map, on a phone', howKeys: 'The guide: how to move on the map, on a computer', doorRefused: 'At the door without a coat', coatOn: 'Putting on the coat', coatAgain: 'The coat rack, with the coat on', notebookStory: 'Notebook: the story', notebookNone: 'Notebook: nothing finished yet', notebookDone: 'Notebook: before the list of finished stations' };
   function el(tag, props, kids) { var e = document.createElement(tag); for (var k in props) if (k in e) e[k] = props[k]; else e.setAttribute(k, props[k]); (kids || []).forEach(function (c) { e.append(c); }); return e; }
 
   /* ---------- draft ---------- */
@@ -178,8 +179,9 @@
   }
   function mode(tryIt) {
     $('mEdit').setAttribute('aria-pressed', !tryIt); $('mTry').setAttribute('aria-pressed', tryIt);
+    if (tryIt) document.body.classList.add('game');
     $('bench').hidden = tryIt; $('lab').hidden = $('tryhint').hidden = !tryIt; stopPlacing();
-    if (tryIt) { LabWorld.load(now); LabWorld.restart(); window.scrollTo(0, 0); } else { LabWorld.restart(); LabWorld.close(); refresh(); }
+    if (tryIt) { LabWorld.load(now); LabWorld.restart(); window.scrollTo(0, 0); } else { LabWorld.restart(); LabWorld.close(); document.body.classList.remove('game'); refresh(); }
   }
   $('mEdit').onclick = function () { mode(false); }; $('mTry').onclick = function () { mode(true); };
   function summary() {

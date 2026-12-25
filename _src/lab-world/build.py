@@ -60,7 +60,7 @@ page = read('src', 'page.html')
 for mark, text in (('/*DATA*/', json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')),
                    ('/*WORLD*/', read('src', 'world.js')), ('/*BENCH*/', read('src', 'bench.js')),
                    ('/*CLONING*/', read('src', 'cloning.js')), ('/*EXPRESSION*/', read('src', 'expression.js')),
-                   ('/*MODELS*/', read('src', 'models.js')), ('/*POV*/', read('src', 'pov.js')), ('/*APP*/', read('src', 'app.js'))):
+                   ('/*MODELS*/', read('src', 'models.js')), ('/*POV*/', read('src', 'pov.js')), ('/*PLASMID3D*/', read('src', 'plasmid3d.js')), ('/*FLASK3D*/', read('src', 'flask3d.js')), ('/*APP*/', read('src', 'app.js'))):
     assert page.count(mark) == 1, mark
     assert '</script' not in text.lower(), mark
     page = page.replace(mark, text)
@@ -103,7 +103,7 @@ if '--editor' in sys.argv:
     write(root / 'dist' / 'editor.html', page)
 elif '--preview' in sys.argv:
     standalone('<script>' + (repo / 'virtual-lab/fplc-3d/three.min.js').read_text(encoding='utf-8') + '</script>')
-    put('<title>Lab world – Sørensen lab</title>', '<title>Lab world 3D – preview</title>\n<meta name="claude:search" content="' + 'A small protein lab to walk through in 3D, in first person: walk between rooms, look at the machines and open the stations for cloning, protein expression and purification. A button switches to a pixel art map from above. Also called a virtual lab or lab game.' + '">')
+    put('<title>Lab world – Sørensen lab</title>', '<title>Lab world 3D – preview</title>\n<meta name="claude:search" content="' + 'A small protein lab to walk through in 3D, in first person. It fills the window under the banner, with a button for full screen. Walk between rooms, look at the machines, and work at the benches for cloning and protein expression, where a plasmid or a culture flask hovers in 3D beside the text. A button switches to a pixel art map from above. Also called a virtual lab or lab game.' + '">')
     write(root / 'dist' / 'preview.html', page)
 else:
     write(repo / 'virtual-lab' / 'lab' / 'index.html', page)

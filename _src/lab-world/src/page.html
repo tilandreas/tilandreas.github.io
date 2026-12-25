@@ -8,66 +8,38 @@
 <link rel="icon" href="../../assets/images/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../assets/css/site.css">
 <style>
-/* The colours and the font come from the site's stylesheet. The world is the loud element; everything around it stays quiet. */
+/* The colours and the font come from the site's stylesheet. Two layouts share this sheet. Where the lab can be drawn, the body
+   has the class "game": the lab fills the window under the banner and everything else lies over it. Where it cannot, the page
+   is a plain document with the list of stations and their texts. */
 * { box-sizing: border-box; }
 body { background: var(--bg-pale); color: var(--ink); font-family: 'Outfit', system-ui, sans-serif; font-weight: 300; font-size: 17px; line-height: 1.5; }
 h2, h3, p, ul { margin: 0; }
 button { font: inherit; color: inherit; }
 [hidden] { display: none !important; }
 :focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; }
+a:focus-visible, button:focus-visible, summary:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; box-shadow: 0 0 0 7px var(--navy); }   /* two colours: one of them shows on any picture */
+[tabindex="-1"]:focus { outline: none; box-shadow: none; }   /* headings and the like, where the focus only marks where to read on */
+.unseen { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .top { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 24px; padding: 14px 20px; background: var(--navy); }
 .top a { color: #ffffff; text-decoration: none; }
 .top .brand { font-weight: 500; font-size: 21px; letter-spacing: 0.04em; }
 .top .where { padding-bottom: 3px; border-bottom: 2px solid var(--gold); font-weight: 500; font-size: 13px; letter-spacing: 0.09em; text-transform: uppercase; }
 
-main { max-width: 1240px; margin: 0 auto; padding: 22px 16px 72px; display: flex; flex-direction: column; gap: 16px; }
+main { max-width: 760px; margin: 0 auto; padding: 22px 16px 72px; display: flex; flex-direction: column; gap: 16px; }
+main > * { min-width: 0; }
 .lead { max-width: 62ch; }
-.lab { display: grid; gap: 14px; }
-.lab > * { min-width: 0; }
+#state, #tools, #mini, #pad, #shut, #world, #prompt, #keyhelp, #goal { display: none; }
+#panel { display: block; position: static; width: auto; max-width: none; height: auto; max-height: none; margin: 0; padding: 0; border: 0; background: none; color: inherit; }
+.panel { display: grid; gap: 16px; }
 .card { background: var(--bg-white); border: 1px solid var(--line); border-radius: 10px; padding: 16px; display: flex; flex-direction: column; gap: 10px; }
 .card h2 { font-weight: 600; font-size: 19px; line-height: 1.25; }
 .small { font-size: 14.5px; color: var(--ink-soft); }
 
-/* the world */
-.frame { background: #1d1b2e; border-radius: 10px; overflow: hidden; }
-#world { background: #1d1b2e; text-align: center; line-height: 0; }
-#world:focus-visible { outline-offset: -3px; }
-#world { position: relative; }
-#pov { display: block; cursor: grab; touch-action: pan-y; -webkit-tap-highlight-color: transparent; }
-#pov.drag { cursor: grabbing; }
-#mini { position: absolute; top: 10px; right: 10px; width: 112px; padding: 5px; border-radius: 8px; background: rgba(12, 47, 56, 0.78); pointer-events: none; }
-#prompt { position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); max-width: 90%; padding: 7px 16px; border-radius: 999px; background: rgba(12, 47, 56, 0.88); color: #ffffff; font-weight: 500; font-size: 16px; line-height: 1.3; pointer-events: none; }
-#prompt::before { content: ''; display: inline-block; width: 9px; height: 9px; margin-right: 9px; background: var(--gold); transform: rotate(45deg); vertical-align: 1px; }
-@media (max-width: 639px) { #mini { width: 78px; top: 6px; right: 6px; } }
-#view { image-rendering: pixelated; cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent; }
-.state { display: flex; flex-wrap: wrap; gap: 0 14px; padding: 6px 12px; min-height: 36px; align-items: center; color: #dbe7ea; font-size: 14px; }
-.under { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding-right: 8px; }
-#flip { flex: none; min-height: 36px; margin: 4px 0; padding: 4px 12px; border: 1px solid #7e9aa3; border-radius: 8px; background: none; color: #ffffff; font-size: 14px; cursor: pointer; }
-#flip:hover { background: #30586a; }
-body.scene #flip { display: none; }
-.state b { font-weight: 500; color: var(--gold); }
-
-/* the thumb controls: on touch screens and small windows, and out of the way while a text is open */
-.pad { display: none; justify-content: space-between; align-items: center; padding: 0 8px; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
-@media (max-width: 999px), (pointer: coarse) { .pad { display: flex; } }
-body.talking .pad { display: none; }
-.cross { display: grid; grid-template: repeat(3, 50px) / repeat(3, 50px); }
-.cross button, #act { border: 1px solid var(--navy); background: var(--bg-white); cursor: pointer; touch-action: none; }
-.cross button { border-radius: 8px; font-size: 18px; line-height: 1; padding: 0; }
-.cross button:active, .cross .on, #act:active { background: var(--navy); color: #ffffff; }
-.cross [data-d="up"] { grid-area: 1 / 2; } .cross [data-d="left"] { grid-area: 2 / 1; }
-.cross [data-d="right"] { grid-area: 2 / 3; } .cross [data-d="down"] { grid-area: 3 / 2; }
-#act { width: 84px; height: 84px; border-radius: 50%; background: var(--link); border-color: var(--link); color: #ffffff; font-weight: 500; }
-
-/* the cloning bench */
-#arena { display: block; margin: 0 auto; image-rendering: pixelated; }
-body.scene .frame { background: #1d1b2e; }
-body.scene .pad, body.scene #keys, body.scene #people { display: none; }
-/* the bench gets the whole width: the scene above, everything to read below it */
-body.scene .lab { grid-template-columns: minmax(0, 1fr); }
-body.scene .left, body.scene .side { grid-column: 1; grid-row: auto; }
+/* the benches */
 .battle { border-top: 4px solid var(--gold); }
+.battle > * { flex: none; }
+.say, .bbody > div { display: grid; gap: 10px; }
 .battle h2 { font-weight: 600; font-size: 21px; }
 .battle h3 { margin-top: 6px; font-weight: 600; font-size: 17px; }
 .battle h4 { margin: 0; font-weight: 600; font-size: 16px; }
@@ -97,8 +69,8 @@ body.scene .left, body.scene .side { grid-column: 1; grid-row: auto; }
 .blocks .block.tall[aria-pressed="true"] small { color: #cfdbe0; }
 .blocks .block[aria-pressed="true"] { background: var(--navy); color: #ffffff; font-weight: 500; }
 .partbox { max-width: 760px; display: grid; gap: 8px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-pale); }
-.ways { display: grid; gap: 8px; }
-@media (min-width: 620px) { .ways { grid-template-columns: repeat(3, 1fr); } .ways .btn { height: 100%; } }
+.ways { display: grid; gap: 8px; grid-template-columns: repeat(auto-fit, minmax(min(100%, 165px), 1fr)); }   /* as many as fit beside each other, whatever the window is */
+.ways .btn { height: 100%; }
 .ways .btn[aria-pressed="true"] { background: var(--navy); border-color: var(--navy); color: #ffffff; }
 .ways .btn[aria-pressed="true"] small { color: #cfdbe0; }
 .stage { max-width: 760px; display: grid; gap: 10px; padding: 12px 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-white); }
@@ -115,6 +87,7 @@ body.scene .left, body.scene .side { grid-column: 1; grid-row: auto; }
 .refs { font-size: 14.5px; color: var(--ink-soft); }
 .refs ol { margin: 4px 0 0; padding-left: 22px; display: grid; gap: 4px; }
 .refs li { max-width: 70ch; }
+.small.src { margin-top: -4px; padding: 6px 12px; border-left: 3px solid var(--gold); background: var(--bg-mist); }
 
 /* the panel */
 .talk { border-top: 4px solid var(--gold); }
@@ -142,69 +115,234 @@ summary { min-height: 36px; font-weight: 500; color: var(--link); cursor: pointe
 details p, details li { max-width: 70ch; font-size: 15.5px; }
 details h3 { margin: 12px 0 2px; font-weight: 600; font-size: 16px; }
 details ul { padding-left: 20px; }
+#rooms { display: grid; gap: 4px; }
+#rooms .row { gap: 6px; }
+#rooms .btn { min-height: 40px; padding: 6px 12px; font-size: 15px; }
 
-@media (min-width: 1000px) {
-  .lab { grid-template-columns: minmax(0, 1fr) 380px; align-items: start; }
-  .left { grid-column: 1; grid-row: 1 / span 2; display: grid; gap: 14px; }
-  .side { grid-column: 2; display: grid; gap: 14px; }
+/* ---------- the game: the lab under the banner, as large as the window ---------- */
+body.game { --glass: rgba(12, 47, 56, 0.9); --side: 16px; position: fixed; inset: 0; display: flex; flex-direction: column; overflow: hidden; overscroll-behavior: none; background: var(--navy); }
+.game .top { flex: none; }
+/* one cell that everything shares; at a bench, two: the picture and the text */
+.game main { flex: 1 1 0; min-height: 0; width: 100%; max-width: none; margin: 0; padding: 0; position: relative; display: grid; grid: "scene" minmax(0, 1fr) / minmax(0, 1fr); gap: 0; overflow: hidden; overflow: clip; background: #1d1b2e; }   /* clip: nothing may scroll it, not even a focus */
+.game main > * { grid-area: scene; }
+.game .lead { display: none; }
+.game #world { display: block; position: relative; overflow: hidden; line-height: 0; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+.game #world:focus-visible { outline: none; }
+.game #world:focus-visible::after { content: ''; position: absolute; inset: 0; z-index: 1; border: 3px solid var(--gold); box-shadow: inset 0 0 0 2px var(--navy); pointer-events: none; }
+#world canvas { display: block; position: absolute; left: 0; top: 0; -webkit-tap-highlight-color: transparent; }
+#view, #arena { image-rendering: pixelated; }
+/* on the picture every finger belongs to the lab; texts can be enlarged with two, and then the picture lets go, so that one gets back out */
+#view { cursor: pointer; } #pov { cursor: grab; }
+#view, #pov, #arena, #prompt, #goal, #tools, #mini { touch-action: none; }
+#talk, #panel, #battle { touch-action: pan-x pan-y pinch-zoom; }
+body.zoomed #view, body.zoomed #pov, body.zoomed #arena { touch-action: auto; }
+#pov.drag { cursor: grabbing; }
+#loading { position: absolute; inset: 0; display: grid; align-content: center; justify-items: center; gap: 12px; padding: 20px; background: var(--navy); color: #ffffff; line-height: 1.4; text-align: center; }
+#loading b { font-weight: 700; font-size: clamp(29px, 4vw, 40px); line-height: 1.1; text-transform: uppercase; }
+#loading b::after { content: ''; display: block; width: 58px; height: 5px; margin: 14px auto 4px; background: var(--gold); }
+#loading .small { color: #b9d0d6; }
+#veil { position: absolute; inset: 0; background: var(--navy); opacity: 0; pointer-events: none; transition: opacity 0.5s ease; }
+#veil.on { opacity: 1; transition: none; }
+
+/* where the student is, at the top left */
+.game .title { z-index: 2; align-self: start; justify-self: start; margin: 12px; padding: 9px 15px 10px; gap: 5px; max-width: min(340px, 44%); border-radius: 10px; background: var(--glass); color: #ffffff; pointer-events: none; }
+.game .title::after { display: none; }
+.game .title h1 { font-weight: 500; font-size: 12.5px; letter-spacing: 0.1em; color: #b9d0d6; }
+.game #state { display: block; font-size: 19px; font-weight: 500; line-height: 1.2; }
+.game #room { font-weight: 500; color: var(--gold); }
+/* and under it what to do next: a press walks there */
+.game #goal { z-index: 2; align-self: start; justify-self: start; margin: 82px 12px 0; display: inline-flex; align-items: center; gap: 10px; min-height: 40px; max-width: min(360px, 100% - 200px); padding: 8px 15px; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 10px; background: var(--glass); color: #ffffff; font-size: 15px; line-height: 1.25; text-align: left; cursor: pointer; }
+#goal:hover:not(:disabled) { background: #1c5563; }
+#goal svg { flex: none; width: 18px; height: 18px; fill: none; stroke: var(--gold); stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+#goal:disabled { cursor: default; } #goal:disabled svg { display: none; }
+
+/* the buttons and the small map, at the top right */
+.game #tools { z-index: 3; align-self: start; justify-self: end; margin: 12px; display: flex; gap: 8px; }
+#tools button { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 8px 14px; border: 1px solid rgba(255, 255, 255, 0.28); border-radius: 10px; background: var(--glass); color: #ffffff; font-weight: 400; font-size: 15px; line-height: 1.2; cursor: pointer; touch-action: manipulation; }
+#tools button:hover { background: #1c5563; }
+#tools svg, #shut svg { flex: none; width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.to-3d, .to-less, body.pov .to-3d { display: none; }
+body:not(.pov) .to-map, body.fuller .to-full { display: none; }
+body:not(.pov) .to-3d, body.fuller .to-less { display: block; }
+.game #mini { z-index: 2; display: block; align-self: start; justify-self: end; margin: 66px 12px 0 0; width: clamp(96px, 11vw, 158px); padding: 6px; border-radius: 10px; background: var(--glass); cursor: pointer; }
+
+/* what is ahead: a label in the picture that also works as a button */
+.game #keyhelp { display: block; }
+.game #prompt { z-index: 2; align-self: end; justify-self: center; margin: 0 12px 26px; border: 0; display: flex; align-items: center; gap: 11px; max-width: calc(100% - 24px); min-height: 44px; padding: 8px 18px; border-radius: 999px; background: var(--glass); color: #ffffff; font-weight: 500; font-size: 17px; line-height: 1.25; white-space: nowrap; cursor: pointer; }
+#prompt.station::before { content: ''; flex: none; width: 10px; height: 10px; background: var(--gold); transform: rotate(45deg); }
+#prompt kbd { padding: 2px 8px; border: 1px solid rgba(255, 255, 255, 0.4); border-radius: 5px; font: 400 13px/1.3 'Outfit', system-ui, sans-serif; color: #dbe7ea; }
+#prompt.plain kbd { display: none; }
+
+/* the text box, at the bottom */
+.game .talk { z-index: 4; align-self: end; justify-self: center; width: min(720px, 100% - 24px); max-height: calc(100% - 24px); margin-bottom: 20px; padding: 16px 20px 18px; box-shadow: 0 10px 34px rgba(12, 47, 56, 0.35); }
+.game .talk > * { flex: none; }
+.game #says { flex: 0 1 auto; min-height: 0; overflow: auto; }   /* only the words scroll: Next and Close stay in view */
+
+/* the thumb controls: on touch screens, over the lower corners, and out of the way while a text is open */
+.pad { justify-content: space-between; align-items: flex-end; padding: 0 26px 22px; pointer-events: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+@media (pointer: coarse) { .game #pad { z-index: 2; align-self: end; display: flex; } #prompt kbd { display: none; } }
+.game.touch #pad { z-index: 2; align-self: end; display: flex; }
+.touch #prompt kbd { display: none; }
+.cross { display: grid; grid-template: repeat(3, 52px) / repeat(3, 52px); pointer-events: auto; touch-action: none; }
+.cross button, #act { border: 1px solid rgba(12, 47, 56, 0.55); background: rgba(255, 255, 255, 0.92); color: var(--ink); cursor: pointer; touch-action: none; pointer-events: auto; }
+.cross button { display: grid; place-items: center; border-radius: 10px; padding: 0; }
+.cross svg { width: 24px; height: 24px; fill: currentColor; pointer-events: none; } .cross .turn { display: none; fill: none; stroke: currentColor; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
+body.pov .cross .turn { display: block; } body.pov .cross .go { display: none; }   /* in 3D the two at the sides turn */
+.cross button:active, .cross .on, #act:active { background: var(--navy); color: #ffffff; }
+.cross [data-d="up"] { grid-area: 1 / 2; } .cross [data-d="left"] { grid-area: 2 / 1; }
+.cross [data-d="right"] { grid-area: 2 / 3; } .cross [data-d="down"] { grid-area: 3 / 2; }
+#act { width: 88px; height: 88px; border-radius: 50%; background: var(--link); border-color: rgba(255, 255, 255, 0.5); color: #ffffff; font-weight: 500; }
+/* with a mouse the 3D view keeps two of them, at the edges: a way to look around without dragging */
+@media (pointer: fine) {
+  .game.pov:not(.touch) #pad { z-index: 2; display: block; align-self: center; padding: 0 12px; }
+  .game.pov:not(.touch) .cross { display: flex; justify-content: space-between; pointer-events: none; }
+  .game.pov:not(.touch) .cross button { width: 44px; height: 64px; border-color: rgba(255, 255, 255, 0.28); background: var(--glass); color: #ffffff; }
+  .game.pov:not(.touch) .cross [data-d="up"], .game.pov:not(.touch) .cross [data-d="down"], .game.pov:not(.touch) #act { display: none; }
 }
-@media (max-width: 999px) {
-  main { padding-top: 14px; gap: 10px; }
-  .title { gap: 8px; }
-  .lead { font-size: 16px; line-height: 1.4; }
-  .card { padding: 12px 14px; }
-  .left, .side { display: grid; gap: 12px; }
+.game.talking #pad.pad, .game.scene #pad.pad { display: none; }
+
+/* the stations and the help: a dialog over the right side */
+.game #panel { position: fixed; inset: 0 0 0 auto; width: min(430px, 100%); height: 100%; overflow: auto; overscroll-behavior: contain; background: var(--bg-pale); color: var(--ink); }
+.game #panel:not([open]) { display: none; }
+#panel::backdrop { background: rgba(12, 47, 56, 0.55); }
+.game .panel { min-height: 100%; align-content: start; padding: 16px 18px 28px; }
+.game .panel .card { margin-top: -16px; padding: 0; border: 0; background: none; }
+.game #shut { position: sticky; top: 12px; z-index: 1; display: grid; place-items: center; justify-self: end; width: 44px; height: 44px; margin-bottom: -60px; border: 1px solid var(--line); border-radius: 10px; background: var(--bg-white); cursor: pointer; }
+.game .panel #listhead { min-height: 44px; display: flex; align-items: center; padding-right: 56px; }
+body.pov #people { display: none; }   /* nobody sees themselves in the 3D view */
+@media (prefers-reduced-motion: no-preference) { .game #panel[open] { animation: panel 0.22s ease-out; } @keyframes panel { from { transform: translateX(40px); opacity: 0; } } }
+
+/* a bench: everything to read below the picture or, where both fit, beside it */
+.game.scene main { grid: "scene" minmax(0, 36%) "bench" minmax(0, 1fr) / minmax(0, 1fr); }
+.game.scene .title, .game.scene #goal, .game.scene #mini, .game.scene #flip, .game.scene #prompt { display: none; }
+.game.scene #tools { justify-self: start; }
+.game .battle { grid-area: bench; z-index: 3; min-height: 0; overflow: auto; overscroll-behavior: contain; scroll-padding: 14px 0; border: 0; border-top: 4px solid var(--gold); border-radius: 0; padding: 0 var(--side); }
+.game #battleHead { margin-top: 16px; } .game .battle::after { content: ''; flex: none; order: 3; height: 22px; }   /* not padding on the box itself: what sticks to its edges would stop short of them */
+.game .battle.open { scroll-padding-top: 72px; }
+.game.scene #world::before { content: ''; position: absolute; inset: 0; z-index: 1; pointer-events: none; background: radial-gradient(ellipse at 50% 45%, rgba(12, 47, 56, 0) 45%, rgba(12, 47, 56, 0.42) 100%); }
+@media (min-width: 900px), (min-width: 640px) and (max-height: 480px) {
+  .game.scene main { grid: "scene bench" minmax(0, 1fr) / minmax(0, 1fr) clamp(340px, 46%, 720px); }
+  body.game { --side: 24px; }
+  .game .battle { border-top: 0; border-left: 4px solid var(--gold); }
 }
+@media (min-width: 640px) and (max-width: 899px) and (max-height: 480px) { .game.scene main { grid-template-columns: minmax(0, 1fr) clamp(330px, 55%, 460px); } }
+/* while a job is open the jobs are a row that stays at the top */
+.game .battle.open .bmenu { position: sticky; top: 0; z-index: 2; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 calc(-1 * var(--side)); padding: 8px var(--side); background: var(--bg-white); border-bottom: 1px solid var(--line); }
+.game .battle.open .bmenu .btn { min-height: 44px; padding: 5px 11px; grid-template-areas: "name tag"; gap: 0 6px; font-size: 14px; line-height: 1.2; }
+.game .battle.open .bmenu small, .game .battle.open .bmenu [data-m="run"], .game .battle.open .bmenu i:not(.ready) { display: none; }
+.battle .job { font-size: 19px; }
+.game .battle .job { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* the row above says it */
+.game .stage > .row, .game .partbox > .row { position: sticky; bottom: 0; margin: 0 -14px -12px; padding: 8px 14px 12px; background: inherit; border-radius: 0 0 8px 8px; }   /* Next stays under the thumb */
+/* the parts of the gene in one row where they fit, and in their own proportions where they do not */
+.game .blocks .block:not(.tall) { min-width: 40px; padding: 6px 2px; font-size: clamp(12px, 0.95vw, 13.5px); }
+.game .blocks::after { content: ''; flex: 999 1 0; }
+.game .battle p { max-width: 54ch; }
+
+@media (max-width: 699px) {
+  #tools button { width: 46px; min-height: 46px; padding: 0; justify-content: center; }
+  #tools span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+  #tools #stations { width: auto; padding: 0 13px; } #stations svg { display: none; } #tools #stations span { position: static; width: auto; height: auto; clip-path: none; }   /* the one that must not be missed keeps its word */
+  .game .title h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .game #state { font-size: 16px; } .game .title { padding: 11px 13px; max-width: 40%; }
+  .game .top { padding: 9px 16px; }
+  .game .talk { width: calc(100% - 20px); margin-bottom: 10px; padding: 13px 16px 15px; gap: 8px; }
+  .game #mini { width: 84px; padding: 4px; }
+  .game #goal { margin: 64px 10px 0 12px; max-width: calc(100% - 124px); padding: 6px 13px; font-size: 14.5px; }
+  .game .battle .bmenu { order: 1; } .game .battle .say, .game .battle .bbody, .game .battle .refs { order: 2; }   /* the jobs first: under the introduction nobody sees them */
+  .game .ways.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .game .ways.three small { display: none; } .game .ways.three .btn { padding: 6px 8px; font-size: 14.5px; line-height: 1.2; }
+  .game .blocks .block:not(.tall) { padding: 6px 5px; font-size: 13px; }
+  .game .ways.many { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } .game .ways.many .btn { padding: 6px 10px; font-size: 14.5px; line-height: 1.2; }
+  .game .stage .dia, .game .partbox .dia { width: calc(100% + 24px); max-width: none; margin: 0 -12px; }
+}
+@media (max-width: 639px) and (min-height: 481px) { .game.scene:has(.battle.open) main { grid-template-rows: 124px minmax(0, 1fr); } }   /* while somebody reads, the picture steps back */
+@media (max-width: 699px) and (pointer: coarse) { .game #prompt { margin-bottom: 190px; } }
+@media (max-width: 699px) { .game.touch #prompt { margin-bottom: 190px; } }
+@media (max-height: 480px) {
+  .game .top { padding: 5px 16px; } .game .top .brand { font-size: 17px; } .game .top .where { font-size: 12px; }
+  .cross { grid-template: repeat(3, 44px) / repeat(3, 44px); } #act { width: 76px; height: 76px; }
+  .game .title h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } .game #state { font-size: 16px; }
+  .game #goal { margin-top: 62px; }
+  .game .talk { padding: 10px 16px 12px; gap: 6px; margin-bottom: 8px; }
+  .game #mini { width: 72px; } .game.talking #mini { display: none; }
+}
+/* a phone on its side: the text stands at the right, so that the lab it talks about stays in view */
+@media (max-height: 480px) and (min-width: 560px) {
+  .game .talk { align-self: stretch; justify-self: end; justify-content: center; width: min(46%, 420px); max-height: none; margin: 0; border: 0; border-left: 4px solid var(--gold); border-radius: 0; }
+}
+/* a window this small is a page enlarged to three or four times its size: a text gets all of it, and a bench does without its picture */
+@media (max-height: 420px) { .game.talking #tools { display: none; } }
+@media (max-height: 330px) {
+  .game #mini { display: none; } .pad { padding: 0 26px 10px; } .cross { grid-template: repeat(3, 42px) / repeat(3, 42px); } #act { width: 70px; height: 70px; }
+  .game .title { margin-top: 8px; padding: 8px 12px; } .game #tools { margin-top: 8px; } .game #goal { margin-top: 46px; min-height: 36px; padding-block: 5px; }
+}
+@media (max-height: 420px) and (max-width: 639px) {
+  .game .talk { position: fixed; inset: 0; z-index: 9; width: auto; max-height: none; margin: 0; border-radius: 0; justify-content: flex-start; }
+  .game.talking .title, .game.talking #goal { display: none; }
+  .game.scene main { grid: "tools" auto "bench" minmax(0, 1fr) / minmax(0, 1fr); }
+  .game.scene #world { display: none; } .game.scene #tools { grid-area: tools; margin: 3px 8px; } .game.scene #tools button { min-height: 38px; }
+  .game #goal, .game.pov:not(.touch) #pad { display: none; }
+}
+@media (max-width: 359px) { .game .title { margin-top: 64px; max-width: calc(100% - 124px); } .game #goal { margin-top: 112px; } .game.talking #goal { display: none; } }   /* no room beside the buttons */
+@media (forced-colors: active) { [aria-pressed="true"], .btn.primary { border: 3px solid Highlight; } .meter i { background: Highlight; } #prompt::before { background: Highlight; } }
+body.bare .top { display: none; }
 </style>
 </head>
 <body>
+<script>/* the lab fills the window where it can be drawn; anywhere else the page stays a plain document */
+try { if (document.createElement('canvas').getContext('2d')) document.body.className = 'game'; } catch (e) { /* a plain document */ }</script>
 <header class="top">
   <a class="brand" href="../../index.html">Sørensen lab</a>
   <a class="where" href="../../virtual-lab.html">Virtual lab</a>
 </header>
 
 <main>
-<div class="title"><h1>Lab world</h1></div>
+<div class="title"><h1>Lab world</h1><p id="state" aria-live="polite"><b id="room"></b> <span id="front" class="unseen"></span></p></div>
 <p class="lead">Follow one protein from gene to structure. Walk between the rooms, or pick a station from the list.</p>
 <noscript><p>This page needs JavaScript. The <a href="../fplc-3d/">FPLC 3D trainer</a> and the other tools are on the <a href="../../virtual-lab.html">Virtual lab page</a>.</p></noscript>
+<p id="noworld" hidden>Your browser cannot draw the lab. Nothing is lost: every station is in the list.</p>
 
-<div class="lab">
-  <div class="left">
-    <div class="frame" id="frame">
-      <canvas id="arena" hidden aria-hidden="true"></canvas>
-      <div id="world" tabindex="0" role="application" aria-label="The lab, seen from above. Arrow keys walk, Enter talks to what is in front of you. Every station is also in the list Go to a station." aria-describedby="state"><canvas id="view" aria-hidden="true"></canvas><canvas id="pov" aria-hidden="true" hidden></canvas><canvas id="mini" aria-hidden="true" hidden></canvas><div id="prompt" aria-hidden="true" hidden></div></div>
-      <div class="under"><div class="state" id="state" aria-live="polite"><b id="room"></b><span id="front"></span></div><button type="button" id="flip" hidden></button></div>
-    </div>
-    <p id="noworld" hidden>Your browser cannot draw the lab. Nothing is lost: every station is in the list.</p>
-    <div class="pad" id="pad">
-      <div class="cross" role="group" aria-label="Walk">
-        <button type="button" data-d="up" aria-label="Walk up">▲</button><button type="button" data-d="left" aria-label="Walk left">◀</button><button type="button" data-d="right" aria-label="Walk right">▶</button><button type="button" data-d="down" aria-label="Walk down">▼</button>
-      </div>
-      <button type="button" id="act">Look</button>
-    </div>
-  </div>
-  <div class="side">
-    <section class="card battle" id="battle" aria-labelledby="battleHead" hidden></section>
-    <section class="card talk" id="talk" aria-labelledby="who" hidden>
-      <h2 id="who"></h2>
-      <p id="says" aria-live="polite"></p>
-      <div class="row" id="moves"></div>
-    </section>
-    <section class="card" id="listcard" aria-labelledby="listhead">
-      <h2 id="listhead">Go to a station</h2>
-      <ul class="steps" id="list"></ul>
-      <div id="people" role="group" aria-labelledby="peoplehead"><h2 id="peoplehead">Who is walking?</h2>
-        <button type="button" data-who="goggles" aria-pressed="true" aria-label="The scientist with goggles"><canvas width="20" height="28" aria-hidden="true"></canvas></button><button type="button" data-who="ponytail" aria-pressed="false" aria-label="The scientist with a ponytail"><canvas width="20" height="28" aria-hidden="true"></canvas></button></div>
-      <p class="small" id="keys" data-pov="On a keyboard: the up and down arrows walk, left and right turn, W A S D walk and step aside, Enter or Space to look, Escape to close. With a mouse or a finger: drag to look around, tap where you want to go, or tap a bench." data-map="On a keyboard: arrow keys or W A S D to walk, Enter or Space to look, Escape to close. With a mouse or a finger: tap where you want to go, or tap a bench."></p>
-    </section>
-  </div>
+<div id="tools" role="group" aria-label="Controls of the lab">
+  <button type="button" id="leave" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 6 4 12l6 6M4 12h16"/></svg><span>Back to the lab</span></button>
+  <button type="button" id="stations" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h.01M4 12h.01M4 18h.01M9 6h11M9 12h11M9 18h11"/></svg><span>Stations</span></button>
+  <button type="button" id="flip" hidden><svg class="to-map" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4 3 6.5v13L9 17l6 2.5 6-2.5v-13L15 6.5 9 4zM9 4v13M15 6.5v13"/></svg><svg class="to-3d" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 4 7.5v9L12 21l8-4.5v-9L12 3zM4 7.5l8 4.5 8-4.5M12 12v9"/></svg><span>Map view</span></button>
+  <button type="button" id="full"><svg class="to-full" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg><svg class="to-less" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/></svg><span>Full screen</span></button>
 </div>
-
+<div id="world" tabindex="0" role="application" aria-label="The lab" aria-describedby="keyhelp">
+  <div id="loading"><b>Lab world</b><p>Follow one protein from gene to structure.</p><p class="small">Opening the lab…</p></div>
+  <canvas id="view" aria-hidden="true"></canvas><canvas id="pov" aria-hidden="true" hidden></canvas><canvas id="arena" aria-hidden="true" hidden></canvas>
+  <div id="veil" aria-hidden="true"></div>
+</div>
+<p id="keyhelp" class="unseen"></p>
+<button type="button" id="prompt" tabindex="-1" hidden><span></span><kbd aria-hidden="true">Enter</kbd></button>
+<button type="button" id="goal"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12h14M13 6l6 6-6 6"/></svg></button>
+<canvas id="mini" aria-hidden="true" hidden></canvas>
+<div class="pad" id="pad">
+  <div class="cross" role="group" aria-label="Walk">
+    <button type="button" data-d="up" aria-label="Walk up"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5 5 16h14z"/></svg></button><button type="button" data-d="left" aria-label="Walk left"><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12 16 5v14z"/></svg><svg class="turn" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5 4 10l5 5M4 10h9a6 6 0 0 1 6 6v3"/></svg></button><button type="button" data-d="right" aria-label="Walk right"><svg class="go" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 12 8 5v14z"/></svg><svg class="turn" viewBox="0 0 24 24" aria-hidden="true"><path d="M15 5l5 5-5 5M20 10h-9a6 6 0 0 0-6 6v3"/></svg></button><button type="button" data-d="down" aria-label="Walk down"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 19 5 8h14z"/></svg></button>
+  </div>
+  <button type="button" id="act">Look</button>
+</div>
+<section class="card talk" id="talk" aria-labelledby="who" hidden>
+  <h2 id="who"></h2>
+  <p id="says" aria-live="polite"></p>
+  <div class="row" id="moves"></div>
+</section>
+<section class="card battle" id="battle" aria-labelledby="battleHead" hidden></section>
+<dialog id="panel" aria-labelledby="listhead"><div class="panel">
+  <button type="button" id="shut" aria-label="Close"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <div class="card" id="listcard">
+    <h2 id="listhead">Go to a station</h2>
+    <ul class="steps" id="list"></ul>
+    <details id="things"><summary>Everything in the lab, room by room</summary><div id="rooms"></div></details>
+    <div id="people" role="group" aria-labelledby="peoplehead"><h2 id="peoplehead">Who is walking?</h2>
+      <button type="button" data-who="goggles" aria-pressed="true" aria-label="The scientist with goggles"><canvas width="20" height="28" aria-hidden="true"></canvas></button><button type="button" data-who="ponytail" aria-pressed="false" aria-label="The scientist with a ponytail"><canvas width="20" height="28" aria-hidden="true"></canvas></button></div>
+    <p class="small" id="keys" data-pov="On a keyboard: the up and down arrows walk, left and right turn, Enter or Space to look, Escape to close a text. W A S D walk and step aside. In full screen the first Escape ends full screen. With a mouse or a finger: drag to look around, tap where you want to go, or tap a bench." data-map="On a keyboard: arrow keys to walk, Enter or Space to look, Escape to close a text. W A S D walk too. In full screen the first Escape ends full screen. With a mouse or a finger: tap where you want to go, or tap a bench."></p>
+  </div>
 <details id="about">
   <summary>About this lab and what it says</summary>
   <h3>What it is</h3>
   <p>An original world drawn for this site. It has no points, no levels and no timer. The rooms follow a generic protein lab, not a real floor plan, and the instruments are generic machines of their type. Their shapes, colours and sizes in the 3D view are illustrative.</p>
-  <p>You can walk through it in 3D or look at it from above, and switch with the button under the picture. If your device asks for less motion, the lab opens from above, and the 3D view moves in single steps.</p>
+  <p>You can walk through it in 3D or look at it from above, and switch with the button Map view or 3D view at the top. If your device asks for less motion, the lab opens from above, and the 3D view moves in single steps.</p>
   <h3>Where the facts come from</h3>
   <p>The short texts in the rooms, and the purification station here, are general knowledge written without numbers. They do not come from a specific document and have not been checked against one. The FPLC 3D trainer has its own list of sources.</p>
   <p>The cloning bench and the protein expression bench each list the documents they cite, under the questions, and mark every paragraph: a number that no document stands behind says so. The expression bench also uses this lab's own written protocols for its numbers, which is marked where it is used and named in the list.</p>
@@ -214,6 +352,7 @@ details ul { padding-left: 20px; }
   <h3>What it remembers</h3>
   <p>Nothing between visits. When you reload or close the page, the lab starts from the beginning. Only when you go to the trainer and come back with the Back button are your lab coat and finished stations still there. <button type="button" class="btn" id="forget">Start over</button></p>
 </details>
+</div></dialog>
 </main>
 
 <script type="application/json" id="data">/*DATA*/</script>
@@ -221,6 +360,8 @@ details ul { padding-left: 20px; }
 <script>/*WORLD*/</script>
 <script>/*MODELS*/</script>
 <script>/*POV*/</script>
+<script>/*PLASMID3D*/</script>
+<script>/*FLASK3D*/</script>
 <script>/*BENCH*/</script>
 <script>/*CLONING*/</script>
 <script>/*EXPRESSION*/</script>

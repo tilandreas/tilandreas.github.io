@@ -1,18 +1,22 @@
 /* The lab in 3D, seen through the student's own eyes. It draws the floor that world.js describes, with the furniture of
    models.js, and moves the camera. It knows nothing about texts, stations or panels: app.js asks it what is ahead or under
-   a tap, and does the rest, as it does for the map. Needs three.js r128 as the global THREE; without it, make() returns null. */
+   a tap, and does the rest, as it does for the map. At a station's bench the camera stands in front of the bench, and what
+   the student works on there (stage.js) hovers above it. Needs three.js r128 as the global THREE; without it, make()
+   returns null. */
 (function (root) {
   'use strict';
   var T, HIGH = 2.75, EYE = 1.56, WIDE = 0.27, DOOR = 2.15, SPEED = 2.9, TURN = 2.1;
+  var PIXELS = 3.6e6, REST = 30000, READING = 5000;   // the most pixels to draw; how long things go on swaying when nobody touches the picture, and beside a text
   var ACCENT = { 'write-up': '#c9a274', 'mol-bio': '#2f9a9b', 'growth': '#e8954a', 'cold-room': '#51a3d1', 'gel-room': '#7a5cd6', 'em-suite': '#4fa36a', 'corridor': '#0c2f38' };
   var YAW = { up: 0, left: Math.PI / 2, down: Math.PI, right: -Math.PI / 2 };   // yaw 0 looks up on the map, to -z
 
   function col(c) { return new T.Color(c).convertSRGBToLinear(); }
   function near(a, b, k, dt) { return a + (b - a) * (1 - Math.exp(-k * dt)); }
+  function ease(t) { return t * t * (3 - 2 * t); }
   function round(a) { return Math.atan2(Math.sin(a), Math.cos(a)); }
   function picture(w, h, paint, soft) {
     var c = document.createElement('canvas'); c.width = w; c.height = h; paint(c.getContext('2d'), w, h);
-    var t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 4; if (soft === false) t.magFilter = T.NearestFilter; return t;
+    var t = new T.CanvasTexture(c); t.encoding = T.sRGBEncoding; t.anisotropy = 8; if (soft === false) t.magFilter = T.NearestFilter; return t;
   }
 
   /* ---------- shapes: everything of one material in one place becomes one mesh, so the whole lab is a few dozen draws ---------- */
@@ -47,7 +51,7 @@
     kit.cyl = function (r1, r2, h, x, y, z, c, o) { add(new T.CylinderGeometry(r1, r2, h, (o && o.seg) || 28), x, y, z, c, o, h / 2); };
     kit.ball = function (r, x, y, z, c, o) { add(new T.SphereGeometry(r, 18, 12), x, y, z, c, o, 0); };
     kit.lathe = function (pts, x, y, z, c, o) { add(new T.LatheGeometry(pts.map(function (p) { return new T.Vector2(p[0], p[1]); }), 26), x, y, z, c, o, 0); };
-    kit.tube = function (pts, r, c) { add(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(function (p) { return new T.Vector3(p[0], p[1], p[2]); })), 24, r, 6), 0, 0, 0, c, null, 0); };
+    kit.tube = function (pts, r, c, sides) { add(new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(function (p) { return new T.Vector3(p[0], p[1], p[2]); })), 24, r, sides || 6), 0, 0, 0, c, null, 0); };
     kit.pic = function (w, h, x, y, z, paint, o) {
       o = o || {}; var t = unit[arts.indexOf(paint)] || picture(256, Math.max(32, Math.round(256 * h / w)), paint); if (arts.indexOf(paint) < 0) { arts.push(paint); unit[arts.length - 1] = t; }
       var m = new T.Mesh(new T.PlaneGeometry(w, h), o.flat ? new T.MeshStandardMaterial({ map: t, roughness: 0.9 }) : new T.MeshBasicMaterial({ map: t }));
@@ -71,8 +75,7 @@
     var gl;
     try { gl = new T.WebGLRenderer({ canvas: o.canvas, antialias: true, powerPreference: 'high-performance' }); } catch (e) { return null; }
     var floor = o.floor, DIRS = o.DIRS, scene = new T.Scene(), cam = new T.PerspectiveCamera(64, 1.6, 0.05, 60);
-    var ratio = Math.min(root.devicePixelRatio || 1, 2);
-    gl.setPixelRatio(ratio); gl.outputEncoding = T.sRGBEncoding; gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap;
+    gl.outputEncoding = T.sRGBEncoding; gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap;
     scene.background = col('#cfdde2'); cam.rotation.order = 'YXZ';
     o.canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (o.lost) o.lost(); });
 
@@ -102,7 +105,7 @@
     var FLOORS = { 'floor-wood': 'wood', 'floor-cold': '#cfe4ee', 'floor-lab': '#e3eaec', 'floor-corridor': '#cdd8dd', 'floor-door': '#b4c2c9' };
     var windows = [];
     function shell() {
-      var S = 64, x, y, d;
+      var S = Math.max(screen.width, screen.height) > 1100 ? 96 : 64, x, y, d;   // pixels of the floor picture per square
       var walls = {}, kit = Kit(mats);
       function quad(bin, x0, z0, x1, z1, y0, y1, u0, u1) {   // seen from the side where (x0, z0) is on the left
         var b = walls[bin] || (walls[bin] = { p: [], n: [], u: [], i: [] }), k = b.p.length / 3, nx = -(z1 - z0), nz = x1 - x0, l = Math.hypot(nx, nz);
@@ -179,12 +182,17 @@
           if (floor.cell(x, y + s).ch === '+' || (floor.cell(x - 1, y).ch === '+')) return;
           var w = floor.cell(x + 1, y).ch === '+' ? 2 : 1, z = s < 0 ? y : y + 1, far = y; while (floor.cell(x, far).ch === '+') far -= s;
           [0, w].forEach(function (i) { kit.box(0.09, DOOR + 0.08, 0.09, x + i, 0, z, '#30586a'); }); kit.box(w + 0.09, 0.1, 0.09, x + w / 2, DOOR, z, '#30586a');
-          sign(floor.roomName(x, far), ACCENT[roomOf(x, far)] || '#51789d', x + w / 2, z + s * 0.035, s);
+          var words = floor.roomName(x, far), colour = ACCENT[roomOf(x, far)] || '#51789d';
+          sign(words, colour, x + w / 2, z + s * 0.035, s);
+          if (roomOf(x, y + s) !== 'corridor') return;
+          // along the corridor a flat sign is seen edge-on, so one sticks out of the wall as well
+          var a = x + w / 2, b = z + s * 0.5; kit.box(0.05, 0.27, 0.86, a, 2.29, b, '#0c2f38', { r: 0.004 }); kit.box(0.03, 0.2, 0.03, a, 2.56, b, '#30586a');
+          [-1, 1].forEach(function (e) { sign(words, colour, a + e * 0.027, b, 0, e, 0.84, 0.24, 2.425); });
         });
       }
-      function sign(words, colour, x, z, s) {
-        var m = new T.Mesh(new T.PlaneGeometry(1.5, 0.3), new T.MeshBasicMaterial({ map: picture(640, 128, function (g, w, h) { g.fillStyle = '#0c2f38'; g.fillRect(0, 0, w, h); g.fillStyle = colour; g.fillRect(0, 0, 18, h); g.fillStyle = '#ffffff'; g.font = '500 60px Outfit, system-ui, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText(words, w / 2 + 9, h / 2 + 4, w - 60); }) }));
-        m.position.set(x, 2.46, z); if (s < 0) m.rotation.y = Math.PI; scene.add(m);
+      function sign(words, colour, x, z, s, side, w, h, y) {   // s: which way it looks, up or down the map; side: to the left or the right instead
+        var m = new T.Mesh(new T.PlaneGeometry(w || 1.5, h || 0.3), new T.MeshBasicMaterial({ map: picture(w ? 448 : 640, 128, function (g, w, h) { g.fillStyle = '#0c2f38'; g.fillRect(0, 0, w, h); g.fillStyle = colour; g.fillRect(0, 0, 18, h); g.fillStyle = '#ffffff'; g.font = '500 60px Outfit, system-ui, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText(words, w / 2 + 9, h / 2 + 4, w - 60); }) }));
+        m.position.set(x, y || 2.46, z); m.rotation.y = side ? side * Math.PI / 2 : s < 0 ? Math.PI : 0; scene.add(m);
       }
 
       /* the view from the windows */
@@ -213,13 +221,14 @@
     }
 
     /* ---------- the furniture, the guide, the diamonds ---------- */
-    var things = [], marks = [], guide = null, coat = null;
+    var things = [], marks = [], gems = {}, guide = null, coat = null;
     function sprite(name) {   // a picture from the map, standing up: for furniture that has no model yet
       var rows = o.data.sprites[name], w = rows[0].length, h = rows.length;
       return { t: picture(w, h, function (g) { rows.forEach(function (r, y) { for (var x = 0; x < w; x++) if (r[x] !== '.') { g.fillStyle = o.data.palette[r[x]]; g.fillRect(x, y, 1, 1); } }); }, false), w: w / 16, h: h / 16 };
     }
     function furnish() {
-      var M = root.LabModels, rooms = {}, gold = new T.MeshStandardMaterial({ color: col('#f0b93a'), emissive: col('#b9791a'), roughness: 0.25, metalness: 0.2, flatShading: true });
+      var M = root.LabModels, rooms = {}, gem = function (c, e) { return new T.MeshStandardMaterial({ color: col(c), emissive: col(e), roughness: 0.25, metalness: 0.2, flatShading: true }); };
+      gems.open = gems.next = gem('#f0b93a', '#b9791a'); gems.done = gem('#58b980', '#1f7a4a'); gems.coming = gem('#aab7be', '#64747d');
       floor.objects.forEach(function (q) {
         var kit = rooms[q.room] || (rooms[q.room] = Kit(mats)), cx = q.x + q.w / 2, cz = q.y + q.h / 2, high = 1, f = M.models[q.kind.sprite];
         if (q.kind.role === 'guide') { guide = robot(); guide.g.position.set(cx, 0, cz); scene.add(guide.g); high = 1.45; }
@@ -232,7 +241,7 @@
           var s = sprite(q.kind.sprite), m = new T.Sprite(new T.SpriteMaterial({ map: s.t, alphaTest: 0.5 })); m.scale.set(s.w, s.h, 1); m.position.set(cx, s.h / 2, cz); scene.add(m); high = s.h;
         }
         things.push({ o: q, high: high, x: cx, z: cz });
-        if (q.kind.station) { var d = new T.Mesh(new T.OctahedronGeometry(0.11), gold); d.scale.y = 1.35; d.position.set(cx, Math.min(HIGH - 0.35, high + 0.38), cz + 0.05); d.userData.y = d.position.y; scene.add(d); marks.push(d); }
+        if (q.kind.station) { var d = new T.Mesh(new T.OctahedronGeometry(0.11), gems.open); d.position.set(cx, Math.min(HIGH - 0.35, high + 0.38), cz + 0.05); d.userData.y = d.position.y; d.userData.o = q; scene.add(d); marks.push(d); }
       });
       for (var r in rooms) scene.add(rooms[r].done(true));
     }
@@ -269,6 +278,9 @@
         if (refused(me.x + dx / n, me.z + dz / n)) { rest(); o.blocked(); break; }
         if (fits(me.x + dx / n, me.z)) me.x += dx / n;
         if (fits(me.x, me.z + dz / n)) me.z += dz / n;
+        else for (var s = -1; s <= 1; s += 2) if (fits(me.x + s * 0.4, me.z + dz / n)) {   // an opening a little to one side, as a door is: slip in
+          var k = s * Math.min(0.4, Math.abs(dz / n)); if (fits(me.x + k, me.z)) me.x += k; break;
+        }
       }
       return Math.hypot(me.x - was[0], me.z - was[1]);
     }
@@ -279,6 +291,7 @@
       return true;
     }
     function follow(path, then) {   // path is a list of directions, as floor.path() gives it
+      ready();
       var x = Math.floor(me.x), y = Math.floor(me.z), all = [[me.x, me.z]], out = [], i = 0, j;
       if (path.length) all.push([x + 0.5, y + 0.5]);
       path.forEach(function (d) { x += DIRS[d][0]; y += DIRS[d][1]; all.push([x + 0.5, y + 0.5]); });
@@ -297,7 +310,12 @@
       if (l && l < 0.88) { nx = me.x + nx / l * (0.88 - l); nz = me.z + nz / l * (0.88 - l); if (fits(nx, nz) && Math.floor(nx) === Math.floor(me.x) && Math.floor(nz) === Math.floor(me.z)) { bx = nx; bz = nz; } }
       return { x: bx, z: bz, yaw: Math.atan2(-(tx - me.x), -(tz - me.z)), pitch: Math.atan2(Math.min(1.35, t.high * 0.8) - EYE, Math.max(0.8, Math.hypot(tx - me.x, tz - me.z))) * 0.8 };
     }
-    function face(q, then) { look = aim(q); if (!look) return then && then(); if (o.calm()) { me.x = look.x; me.z = look.z; me.yaw = look.yaw; me.pitch = look.pitch; look = null; o.moved(); wake(); return then && then(); } look.then = then; look.t = 0; wake(); }
+    function face(q, then) { ready(); look = aim(q); if (!look) return then && then(); if (o.calm()) { me.x = look.x; me.z = look.z; me.yaw = look.yaw; me.pitch = look.pitch; look = null; o.moved(); wake(); return then && then(); } look.then = then; look.t = 0; wake(); }
+    function glance(q) {   // turn to a thing without going there, or, with nothing given, to the door the student has to take
+      if (o.calm()) return;
+      var d = floor.coatDoor, a = q ? aim(q) : { yaw: Math.atan2(me.x - d[0] - 0.5, me.z - d[1] - 0.5), pitch: -0.05 }; if (!a) return;
+      look = { x: me.x, z: me.z, yaw: a.yaw, pitch: Math.max(-0.12, a.pitch), t: 0, slow: 4.5 }; wake();
+    }
     function step(dt) {
       var calm = o.calm(), go = 0, side = 0, turn = 0, moved = 0;
       if (walk) {
@@ -325,7 +343,7 @@
         if (go) me.pitch = near(me.pitch, -0.06, 1.5, dt);
       } else pulse = 0.35;
       if (look) {
-        look.t += dt; me.yaw = round(me.yaw + round(look.yaw - me.yaw) * (1 - Math.exp(-9 * dt))); me.pitch = near(me.pitch, look.pitch, 9, dt); me.x = near(me.x, look.x, 6, dt); me.z = near(me.z, look.z, 6, dt);
+        look.t += dt; me.yaw = round(me.yaw + round(look.yaw - me.yaw) * (1 - Math.exp(-(look.slow || 9) * dt))); me.pitch = near(me.pitch, look.pitch, look.slow || 9, dt); me.x = near(me.x, look.x, 6, dt); me.z = near(me.z, look.z, 6, dt);
         if (look && look.then && (Math.abs(round(look.yaw - me.yaw)) < 0.25 || look.t > 0.6)) { var f = look.then; look.then = null; f(); }
         if (look && look.t > 1.2) look = null;
       }
@@ -334,13 +352,67 @@
       return moved > 0 || !!(go || side || turn || held.length || walk || look || owed.go || owed.turn);
     }
     function hold(list) {
+      if (list.length) ready();
       var more = list.filter(function (d) { return held.indexOf(d) < 0; }); held = list.slice(); if (more.length) { walk = null; look = null; }
       if (o.calm() && more.length) { again = 0.35; more.forEach(nudge); } wake();
     }
-    function nudge(d) { look = null; if (d === 'up') owed.go = 1; else if (d === 'down') owed.go = -1; else if (d === 'left') owed.turn = Math.PI / 6; else if (d === 'right') owed.turn = -Math.PI / 6; else move((d === 'sider' ? 1 : -1) * Math.cos(me.yaw), (d === 'sider' ? -1 : 1) * Math.sin(me.yaw)); wake(); }
-    function turnBy(dx, dy) { look = null; me.yaw = round(me.yaw + dx); me.pitch = Math.max(-1.1, Math.min(0.8, me.pitch + dy)); o.moved(); wake(); }
-    function place(x, y, dir) { rest(); me.x = x + 0.5; me.z = y + 0.5; me.yaw = YAW[dir] || 0; me.pitch = -0.05; wake(); }
+    function nudge(d) { ready(); look = null; if (d === 'up') owed.go = 1; else if (d === 'down') owed.go = -1; else if (d === 'left') owed.turn = Math.PI / 6; else if (d === 'right') owed.turn = -Math.PI / 6; else move((d === 'sider' ? 1 : -1) * Math.cos(me.yaw), (d === 'sider' ? -1 : 1) * Math.sin(me.yaw)); wake(); }
+    function turnBy(dx, dy) {
+      if (stage && stage.to) { stage.spin = Math.max(-1, Math.min(1, stage.spin + dx * 1.6)); return wake(); }   // at a bench a drag turns what hovers there
+      ready(); look = null; me.yaw = round(me.yaw + dx); me.pitch = Math.max(-1.1, Math.min(0.8, me.pitch + dy)); o.moved(); wake();
+    }
+    function place(x, y, dir) { ready(); rest(); me.x = x + 0.5; me.z = y + 0.5; me.yaw = YAW[dir] || 0; me.pitch = -0.05; wake(); }
     function direction() { var a = round(me.yaw), b = 'up', c = 9; for (var d in YAW) if (Math.abs(round(a - YAW[d])) < c) { c = Math.abs(round(a - YAW[d])); b = d; } return b; }
+
+    /* ---------- at a station's bench ----------
+       bench(q, build, pose) puts the camera in front of the thing q. build(tools) makes what hovers above it: a group;
+       update(pose(), seconds, calm), called before every picture, which only moves, turns, shows and hides; and reset(), called
+       when the student comes back. leave() goes back to where the student stood. */
+    var stage = null, foes = {};
+    function depth(q, d) {   // how far one can step back from the thing on this side
+      var x = q.x + q.w / 2, z = q.y + q.h / 2, dx = DIRS[d][0], dz = DIRS[d][1], l = (dx ? q.w : q.h) / 2, r = 0;
+      while (r < 1.8 && !solid(x + dx * (l + r + 0.25), z + dz * (l + r + 0.25))) r += 0.05;
+      return r;
+    }
+    function bench(q, build, pose) {
+      if (stage) drop();
+      rest();
+      var side = 'down', d, r = depth(q, side), x = q.x + q.w / 2, z = q.y + q.h / 2;
+      if (r < 1.2) for (d in DIRS) if (depth(q, d) > r + 0.1) { r = depth(q, d); side = d; }
+      var far = (DIRS[side][0] ? q.w : q.h) / 2 + r, a = Math.atan2(DIRS[side][0], DIRS[side][1]), id = q.kind.station, foe = foes[id] || (foes[id] = build({ T: T, col: col, mats: mats, picture: picture, kit: function () { return Kit(mats); } }));   // built once and kept
+      if (foe.reset) foe.reset();
+      foe.group.position.set(x, 0, z); foe.group.rotation.y = a; scene.add(foe.group);
+      foe.group.traverse(function (m) { if (m.material && m.material.isMeshStandardMaterial) m.material.envMapIntensity = 0.58; });
+      var l = Math.hypot(me.x - x, me.z - z);
+      stage = { o: q, foe: foe, pose: pose, spin: 0, x: x, z: z, k: 0, to: 1, a: a, r: far, y: 1.66, fov: cam.fov,
+        from: { a: a + round(Math.atan2(me.x - x, me.z - z) - a), r: l, y: EYE, yaw: me.yaw, pitch: me.pitch } };
+      // from afar, or where nobody sees it, there is no flight around the bench
+      if (o.calm() || l >= 3 || !o.canvas.clientWidth) { stage.k = 1; stage.cut = true; if (!o.calm() && o.veil) o.veil(); }
+      wake();
+    }
+    function frameOf() {   // the opening of the lens that shows the bench top and what hovers above it
+      return 2 * Math.atan(Math.max(1.72, 1.36 / cam.aspect) / 2 / stage.r) * 180 / Math.PI;
+    }
+    function stand() {   // the camera on its way around the bench, or in front of it
+      var k = ease(stage.k), f = stage.from, a = f.a + (stage.a - f.a) * k, r = f.r + (stage.r - f.r) * k, x = stage.x + Math.sin(a) * r, z = stage.z + Math.cos(a) * r, y = f.y + (stage.y - f.y) * k;
+      var yaw = Math.atan2(x - stage.x, z - stage.z), pitch = Math.atan2(1.42 - y, r);
+      cam.position.set(x, y, z); cam.rotation.set(f.pitch + (pitch - f.pitch) * k, f.yaw + round(yaw - f.yaw) * k, 0);
+      var fov = plain() + (frameOf() - plain()) * k; if (Math.abs(fov - stage.fov) > 0.01) { stage.fov = fov; lens(); }
+    }
+    function glide(dt) {
+      if (stage.spin) { stage.spin = Math.abs(stage.spin) < 0.01 || o.calm() ? 0 : near(stage.spin, 0, 1.6, dt); stage.foe.group.rotation.y = stage.a + stage.spin; }   // and it swings back
+      if (stage.k === stage.to) return !!stage.spin;
+      stage.k = stage.to ? Math.min(1, stage.k + dt / 0.95) : Math.max(0, stage.k - dt / 0.6);
+      if (!stage.to && !stage.k) drop();
+      return true;
+    }
+    function leave() {
+      if (!stage) return;
+      if (stage.cut) { if (!o.calm() && o.veil) o.veil(); drop(); } else stage.to = 0;
+      wake();
+    }
+    function drop() { scene.remove(stage.foe.group); stage = null; lens(); dirty = true; }
+    function ready() { if (stage && !stage.to) drop(); }   // whoever moves on while the camera is still going back has left
 
     /* ---------- what is ahead, and what is under a tap ---------- */
     function ahead() {
@@ -370,40 +442,72 @@
     /* ---------- the small map ---------- */
     var mini = o.mini && o.mini.getContext('2d'), ground = null;
     function chart() {
-      if (!mini) return;
+      if (!mini || o.mini.hidden) return;
       var S = 6, w = floor.w * S, h = floor.h * S;
       if (!ground) {
         o.mini.width = w; o.mini.height = h; ground = document.createElement('canvas'); ground.width = w; ground.height = h; var g = ground.getContext('2d');
         for (var y = 0; y < floor.h; y++) for (var x = 0; x < floor.w; x++) if (open(x, y)) { var c = floor.cell(x, y); g.fillStyle = c.obj && c.obj.kind.role !== 'guide' ? '#8ea3ad' : c.room === 'corridor' || c.ch === '+' ? '#c3d0d6' : '#f1f5f6'; g.fillRect(x * S, y * S, S, S); }
-        floor.objects.forEach(function (q) { if (!q.kind.station) return; g.fillStyle = '#e3a51f'; g.beginPath(); var a = (q.x + q.w / 2) * S, b = (q.y + 0.5) * S; g.moveTo(a, b - 7); g.lineTo(a + 7, b); g.lineTo(a, b + 7); g.lineTo(a - 7, b); g.fill(); });
       }
       mini.clearRect(0, 0, w, h); mini.drawImage(ground, 0, 0);
+      marks.forEach(function (m) {
+        var q = m.userData.o, is = o.state(q.kind.station), a = (q.x + q.w / 2) * S, b = (q.y + 0.5) * S, r = is === 'next' ? 10 : 7;
+        mini.fillStyle = is === 'done' ? '#2f9a63' : is === 'coming' ? '#75868f' : '#e3a51f'; mini.beginPath(); mini.moveTo(a, b - r); mini.lineTo(a + r, b); mini.lineTo(a, b + r); mini.lineTo(a - r, b); mini.fill();
+        if (is === 'next') { mini.strokeStyle = '#0c2f38'; mini.lineWidth = 2; mini.stroke(); }
+      });
       mini.save(); mini.translate(me.x * S, me.z * S); mini.rotate(-me.yaw); mini.fillStyle = 'rgba(11,90,110,.25)'; mini.beginPath(); mini.moveTo(0, 0); mini.arc(0, 0, 26, -Math.PI / 2 - 0.65, -Math.PI / 2 + 0.65); mini.fill(); mini.fillStyle = '#d9402f'; mini.beginPath(); mini.moveTo(0, -10); mini.lineTo(7, 7); mini.lineTo(0, 3); mini.lineTo(-7, 7); mini.fill(); mini.restore();
     }
 
-    /* ---------- the picture: every frame while something moves, now and then for the diamonds, not at all when out of sight ---------- */
-    var on = false, asked = 0, last = 0, drawn = 0, dirty = true, slow = 0, frames = 0, inView = true;
+    /* ---------- the picture: every frame while something moves, now and then for the diamonds, not at all when out of sight
+       or when nobody has touched anything for a while ---------- */
+    var stirred = performance.now(), clock = 0, rest30 = REST, on = false, asked = 0, last = 0, drawn = 0, dirty = true, slow = 0, frames = 0, inView = true;
     if (root.IntersectionObserver) new IntersectionObserver(function (e) { inView = e[e.length - 1].isIntersecting; if (inView) wake(); }).observe(o.canvas);
     function wake() { dirty = true; if (on && !asked) { last = performance.now(); asked = requestAnimationFrame(frame); } }
     function render(now) {
       var calm = o.calm();
-      cam.position.set(me.x, EYE + (calm ? 0 : Math.sin(steps * 4.6) * 0.018), me.z); cam.rotation.set(me.pitch, me.yaw, 0);
+      if (stage) stand(); else { cam.position.set(me.x, EYE + (calm ? 0 : Math.sin(steps * 4.6) * 0.018), me.z); cam.rotation.set(me.pitch, me.yaw, 0); }
+      if (stage) stage.foe.update(stage.pose(), clock, calm);
       if (coat) coat.visible = !o.coat();
-      marks.forEach(function (m, i) { m.rotation.y = calm ? 0.5 : now / 900 + i; m.position.y = m.userData.y + (calm ? 0 : Math.sin(now / 600 + i) * 0.035); });
-      if (guide) { guide.g.rotation.y = Math.atan2(me.x - guide.g.position.x, me.z - guide.g.position.z); guide.body.position.y = calm ? 0 : Math.sin(now / 700) * 0.025; guide.face.material.map = guide.faces[o.guide.smile ? 1 : 0]; }
+      marks.forEach(function (m, i) { 
+        // open, done or still to come; the next one is larger; close by, the label takes over
+        var is = o.state(m.userData.o.kind.station), d = Math.hypot(m.position.x - me.x, m.position.z - me.z);
+        m.visible = !(stage && m.userData.o === stage.o) && d > 2.1; m.material = gems[is] || gems.open; m.scale.setScalar(is === 'next' ? 1.4 : is === 'coming' ? 0.8 : 1); m.scale.y *= 1.35;
+        m.rotation.y = calm ? 0.5 : clock * 1.1 + i; m.position.y = m.userData.y + (calm ? 0 : Math.sin(clock * 1.7 + i) * 0.035);
+      });
+      if (guide) { guide.g.rotation.y = Math.atan2(me.x - guide.g.position.x, me.z - guide.g.position.z); guide.body.position.y = calm ? 0 : Math.sin(clock * 1.43) * 0.025; guide.face.material.map = guide.faces[o.guide.smile ? 1 : 0]; }
       gl.render(scene, cam); chart(); drawn = now; dirty = false;
     }
     function frame(now) {
       asked = 0; if (!on || !inView) return;
+      if (now - last < 10) { asked = requestAnimationFrame(frame); return; }   // a screen of 120 pictures a second gets every other one
       var dt = Math.min((now - last) / 1000, 0.1), took = now - last; last = now;
-      var active = step(dt), calm = o.calm();
-      if (active || dirty || now - drawn > 45) render(now);
-      if (active && took < 400) {   // a slow phone gets fewer pixels, not fewer frames
-        slow += took; if (++frames === 40) { if (slow / frames > 34 && ratio > 0.75) { ratio = Math.max(0.75, ratio * 0.75); gl.setPixelRatio(ratio); dirty = true; } slow = frames = 0; }
+      var active = stage ? glide(dt) : step(dt), calm = o.calm(), still = calm || now - stirred > (o.reading() ? READING : rest30);
+      if (!still) clock += dt;
+      if (cover.x !== cover.tx || cover.y !== cover.ty) {
+        cover.x = calm || Math.abs(cover.tx - cover.x) < 0.5 ? cover.tx : near(cover.x, cover.tx, 9, dt); cover.y = calm || Math.abs(cover.ty - cover.y) < 0.5 ? cover.ty : near(cover.y, cover.ty, 9, dt); lens(); active = true;
       }
-      if (on && !asked && (active || dirty || !calm)) asked = requestAnimationFrame(frame);
+      if (active && took < 400) {   // a slow phone gets fewer pixels, not fewer pictures; one that saves power at 30 a second is not slow
+        slow += took; if (++frames === 40) { if (slow / frames > 45 && less > 0.4) { less *= 0.75; sharp(); dirty = true; } slow = frames = 0; }
+      }
+      if (active || dirty || (!still && now - drawn > (stage ? 24 : 45))) render(now);
+      if (on && !asked && (active || dirty || !still)) asked = requestAnimationFrame(frame);
     }
-    function size(w, h) { gl.setSize(w, h); cam.aspect = w / h; cam.fov = w / h > 1.5 ? 60 : 66; cam.updateProjectionMatrix(); wake(); }
+    var wide = 1, high = 1, less = 1, cover = { x: 0, y: 0, tx: 0, ty: 0 };
+    function sharp() { gl.setPixelRatio(Math.max(0.5, Math.min(root.devicePixelRatio || 1, 2, Math.sqrt(PIXELS / (wide * high))) * less)); }
+    function size(w, h) {
+      if (w === wide && h === high) return;
+      wide = w; high = h; sharp(); gl.setSize(w, h); lens();
+      if (on) render(performance.now());   // at once: a canvas that changes size is empty until it is drawn again
+    }
+    function plain() {   // 60 degrees from top to bottom, but from left to right never under 58, a tunnel, nor over 90, a door viewer
+      var D = Math.PI / 180, a = Math.max(58 * D, Math.min(90 * D, 2 * Math.atan(Math.tan(30 * D) * wide / high)));
+      return 2 * Math.atan(Math.tan(a / 2) * high / wide) / D;
+    }
+    function lens() {
+      cam.aspect = wide / high; cam.fov = stage ? stage.fov : plain();
+      // what a text covers at the right or at the lower edge does not count: the middle of the view is the middle of what is left
+      if (cover.x || cover.y) cam.setViewOffset(wide, high, cover.x / 2, cover.y / 2, wide, high); else if (cam.view) cam.clearViewOffset();
+      cam.updateProjectionMatrix();
+    }
 
     shell(); furnish();
     scene.traverse(function (m) { if (m.material && m.material.isMeshStandardMaterial) m.material.envMapIntensity = 0.58; });
@@ -411,12 +515,16 @@
     return {
       me: me, size: size, place: place, hold: hold, nudge: nudge, turnBy: turnBy, walk: follow, face: face, ahead: ahead, pick: pick, direction: direction, stop: rest, wake: wake,
       at: function () { return [Math.floor(me.x), Math.floor(me.z)]; },
-      busy: function () { return !!(walk || look || held.length || owed.go || owed.turn); },
+      busy: function () { return !!(walk || look || held.length || owed.go || owed.turn || (stage && stage.k !== stage.to)); },
+      glance: glance, bench: bench, leave: leave, staged: function () { return stage ? { k: stage.k, to: stage.to, cut: !!stage.cut } : null; },
+      cover: function (right, down) { if (right === cover.tx && down === cover.ty) return; cover.tx = right; cover.ty = down; wake(); },
+      rest: function (ms) { rest30 = ms; },   // for the tests
+      stir: function () { stirred = performance.now(); if (!asked) wake(); },
       show: function (yes) { on = yes; if (yes) wake(); },
       where: function (q) { cam.updateMatrixWorld(); var t = things.filter(function (k) { return k.o === q; })[0], v = new T.Vector3(t.x, t.high * 0.6, t.z).project(cam); return v.z < 1 ? [(v.x + 1) / 2, (1 - v.y) / 2] : null; },   // for the tests
       pace: function (n) { pace = n; },   // so that the tests need not wait for every walk
       push: function (l) { move(-Math.sin(me.yaw) * l, -Math.cos(me.yaw) * l); },
-      info: function () { return gl.info.render; }
+      yaw: YAW, info: function () { return { calls: gl.info.render.calls, triangles: gl.info.render.triangles, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures, programs: gl.info.programs.length, frame: gl.info.render.frame }; }
     };
   }
   root.LabPov = { make: make, can: function () { return !!(root.THREE && root.LabModels); } };

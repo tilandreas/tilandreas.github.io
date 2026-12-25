@@ -11,6 +11,7 @@ the lab.
 | Question | Answer |
 | --- | --- |
 | Look | In 3D through the student's own eyes, since 25 December 2026. The flat pixel art seen from above stays as the map view |
+| Size | The lab fills the window under the banner, since 25 December 2026, with a button for the full screen. Everything else lies over it |
 | Depth of the four new stations, first version | Tour and quiz only: walk up, read what happens there, answer questions |
 | First pull request | This plan |
 | Cloning methods | Gibson, restriction, Golden Gate |
@@ -40,16 +41,18 @@ are generic machines of a type, as in the FPLC trainer.
   the guide. Machines the lab did not supply are drawn to match.
 - Pixel art is kept as text in `_src/lab-world/art/`, palette characters per pixel, so every pixel is reviewable
   in a diff. Up to sixty-two colours, listed in `palette.txt`.
-- Page title and the gold rule under it follow the site. The world sits in a frame on the page, not
-  full-bleed.
+- The banner of the site stays at the top, and the lab fills the rest of the window. The page title and its gold rule
+  show while it loads, and on the plain page of a browser that cannot draw.
 
 ## Controls
 
 - **Phone:** a d-pad under the left thumb and one action button under the right, both at least 44 px;
   also tap a spot on the floor to walk there, and tap a bench to walk up and talk.
 - **Keyboard:** arrow keys or WASD to walk, Enter or Space to talk, Escape to close a panel.
-- **List:** a "Go to a station" list under the world names every station and opens it directly. The
+- **List:** the button Stations opens a list that names every station and takes the student straight there. The
   world is never a condition for reaching the teaching.
+- **What next:** a line at the top left names the next thing to do, the coat or a station, and walks there when pressed.
+  It is a signpost, not a score.
 - Reduced motion: the camera snaps instead of easing, and idle animation stops.
 - In 3D: up and down walk, left and right turn, A and D step aside, a drag looks around, a tap walks there. The 3D view
   needs WebGL; without it, and with reduced motion, the page opens on the map. If the canvas cannot be drawn at all, the list and the station panels still work.
@@ -57,7 +60,7 @@ are generic machines of a type, as in the FPLC trainer.
 ## Accessibility
 
 The canvas is decoration. Every word a student has to read — tour text, questions, answers,
-explanations — lives in real HTML in the panel beneath or beside the world, reachable by keyboard and
+explanations — lives in real HTML over or beside the world, reachable by keyboard and
 readable by a screen reader. Nothing is taught only in pixels. The same rule as the FPLC trainer: every
 tap on the model can also be made from a list.
 
@@ -288,9 +291,9 @@ from any published game, and `virtual-lab.html` links to it.
 | 4 | The supplied sprite style, and the cloning bench | merged, live |
 | 5 | Protein expression station | merged, live |
 | 6 | The lab in 3D (`src/pov.js`, `src/models.js`), with the map as the second view | on a branch, for the lab to try |
+| 6b | The lab fills the window, and the two benches in 3D (`src/plasmid3d.js`, `src/flask3d.js`) | on the same branch |
 | 7 | SDS-PAGE station | to do |
 | 8 | Cryo-EM station | to do |
-| 9 | The two benches in 3D, if the lab wants it: they are still pixel art | to decide |
 
 One station per session, so each can be read against its sources on its own. Nothing merges to `main`
 without the lab's say-so.
@@ -326,9 +329,11 @@ Where things stand on 24 December 2026, at the end of the session that built the
   the **lab editor** (`c8593b31-2c9d-4de3-b6bc-e6fbf622607d`, built by `python3 build.py --editor`). Update both
   after a change, so the lab can try it before it goes live. Both were updated with the expression station.
 
-- **The 3D view** was built on 25 December 2026 on a branch and is not merged. It has a preview page of its own, "Lab
-  world 3D – preview", so the two pages above still show the lab as it is live. Update them once it is merged. It has
-  been seen only in headless Chrome without a graphics card: speed on a real phone is not known.
+- **The 3D view, the lab that fills the window and the two benches in 3D** were built on 25 December 2026 on a branch and
+  are not merged. They have a preview page of their own, "Lab world 3D – preview", so the two pages above still show the
+  lab as it is live. Update them once it is merged. All of it has been seen only in headless Chrome without a graphics
+  card. On a real phone, look at: speed, the thumb controls together with looking around, Android's Back button (it should
+  close a text or a bench first), and an iPad, where Full screen only takes the banner away on purpose.
 
 ### Starting a session on this
 
@@ -339,6 +344,7 @@ Read `.claude/CLAUDE.md`, then this file, then `README.md` in this folder. Then:
     node test/world.test.js && node test/cloning.test.js && node test/expression.test.js && node test/editor.test.js
     python3 test/walk.py desktop        # also phone, calm, nocanvas
     python3 test/pov.py desktop         # also phone, calm, nowebgl
+    python3 test/window.py pov touch    # also pov mouse, map touch, map mouse
     python3 test/cloning.py desktop     # also phone, nocanvas
     python3 test/expression.py desktop  # also phone, nocanvas
     python3 test/editor.py desktop      # also phone
@@ -372,7 +378,7 @@ page on a real phone. This needs the lab, not a session.
 Done, in the session that built the expression station: the shared half of `src/cloning.js` is now
 `src/bench.js` — the canvas and its wipe, the animation loop, the source marks, the quiz, the menu of jobs,
 the meter, the banner and the way back. A station module exports `make(bench)` and returns a scene: `height`,
-`paint`, `start`, `win`, `over`, `state` and `panel`. `src/cloning.js` and `src/expression.js` are each only
+`paint`, `pose`, `start`, `win`, `state` and `panel`, and a painter for the 3D lab (see the README). `src/cloning.js` and `src/expression.js` are each only
 their own scene, diagrams and panels. A third station should need no new machinery; if it does, add it to
 `bench.js` rather than to one station.
 

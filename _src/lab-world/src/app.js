@@ -1,4 +1,6 @@
-/* The page around the lab: drawing the map, walking, talking, the station list. The same lab in 3D is drawn by pov.js. */
+/* The page around the lab: drawing the map, walking, talking, the station list, the benches. The same lab in 3D is drawn by
+   pov.js. Where the lab can be drawn, it fills the window under the banner (the body has the class "game"), and the texts,
+   the buttons and the list lie over it. */
 (function () {
   'use strict';
   var data = JSON.parse(document.getElementById('data').textContent);
@@ -7,18 +9,24 @@
   var calmQuery = window.matchMedia('(prefers-reduced-motion: reduce)');
   var canvas = $('view'), pen = null;
   try { pen = canvas.getContext('2d'); } catch (e) { pen = null; }
+  var page = document.body.classList;
+  function game() { return page.contains('game'); }
+  function calm() { return calmQuery.matches; }
 
-  // Every visit and every reload starts fresh. Only the way to a station's own page and back keeps the coat and the ticks.
-  var KEY = 'lab-world-trip', saved = { coat: false, done: [], who: 'goggles' };
+  // Every visit and every reload starts fresh. Only the way to a station's own page and back keeps the coat, the ticks and the place.
+  var KEY = 'lab-world-trip', saved = { coat: false, done: [], who: 'goggles' }, trip = null;
+  var work = {};   // the jobs that are done at each bench, so that stepping away costs nothing
   try {
-    var trip = JSON.parse(sessionStorage.getItem(KEY)), entry = performance.getEntriesByType('navigation')[0];
+    var kept = JSON.parse(sessionStorage.getItem(KEY)), entry = performance.getEntriesByType('navigation')[0];
     sessionStorage.removeItem(KEY);
-    if (trip && entry && entry.type === 'back_forward') saved = { coat: !!trip.coat, done: trip.done, who: trip.who };
+    if (kept && kept.at && entry && entry.type === 'back_forward') { trip = kept; saved = { coat: !!kept.coat, done: kept.done, who: kept.who }; work = kept.work || {}; }
     localStorage.removeItem('lab-world-1');   // what an earlier version of this page kept
   } catch (e) { /* works without storage */ }
-  function keepForTheWayBack() { try { sessionStorage.setItem(KEY, JSON.stringify(saved)); } catch (e) { /* works without storage */ } }
+  function keepForTheWayBack() {
+    try { sessionStorage.setItem(KEY, JSON.stringify({ coat: saved.coat, done: saved.done, who: saved.who, work: work, at: [me.x, me.y, me.dir] })); } catch (e) { /* works without storage */ }
+  }
 
-  var me = { x: floor.start[0], y: floor.start[1], dir: 'up', move: null, path: [], then: null, foot: 0 };
+  var me = { x: trip ? trip.at[0] : floor.start[0], y: trip ? trip.at[1] : floor.start[1], dir: trip ? trip.at[2] : 'up', move: null, path: [], then: null, foot: 0 };
   var held = [];      // directions held down, the latest last
   var talk = null;    // the open text: { who, text, page, link, last }
 
@@ -29,26 +37,50 @@
     if (!pov && pen && window.LabPov && LabPov.can()) {
       pov = LabPov.make({
         canvas: $('pov'), mini: $('mini'), data: data, floor: floor, DIRS: DIRS, guide: guide,
-        calm: function () { return calmQuery.matches; }, coat: function () { return saved.coat; }, blocked: refuse,
+        calm: calm, coat: function () { return saved.coat; }, blocked: refuse, veil: veil, state: stateOf,
+        reading: function () { return !!(talk || scene || $('panel').open); },
         moved: function () { var at = pov.at(); me.x = at[0]; me.y = at[1]; me.dir = pov.direction(); status(); },
-        lost: function () { view3d(false); $('flip').hidden = true; }
+        lost: lost
       });
     }
     return pov;
+  }
+  /* The graphics card can drop the picture, above all on a phone that was busy with something else. The map, or the drawing of
+     the bench, takes over at once, and the 3D view is built again on a new canvas. */
+  var losses = 0, again3d = false;
+  function lost() {
+    var bench = scene && scene.solid ? scene : null, old = $('pov'), fresh = old.cloneNode(false);
+    if (bench) bench.solid = null;
+    view3d(false); pov = null; old.replaceWith(fresh); drag(fresh);
+    if (bench) bench.go.flat();
+    if (++losses > 2) { $('flip').hidden = true; return; }   // this one cannot carry it
+    setTimeout(function back() {
+      if (document.hidden) return document.addEventListener('visibilitychange', back, { once: true });
+      if (scene) again3d = true; else view3d(true);   // not in the middle of a bench
+    }, 600);
   }
   function view3d(yes) {   // where the student stands and looks is the same in both
     yes = !!(yes && buildPov());
     stop(); if (me.move) me.move = null;
     mode = yes ? 'pov' : 'map';
-    document.body.classList.toggle('pov', yes);
-    canvas.hidden = yes; $('pov').hidden = !yes; $('mini').hidden = !yes; $('prompt').hidden = true;
-    $('flip').textContent = yes ? 'Map view' : '3D view';
-    $('world').setAttribute('aria-label', (yes ? 'The lab in 3D. The up and down arrow keys walk, left and right turn' : 'The lab, seen from above. Arrow keys walk') + ', Enter looks at what is in front of you. Every station is also in the list Go to a station.');
+    page.toggle('pov', yes);
+    pictures(); $('prompt').hidden = true;
+    $('flip').lastChild.textContent = yes ? 'Map view' : '3D view';
+    $('world').setAttribute('aria-label', yes ? 'The lab in 3D' : 'The lab from above');
+    $('keyhelp').textContent = (yes ? 'The up and down arrow keys walk, left and right turn' : 'The arrow keys walk') + ', Enter looks at what is in front of you. Every station is also in the list under the button Stations.';
     $('keys').textContent = yes ? $('keys').dataset.pov : $('keys').dataset.map;
     var says = yes ? { up: 'Walk forward', left: 'Turn left', right: 'Turn right', down: 'Walk back' } : { up: 'Walk up', left: 'Walk left', right: 'Walk right', down: 'Walk down' };
     Array.prototype.forEach.call(document.querySelectorAll('.cross button'), function (b) { b.setAttribute('aria-label', says[b.dataset.d]); });
     if (pov) { pov.show(yes); if (yes) pov.place(me.x, me.y, me.dir); }
     fit(); status();
+  }
+  function pictures() {   // which of the three canvases shows: the map, the lab in 3D, or the drawing of a bench
+    var bench = !!scene && !scene.solid;
+    canvas.hidden = in3d() || bench; $('pov').hidden = !in3d() || bench; $('arena').hidden = !bench || !pen; $('mini').hidden = !in3d() || !!scene;
+  }
+  function veil() {   // a short dip into the dark when the picture jumps from one place to another
+    var v = $('veil'); v.className = 'on';
+    requestAnimationFrame(function () { requestAnimationFrame(function () { v.className = ''; }); });
   }
 
   /* ---------- drawing ---------- */
@@ -69,14 +101,15 @@
   function spriteAt(o) { var s = sheet[o.kind.role === 'guide' ? 'guide-' + guide.dir + '-' + guide.smile : o.kind.sprite]; return { s: s, x: o.x * T + Math.floor((o.w * T - s.width) / 2), y: (o.y + o.h) * T - s.height }; }
   function where() {   // the student's place in pixels, between two squares while walking
     var x = me.x * T, y = me.y * T;
-    if (me.move && !calmQuery.matches) { x -= DIRS[me.dir][0] * T * (1 - me.move.done); y -= DIRS[me.dir][1] * T * (1 - me.move.done); }
+    if (me.move && !calm()) { x -= DIRS[me.dir][0] * T * (1 - me.move.done); y -= DIRS[me.dir][1] * T * (1 - me.move.done); }
     return { x: Math.round(x), y: Math.round(y) };
   }
   function clamp(v, size, all) { return all <= size ? Math.floor((all - size) / 2) : Math.max(0, Math.min(all - size, v)); }
   function draw() {
     if (in3d()) return pov.wake();
-    if (!pen || !view.w) return;
-    var p = where(), vx = clamp(p.x + T / 2 - Math.floor(view.w / 2), view.w, floor.w * T), vy = clamp(p.y + T / 2 - Math.floor(view.h / 2), view.h, floor.h * T);
+    if (!pen || !view.w || scene) return;
+    var hid = covered(), wide = view.w - Math.ceil(hid.right / view.scale), free = view.h - Math.ceil(hid.down / view.scale);   // the student stays in the middle of what the text box leaves free
+    var p = where(), vx = clamp(p.x + T / 2 - Math.floor(wide / 2), wide, floor.w * T), vy = clamp(p.y + T / 2 - Math.floor(free / 2), free, floor.h * T);
     view.x = vx; view.y = vy;
     render(pen, vx, vy, view.w, view.h, p);
   }
@@ -112,22 +145,31 @@
       if (o.kind.tile) return o.cells.forEach(function (q) { var s = sheet[o.kind.sprite]; things.push({ base: q[1], s: s, x: q[0] * T, y: (q[1] + 1) * T - s.height }); });
       if (o.kind.role === 'coat' && saved.coat) { var e = sheet['coat-rack-empty'], a = spriteAt(o); return things.push({ base: o.y, s: e, x: a.x, y: a.y }); }
       var t = spriteAt(o); things.push({ base: o.y + o.h - 1, s: t.s, x: t.x, y: t.y });
-      if (o.kind.station) things.push({ base: 999, s: sheet.marker, x: Math.round((o.x + o.w / 2) * T - 5), y: t.y - 13 });
+      if (o.kind.station) things.push({ base: 999, s: sheet[{ done: 'marker-done', coming: 'marker-coming' }[stateOf(o.kind.station)] || 'marker'], x: Math.round((o.x + o.w / 2) * T - 5), y: t.y - 13 });
     });
     if (p) {
-      var frame = me.move && me.move.done < 0.75 && !calmQuery.matches ? 1 + me.foot : 0, s = sheet[person(saved.who, saved.coat, me.dir, frame)];
+      var frame = me.move && me.move.done < 0.75 && !calm() ? 1 + me.foot : 0, s = sheet[person(saved.who, saved.coat, me.dir, frame)];
       things.push({ base: p.y / T + 0.01, s: s, x: p.x + (T - s.width) / 2, y: p.y + T - s.height + 1 });
     }
     things.sort(function (a, b) { return a.base - b.base; });
     things.forEach(function (t) { pen.drawImage(t.s, t.x - vx, t.y - vy); });
   }
+  function covered() {   // how much of the picture is hidden, from the right or from the lower edge: by the open text or, on the map on an upright phone, by the arrows
+    var none = { right: 0, down: 0 }, w = $('world').getBoundingClientRect(), over = talk ? $('talk') : !in3d() && w.height > w.width ? $('pad') : null, r = over && over.getBoundingClientRect();
+    if (!game() || !r || !r.height) return none;
+    if (r.left > w.left + w.width * 0.4 && r.top < w.top + w.height * 0.4) return { right: w.right - r.left, down: 0 };   // on a phone on its side the text stands at the right
+    return { right: 0, down: Math.max(0, Math.min(w.height, w.bottom - r.top)) };
+  }
+  function shown() { var c = covered(); pov.cover(c.right, c.down); }
   function fit() {
-    var room = $('world').clientWidth;
-    if (!pen || !room) return;
-    if (in3d()) return pov.size(room, Math.round(Math.max(240, Math.min(window.innerHeight * (room >= 640 ? 0.72 : 0.42), room * (room >= 640 ? 0.64 : 0.86)))));
-    view.scale = room >= 640 ? 3 : 2;
-    var tall = Math.max(8 * T, Math.min(13 * T, Math.floor(window.innerHeight * (room >= 640 ? 0.68 : 0.36) / view.scale)));
-    view.w = Math.floor(room / view.scale); view.h = tall;
+    var w = $('world').clientWidth, h = $('world').clientHeight;
+    if (!pen || !w || !h) return;
+    if (in3d()) { shown(); pov.size(w, h); }
+    if (scene) return scene.go.fit();
+    if (in3d()) return;
+    // whole pixels of the art, as large as they can be while the picture is no wider than the floor and at least ten squares high
+    view.scale = Math.max(2, Math.min(Math.ceil(w / (floor.w * T)), Math.floor(h / (10 * T))));
+    view.w = Math.ceil(w / view.scale); view.h = Math.ceil(h / view.scale);
     canvas.width = view.w; canvas.height = view.h;
     canvas.style.width = view.w * view.scale + 'px'; canvas.style.height = view.h * view.scale + 'px';
     draw();
@@ -143,16 +185,22 @@
   }
   function nameOf(o) { return o.kind.name; }
   function put(el, text) { if (el.textContent !== text) el.textContent = text; }
+  var hovered = null;   // what the mouse points at
+  function label(o, remark) {   // the label in the picture: a thing one can look at, or only a remark
+    var words = remark || (o ? nameOf(o) : ''), b = $('prompt');
+    put(b.firstChild, words); put(b.lastChild, o && o === hovered ? 'Click' : 'Enter');
+    b.className = remark ? 'plain' : o && o.kind.station ? 'station' : ''; b.hidden = !words; b.setAttribute('aria-label', remark || 'Look at: ' + words);
+  }
   function status() {
-    if (in3d()) {   // the label in the picture follows at once; the line that is read aloud waits until the student stops
-      var near = talk ? null : ahead(), words = near ? nameOf(near) : '';
-      put($('prompt'), words); $('prompt').hidden = !words;
-      clearTimeout(status.later); if (pov.busy()) { status.later = setTimeout(status, 200); return; }
-    }
-    if (me.move && (me.path.length || held.length)) return;   // only say where you are once you stop
-    var o = ahead();
+    clearTimeout(status.later);
+    if (scene) return label(null);
+    var walking = me.move && (me.path.length || held.length), near = talk ? null : ahead();
+    if (in3d() || !walking) label(talk ? null : hovered || near);
+    // the label follows at once; the line that is read aloud waits until the student stops
+    if (in3d() && pov.busy()) { status.later = setTimeout(status, 200); return; }
+    if (walking) return;
     put($('room'), floor.roomName(me.x, me.y));
-    put($('front'), o ? 'Next to you: ' + nameOf(o) : '');
+    put($('front'), near ? 'Next to you: ' + nameOf(near) : '');
   }
 
   /* ---------- walking ---------- */
@@ -168,7 +216,7 @@
     me.x = x; me.y = y; me.foot = 1 - me.foot; me.move = { done: 0 };
     return true;
   }
-  function refuse() { stop(); open({ who: 'The guide', text: [data.talks.doorRefused] }); }   // at the door without a coat
+  function refuse() { stop(); open({ who: 'The guide', text: [data.talks.doorRefused], looks: [byRole('coat')] }); }   // at the door without a coat
   function stop() { me.path = []; me.then = null; held = []; if (pov) pov.stop(); marks(); }
   function next() {   // called when the student stands on a square
     if (me.path.length) { if (start(me.path.shift())) return; }
@@ -222,6 +270,7 @@
     var c = floor.cell(tx, ty);
     if (o && floor.talks(o)) { var p = floor.pathTo(me.x, me.y, o); if (p) return walkTo(p, function () { lookAt(o); }); }
     if (c && !c.solid) { var q = floor.path(me.x, me.y, function (x, y) { return x === tx && y === ty; }); if (q) walkTo(q); }
+    else if (o && (p = floor.pathTo(me.x, me.y, o))) walkTo(p, function () { if (in3d()) pov.face(o); });   // it has nothing to say, but the student may go there
   }
 
   function lookAt(o) {
@@ -232,84 +281,123 @@
   /* ---------- talking ---------- */
   function station(id) { return data.stations.filter(function (s) { return s.id === id; })[0]; }
   function el(tag, props, kids) { var e = document.createElement(tag); for (var k in props) if (k in e) e[k] = props[k]; else e.setAttribute(k, props[k]); (kids || []).forEach(function (c) { e.append(c); }); return e; }
+  /* A text: who says it, its pages, and perhaps a link at the end (link), what to do when it was read to the end (last), where
+     the focus goes afterwards (from), and in 3D what to look at during each page (looks). quiet leaves the focus alone. */
   function open(t, quiet) {
-    talk = t; t.page = 0; guide.smile = t.who === 'The guide' ? 1 : 0; show(quiet); draw(); $('prompt').hidden = true;
-    if (!quiet) { var r = $('talk').getBoundingClientRect(); if (r.bottom > window.innerHeight || r.top < 0) $('talk').scrollIntoView({ block: 'nearest', behavior: calmQuery.matches ? 'auto' : 'smooth' }); }
+    if (talk) close(true);
+    panel(false);
+    if (!t.from && $('pad').contains(document.activeElement)) t.from = document.activeElement;   // back to the button Look, for those who use it without seeing it
+    talk = t; t.page = 0; hovered = null; guide.smile = t.who === 'The guide' ? 1 : 0; show(quiet);
+    if (!quiet) guard(close);
+    if (!quiet) $('talk').scrollIntoView({ block: 'nearest' });   // it is in view already, unless the page is a document or very much enlarged
   }
   function show(quiet) {
     var t = talk, end = t.page === t.text.length - 1, moves = $('moves');
-    document.body.classList.add('talking'); $('talk').hidden = false;
-    $('who').textContent = t.who; $('says').textContent = t.text[t.page];
+    page.add('talking'); $('talk').hidden = false;
+    $('who').textContent = t.who; $('says').textContent = t.text[t.page]; $('says').scrollTop = 0;
     moves.textContent = '';
     if (!end) moves.append(el('button', { type: 'button', className: 'btn primary', textContent: 'Next', onclick: function () { t.page++; show(); } }));
     if (end && t.link) moves.append(el('a', { className: 'btn primary', href: t.link.href, textContent: t.link.label, onclick: keepForTheWayBack }));
     moves.append(el('button', { type: 'button', className: 'btn' + (end && !t.link ? ' primary' : ''), textContent: 'Close', onclick: function () { close(); } }));
     if (t.page) moves.append(el('button', { type: 'button', className: 'btn', textContent: 'Back', onclick: function () { t.page--; show(); } }));
     if (t.text.length > 1) moves.append(el('span', { className: 'small', textContent: (t.page + 1) + ' of ' + t.text.length }));
+    if (long()) $('says').tabIndex = 0; else $('says').removeAttribute('tabindex');
     if (!quiet) moves.firstChild.focus({ preventScroll: true });
+    if (in3d()) { shown(); if (t.looks) pov.glance(t.looks[t.page]); }
+    draw(); status();
     if (end && t.last) { var f = t.last; t.last = null; f(); }
   }
+  function long() { return $('says').scrollHeight > $('says').clientHeight + 1; }   // more words than fit: they scroll, and so do the arrow keys
   function close(walking) {
     if (!talk) return;
-    var from = talk.from, inside = $('talk').contains(document.activeElement);
-    talk = null; guide.dir = 'down'; guide.smile = 0; draw(); $('talk').hidden = true; document.body.classList.remove('talking'); status();
-    if (walking !== true && from) from.focus();
+    var t = talk, inside = $('talk').contains(document.activeElement);
+    talk = null; guide.dir = 'down'; guide.smile = 0; $('talk').hidden = true; page.remove('talking'); guard(null);
+    if (in3d()) { shown(); if (t.looks && walking !== true) pov.glance(saved.coat ? null : byRole('coat')); }   // without a coat the door is no use yet
+    draw(); status();
+    if (walking !== true && t.from) t.from.focus({ preventScroll: true });
     else if (inside && pen) $('world').focus({ preventScroll: true });
   }
+
   /* ---------- a station with a scene of its own ---------- */
   var scene = null;
   function benchFor(s) { return s.scene && window.LabBench && data[s.scene] ? { cloning: window.LabCloning, expression: window.LabExpression }[s.scene] : null; }
   function enterScene(s, from, station) {
-    stop(); close(true);
-    document.body.classList.add('scene');
-    $('world').hidden = true; $('state').hidden = true; $('listcard').hidden = true;
-    $('arena').hidden = !pen; $('battle').hidden = false;
-    scene = { id: s.id, from: from };
+    stop(); close(true); panel(false); if (!game()) $('panel').hidden = true;
+    var thing = byStation(s.id), solid = in3d() && thing && window.LabStage && LabStage[s.scene];
+    page.add('scene'); $('battle').hidden = false; $('battle').scrollTop = 0;
+    $('leave').hidden = !pen; $('stations').hidden = true; $('world').tabIndex = -1; $('world').setAttribute('aria-hidden', 'true');
+    scene = { id: s.id, from: from, solid: solid };
     scene.go = LabBench.open({
-      station: station, data: data[s.scene], look: data.look, panel: $('battle'), arena: $('arena'), sheet: sheet,
-      calm: function () { return calmQuery.matches; },
+      station: station, data: data[s.scene], done: work[s.id] || (work[s.id] = {}), look: data.look, panel: $('battle'), arena: $('arena'), sheet: sheet, calm: calm,
+      solid: solid ? function () { pov.stir(); pov.wake(); } : null,   // in 3D there is nothing to draw here: pov.js asks for the pose before every picture
       person: function () { return person(saved.who, saved.coat, 'up', 0); },
-      onWin: function () { if (saved.done.indexOf(s.id) < 0) { saved.done.push(s.id); list(); } },
+      onWin: function () { delete work[s.id]; if (saved.done.indexOf(s.id) < 0) { saved.done.push(s.id); list(); aim(); } },
       onLeave: leaveScene
     });
-    $('battle').scrollIntoView({ block: 'nearest', behavior: calmQuery.matches ? 'auto' : 'smooth' });
+    pictures(); fit(); status();
+    if (solid) pov.bench(thing, solid, scene.go.pose);
+    $('battleHead').focus({ preventScroll: true }); if (!game()) $('battle').scrollIntoView({ block: 'start' });
+    guard(function () { leaveScene(null); });
   }
   function leaveScene(text) {
     if (!scene) return;
-    var was = scene; scene.go.close(); scene = null;
-    document.body.classList.remove('scene');
-    $('world').hidden = false; $('state').hidden = false; $('listcard').hidden = false;
-    $('arena').hidden = true; $('battle').hidden = true; $('battle').textContent = '';
-    fit(); status();
-    // the bench was long, so the page is scrolled past the lab: bring it back before saying anything
-    if (pen) $('frame').scrollIntoView({ block: 'start', behavior: calmQuery.matches ? 'auto' : 'smooth' });
-    if (text && text.length) open({ who: station(was.id).name, text: text, from: was.from }, true);
-    if (was.from) was.from.focus(); else if (pen) $('world').focus({ preventScroll: true });
+    var was = scene; scene.go.close(); scene = null; guard(null); $('panel').hidden = false;
+    if (was.solid) pov.leave();
+    if (again3d) { again3d = false; view3d(true); }
+    page.remove('scene'); $('battle').hidden = true; $('battle').textContent = '';
+    $('leave').hidden = true; $('stations').hidden = false; $('world').tabIndex = 0; $('world').removeAttribute('aria-hidden');
+    pictures(); fit(); draw(); status();
+    if (text && text.length) open({ who: station(was.id).name, text: text, from: was.from });
+    else if (was.from) was.from.focus({ preventScroll: true });
+    else if (pen) $('world').focus({ preventScroll: true });
   }
 
   function openStation(id, from) {
+    if (scene) { scene.from = null; leaveScene(null); }
     var s = station(id), bench = benchFor(s);
     if (bench) return enterScene(s, from, bench);
-    open({ who: s.name, text: s.text, link: s.link, from: from, last: function () { if (s.ready && saved.done.indexOf(id) < 0) { saved.done.push(id); list(); } } });
+    open({ who: s.name, text: s.text, link: s.link, from: from, last: function () { if (s.ready && saved.done.indexOf(id) < 0) { saved.done.push(id); list(); aim(); draw(); } } });
   }
   var roles = {
     guide: function () { guide.dir = { up: 'down', down: 'up', left: 'right', right: 'left' }[me.dir]; open({ who: 'The guide', text: guideText() }); },
     coat: function () {
       if (saved.coat) return open({ who: 'Lab coat and gloves', text: [data.talks.coatAgain] });
-      saved.coat = true; choose(); draw();
-      open({ who: 'Lab coat and gloves', text: [data.talks.coatOn] });
+      dress();
+      open({ who: 'Lab coat and gloves', text: [data.talks.coatOn], looks: [null] });   // the view turns to the door, which opens now
     },
     notebook: function () {
       var done = data.stations.filter(function (s) { return saved.done.indexOf(s.id) >= 0; }).map(function (s) { return s.name; });
       open({ who: 'Your notebook', text: [data.talks.notebookStory, done.length ? data.talks.notebookDone + ' ' + done.join(', ') + '.' : data.talks.notebookNone] });
     }
   };
-  function guideText() {
-    var t = data.talks, touch = window.matchMedia('(pointer: coarse)').matches;
-    var hello = [in3d() ? (touch ? t.welcomeTouch3d : t.welcomeKeys3d) : (touch ? t.welcomeTouch : t.welcomeKeys)];
-    if (!saved.coat) hello.push(t.coatFirst);
-    hello.push(t.diamond);
-    return hello;
+  function guideText() {   // the story, the diamonds, and last what to do now: the coat, and how to move
+    var t = data.talks, touch = window.matchMedia('(pointer: coarse)').matches || page.contains('touch');
+    var how = in3d() ? (touch ? t.howTouch3d : t.howKeys3d) : (touch ? t.howTouch : t.howKeys);
+    return [t.welcome, t.diamond, saved.coat ? how : t.coatFirst + ' ' + how];
+  }
+  function greet(quiet) {   // the first words: the view turns to the guide, to the door with the first diamond, and to the coat
+    open({ who: 'The guide', text: guideText(), looks: [byRole('guide'), null, byRole(saved.coat ? 'guide' : 'coat')] }, quiet);
+  }
+  function dress() { saved.coat = true; choose(); aim(); }
+
+  /* ---------- what to do next: the coat, and then the first open station that is not done ---------- */
+  function byRole(role) { return floor.objects.filter(function (o) { return o.kind.role === role; })[0]; }
+  function byStation(id) { return floor.objects.filter(function (o) { return o.kind.station === id; })[0]; }
+  function upNext() { return data.stations.filter(function (s) { return s.ready && saved.done.indexOf(s.id) < 0; })[0]; }
+  function stateOf(id) { var s = station(id); return !s.ready ? 'coming' : saved.done.indexOf(id) >= 0 ? 'done' : saved.coat && s === upNext() ? 'next' : 'open'; }
+  function aim() {   // the line under the name of the room; a press walks there
+    var s = upNext(), o = !saved.coat ? byRole('coat') : s && byStation(s.id), b = $('goal');
+    put(b.firstChild, !o ? 'Every open station is done' : !saved.coat ? 'Next: lab coat and gloves' : 'Next: ' + s.name + ', ' + floor.roomName(o.x, o.y).replace(/^[A-Z](?=[a-z])/, function (c) { return c.toLowerCase(); }));
+    b.disabled = !o; b.onclick = button(function () { if (o) goTo(o.x, o.y, o); });
+  }
+  function lift(id) {   // the list takes the student to the station, so that its text opens in front of it and not over another room
+    var o = byStation(id); if (!o || !game()) return;
+    var spot = [['up', o.x + (o.w >> 1), o.y + o.h], ['down', o.x + (o.w >> 1), o.y - 1], ['right', o.x - 1, o.y], ['left', o.x + o.w, o.y]].filter(function (q) { return floor.walkable(q[1], q[2]); })[0];
+    if (!spot) return;
+    if (!saved.coat) dress();   // nobody stands in the lab without one
+    me.dir = spot[0]; me.x = spot[1]; me.y = spot[2]; me.move = null;
+    if (in3d()) { if (!calm()) veil(); pov.place(me.x, me.y, me.dir); pov.face(o); }
+    draw(); status();
   }
   function talkTo(o) {
     draw();
@@ -320,8 +408,8 @@
   function act() {
     if (me.move) return;
     var o = ahead();
-    if (o) lookAt(o);
-    else put($('front'), 'Nothing to look at here. Walk up to a bench.');
+    if (o) { stop(); lookAt(o); }   // stop: an arrow may still be held down
+    else { var none = 'Nothing to look at here. Walk up to a bench.'; put($('front'), none); label(null, none); clearTimeout(status.later); status.later = setTimeout(status, 2600); }
   }
 
   /* ---------- the station list ---------- */
@@ -330,9 +418,54 @@
     data.stations.forEach(function (s) {
       var done = saved.done.indexOf(s.id) >= 0;
       var b = el('button', { type: 'button', 'data-s': s.id }, [el('b', { textContent: s.name }), el('small', { textContent: s.short }), el('i', { className: s.ready ? 'ready' : '', textContent: s.ready ? (done ? 'Done ✓' : 'Open') : 'Coming' })]);
-      b.onclick = function () { stop(); openStation(s.id, { focus: function () { ul.querySelector('[data-s="' + s.id + '"]').focus(); } }); };
+      b.onclick = function (e) {
+        var by = e.detail ? $('world') : $('stations');   // where the focus goes afterwards: to the lab, or for the keyboard to the button that opens this list
+        stop(); panel(false); lift(s.id); openStation(s.id, game() ? by : { focus: function () { ul.querySelector('[data-s="' + s.id + '"]').focus(); } });   // the list may have been written again by then
+      };
       ul.append(el('li', {}, [b]));
     });
+  }
+  function everything() {   // all that has a text, room by room: a way to walk up to it without steering
+    var box = $('rooms'); box.textContent = '';
+    data.rooms.forEach(function (r) {
+      var row = el('div', { className: 'row' }), seen = {};
+      floor.objects.forEach(function (o) {
+        if (o.room !== r.id || !floor.talks(o) || seen[nameOf(o)]) return;
+        seen[nameOf(o)] = true;
+        row.append(el('button', { type: 'button', className: 'btn', textContent: nameOf(o), onclick: function () { panel(false); goTo(o.x, o.y, o); } }));
+      });
+      if (row.firstChild) box.append(el('h3', { textContent: r.name }), row);
+    });
+  }
+
+  /* ---------- the panel with the list, and the whole screen ---------- */
+  var way = null;
+  function guard(f) {   // Back on an Android phone closes what lies over the lab, as Escape does, instead of leaving the page; null: nothing is open any more
+    if (way) { way.onclose = null; way.destroy(); way = null; }
+    if (f && window.CloseWatcher) try { way = new CloseWatcher(); way.onclose = function () { way = null; f(); }; } catch (e) { way = null; }
+  }
+  function panel(yes) {
+    var d = $('panel');
+    if (game() && yes) { stop(); close(true); if (!d.open) { if (d.showModal) d.showModal(); else d.setAttribute('open', ''); } }
+    if (!yes && d.open) { if (d.close) d.close(); else d.removeAttribute('open'); }
+  }
+  function whole() { return document.fullscreenElement || document.webkitFullscreenElement || null; }
+  /* The whole screen where the browser gives it. An iPhone does not, and an iPad ends it at a drag downwards and warns of a fake
+     keyboard when somebody taps a lot: there, and wherever it is refused, at least the banner goes. */
+  var apple = !!(window.CSS && CSS.supports && CSS.supports('-webkit-touch-callout', 'none'));
+  function fuller() {
+    var m = document.querySelector('main'), ask = !apple && (m.requestFullscreen || m.webkitRequestFullscreen), out = document.exitFullscreen || document.webkitExitFullscreen;
+    if (whole()) return out.call(document);
+    if (page.contains('bare')) return bare(false);
+    if (!ask) return bare(true);
+    try { var p = ask.call(m); if (p && p.catch) p.catch(function () { bare(true); }); } catch (e) { bare(true); }
+  }
+  function bare(yes) { page.toggle('bare', yes); fullness(); fit(); }
+  var left = -1e9;   // when full screen ended
+  function fullness() {
+    var yes = !!whole() || page.contains('bare');
+    if (page.contains('fuller') && !yes) left = performance.now();
+    page.toggle('fuller', yes); $('full').lastChild.textContent = yes ? 'Leave full screen' : 'Full screen';
   }
 
   /* ---------- who walks ---------- */
@@ -351,23 +484,34 @@
     var k = e.key.length === 1 ? e.key.toLowerCase() : e.key;
     return in3d() && k === 'a' ? 'sidel' : in3d() && k === 'd' ? 'sider' : KEYS[k];
   }
-  function inWorld() {   // keys belong to the world when the focus is on it, on the open text, or nowhere
+  /* Does this key belong to the lab? The arrows do from anywhere in it, so that they go on working after a click on a button. The
+     letters only while the lab itself has the focus, or nothing has: whoever dictates must not walk off by saying a word. */
+  function takes(e) {
     var a = document.activeElement;
-    if (a && a !== document.body) return $('world').contains(a) || $('talk').contains(a) || $('pad').contains(a);
-    var r = $('world').getBoundingClientRect();
-    return r.bottom > 80 && r.top < window.innerHeight - 80;
+    if (!game() || scene || $('panel').open || !$('world').clientWidth) return false;
+    return !a || a === document.body || a === $('world') || (e.key.length > 1 || e.key === ' ') && document.querySelector('main').contains(a);
+  }
+  function escape(e) {   // one press closes one thing, the top one first; the list closes by itself
+    if ($('panel').open && game()) return;
+    if (e.repeat || performance.now() - left < 600) return e.preventDefault();   // the press that ended full screen does nothing else
+    if (talk) close();
+    else if (scene) leaveScene(null);
+    else if (page.contains('bare')) bare(false);
+    else return;
+    e.preventDefault();
   }
   function listen() {
     window.addEventListener('keydown', function (e) {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
-      if (e.key === 'Escape' && scene && !/^(INPUT|TEXTAREA)$/.test(document.activeElement.tagName)) { e.preventDefault(); return leaveScene(null); }
-      if (e.key === 'Escape' && talk) { e.preventDefault(); return close(); }
-      if (!pen || scene || !inWorld()) return;
-      var dir = named(e), onButton = /^(BUTTON|A)$/.test(document.activeElement.tagName);
+      if (e.key === 'Escape') return escape(e);
+      if (!pen || !takes(e)) return;
+      var a = document.activeElement, dir = named(e);
+      if (talk && $('talk').contains(a) && long() && /^(ArrowUp|ArrowDown)$/.test(e.key)) { e.preventDefault(); return $('says').scrollBy(0, dir === 'up' ? -51 : 51); }
       if (dir) { e.preventDefault(); if (!e.repeat) press(dir); }
       else if (e.key === 'Enter' || e.key === ' ') {
-        if (onButton) { if (e.repeat) e.preventDefault(); return; }
-        e.preventDefault(); if (!e.repeat) act();
+        if (/^(BUTTON|A|SUMMARY)$/.test(a.tagName)) { if (e.repeat) e.preventDefault(); return; }
+        e.preventDefault(); if (e.repeat) return;
+        if (talk) $('moves').firstChild.click(); else act();   // the greeting is open without having the focus
       }
     });
     window.addEventListener('keyup', function (e) { var dir = named(e); if (dir) release(dir); });
@@ -375,48 +519,123 @@
     if (!pen) return;
     canvas.addEventListener('click', tapped);
     drag($('pov'));
-    $('flip').onclick = function () { close(true); view3d(!in3d()); };
+    $('mini').addEventListener('click', function () { close(true); view3d(false); });
+    $('flip').onclick = button(function () { close(true); view3d(!in3d()); });
+    $('stations').onclick = function (e) { if (e.detail) $('world').focus({ preventScroll: true }); panel(true); };   // closing it gives the focus back to where it was
+    $('shut').onclick = function () { panel(false); };
+    $('panel').addEventListener('click', function (e) { if (e.target === this) panel(false); });   // beside it, on the darkened lab
+    $('world').addEventListener('blur', function () { this.removeAttribute('aria-describedby'); }, { once: true });   // the help with the keys is read once
+    $('leave').onclick = function () { if (scene) scene.go.leave(); };
+    $('full').onclick = button(fuller);
+    ['fullscreenchange', 'webkitfullscreenchange'].forEach(function (n) { document.addEventListener(n, fullness); });
+    steering(document.querySelector('.cross'));
     Array.prototype.forEach.call(document.querySelectorAll('.cross button'), function (b) {
       var d = b.dataset.d;
-      b.addEventListener('pointerdown', function (e) { e.preventDefault(); try { b.setPointerCapture(e.pointerId); } catch (x) { /* fine without */ } press(d); });
-      ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) { b.addEventListener(n, function () { release(d); }); });
       b.addEventListener('click', function (e) { if (e.detail !== 0) return; if (in3d()) { close(true); pov.nudge(d); } else { press(d); release(d); } });   // from a keyboard or a screen reader
-      b.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     });
-    $('act').addEventListener('click', act);
+    tap($('act'), act); tap($('prompt'), function () { if (hovered) goTo(hovered.x, hovered.y, hovered); else act(); });
     window.addEventListener('resize', fit);
+    if (window.ResizeObserver) new ResizeObserver(fit).observe($('world'));
+    // the diamonds and the rest go on moving while somebody plays; reading and scrolling beside the picture is not playing
+    ['pointerdown', 'pointermove', 'keydown'].forEach(function (n) {
+      window.addEventListener(n, function (e) { if (pov && !(e.target.closest && e.target.closest('#battle, #talk, #panel'))) pov.stir(); }, { passive: true, capture: true });
+    });
+    ['visibilitychange', 'pageshow'].forEach(function (n) { (n === 'pageshow' ? window : document).addEventListener(n, function () { if (pov) pov.wake(); }); });
+    window.addEventListener('pagehide', keepForTheWayBack);   // read again only when the visitor comes back with the Back button
+    window.addEventListener('pointerdown', function (e) { if (e.pointerType === 'touch') page.add('touch'); }, { capture: true });   // a finger on a computer gets the thumb controls too
+    // whoever enlarged a text with two fingers must be able to get back out, also from the picture
+    if (window.visualViewport) visualViewport.addEventListener('resize', function () { page.toggle('zoomed', visualViewport.scale > 1.05); });
     if (calmQuery.addEventListener) calmQuery.addEventListener('change', draw);
   }
-  function drag(c) {   // drag to look around, as in a street view; a tap that does not move goes there instead
-    var from = null, far = 0;
-    c.addEventListener('pointerdown', function (e) { if (e.button) return; from = [e.clientX, e.clientY]; far = 0; try { c.setPointerCapture(e.pointerId); } catch (x) { /* fine without */ } });
-    c.addEventListener('pointermove', function (e) {
-      if (!from) return;
-      var dx = e.clientX - from[0], dy = e.clientY - from[1]; far += Math.abs(dx) + Math.abs(dy); from = [e.clientX, e.clientY];
-      if (far > 6) { c.classList.add('drag'); pov.turnBy(dx * 0.0045, e.pointerType === 'mouse' ? dy * 0.0035 : 0); }   // up and down on a touch screen scrolls the page
-    });
-    ['pointerup', 'pointercancel'].forEach(function (n) { c.addEventListener(n, function () { from = null; c.classList.remove('drag'); }); });
-    c.addEventListener('click', function (e) { if (far <= 6) tapped(e); });
+  function button(f) {   // after a click with the mouse or a finger the keys go back to the lab; from the keyboard the focus stays
+    return function (e) { f(); if (e.detail) $('world').focus({ preventScroll: true }); };
   }
-  function restart() { if (scene) leaveScene([]); saved = { coat: false, done: [], who: saved.who }; stop(); me.x = floor.start[0]; me.y = floor.start[1]; me.dir = 'up'; me.move = null; if (in3d()) pov.place(me.x, me.y, me.dir); list(); choose(); fit(); draw(); status(); }
-  $('forget').onclick = function () { restart(); open({ who: 'The guide', text: guideText() }); };
+  function tap(b, f) {   // for a second finger too, while the first holds an arrow down: that one never makes a click
+    b.addEventListener('touchend', function (e) {
+      var t = e.changedTouches[0], r = b.getBoundingClientRect();
+      if (e.cancelable) e.preventDefault(); if (t.clientX >= r.left && t.clientX <= r.right && t.clientY >= r.top && t.clientY <= r.bottom) f();
+    });
+    b.addEventListener('click', f);   // the mouse, the keyboard, a screen reader
+  }
+  function steering(cross) {   // one thumb on the arrows: it can slide from one to the next, and the corners belong to the nearer one
+    var id = null, now = '', since = 0;
+    function to(e) {
+      var b = e.target.closest && e.target.closest('button'), r = cross.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+      var d = r.width > 2 * r.height ? (b ? b.dataset.d : now) : Math.abs(x) > Math.abs(y) ? (x < 0 ? 'left' : 'right') : y < 0 ? 'up' : 'down';   // or two buttons far apart, for the mouse
+      if (d !== now) { if (now) release(now); now = d; press(d); }
+    }
+    cross.addEventListener('pointerdown', function (e) {
+      if (e.button || id !== null) return;
+      e.preventDefault(); id = e.pointerId; since = performance.now(); try { cross.setPointerCapture(id); } catch (x) { /* fine without */ }
+      to(e);
+    });
+    cross.addEventListener('pointermove', function (e) { if (e.pointerId === id) to(e); });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) {
+      cross.addEventListener(n, function (e) {
+        if (e.pointerId !== id) return;
+        var d = now; id = null; now = ''; release(d);
+        if (n === 'pointerup' && in3d() && !calm() && performance.now() - since < 220) pov.nudge(d);   // a short tap is a whole step, or a good part of a turn
+        if (e.pointerType === 'mouse') $('world').focus({ preventScroll: true });
+      });
+    });
+    cross.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+  }
+  function drag(c) {   // drag to look around, as in a street view; a tap that does not move goes there instead
+    var id = null, x, y, x0, y0, moved, asked = 0;
+    c.addEventListener('pointerdown', function (e) {
+      if (e.button || id !== null) return;   // one finger looks; a second one on the picture changes nothing
+      id = e.pointerId; x = x0 = e.clientX; y = y0 = e.clientY; moved = false; point(null); try { c.setPointerCapture(id); } catch (n) { /* fine without */ }
+      if (!scene) $('world').focus({ preventScroll: true });
+    });
+    c.addEventListener('pointermove', function (e) {
+      if (id === null) return hover(e);
+      if (e.pointerId !== id) return;
+      if (!moved && Math.hypot(e.clientX - x0, e.clientY - y0) < (e.pointerType === 'mouse' ? 4 : 10)) return;   // a finger is never quite still
+      if (!moved) { moved = true; c.classList.add('drag'); } else pov.turnBy((e.clientX - x) * 0.0045, (e.clientY - y) * 0.0035);
+      x = e.clientX; y = e.clientY;
+    });
+    ['pointerup', 'pointercancel', 'lostpointercapture'].forEach(function (n) {
+      c.addEventListener(n, function (e) {
+        if (e.pointerId !== id) return;
+        id = null; c.classList.remove('drag');
+        if (n === 'pointerup' && !moved) { if (scene) scene.go.tap(); else tapped(e); }
+      });
+    });
+    c.addEventListener('touchend', function (e) { if (e.cancelable) e.preventDefault(); });   // no click afterwards on whatever has opened under the finger
+    c.addEventListener('pointerleave', function () { point(null); });
+    function hover(e) {   // the mouse finds out what answers: the pointer changes, and the label says what it is
+      if (e.pointerType !== 'mouse' || asked || scene || talk) return;
+      var px = e.clientX, py = e.clientY;
+      asked = requestAnimationFrame(function () {
+        asked = 0; if (!in3d() || scene || talk || id !== null) return;
+        var r = c.getBoundingClientRect(), hit = pov.pick((px - r.left) / r.width, (py - r.top) / r.height);
+        point(hit && floor.talks(hit.o) ? hit.o : null);
+      });
+    }
+    function point(o) { if (o === hovered) return; hovered = o; c.style.cursor = o ? 'pointer' : ''; status(); }
+  }
+  function restart() { if (scene) leaveScene([]); panel(false); close(true); saved = { coat: false, done: [], who: saved.who }; work = {}; stop(); me.x = floor.start[0]; me.y = floor.start[1]; me.dir = 'up'; me.move = null; if (in3d()) pov.place(me.x, me.y, me.dir); list(); choose(); aim(); fit(); draw(); status(); }
+  $('forget').onclick = function () { restart(); greet(); };
 
   list(); listen();
   if (pen) {
+    everything(); aim();
     paint(); choose();
     $('flip').hidden = !(window.LabPov && LabPov.can());
-    view3d(!$('flip').hidden && !calmQuery.matches && location.hash !== '#map');   // whoever asks for less motion starts on the map
-    if (!$('flip').hidden && !in3d() && !calmQuery.matches && location.hash !== '#map') $('flip').hidden = true;   // no WebGL
-    open({ who: 'The guide', text: guideText() }, true);
-  } else { $('flip').hidden = true; $('frame').hidden = true; $('pad').hidden = true; $('keys').hidden = true; $('people').hidden = true; $('noworld').hidden = false; }
+    var map = calm() || location.hash === '#map';   // whoever asks for less motion starts on the map
+    view3d(!$('flip').hidden && !map);
+    if (!in3d() && !map) $('flip').hidden = true;   // no WebGL
+    $('loading').remove();
+    if (!trip) greet(true); else status();   // whoever comes back from the trainer goes on where they stood
+  } else { $('noworld').hidden = false; $('people').hidden = $('keys').hidden = $('things').hidden = true; }
 
   // for the tests and the editor
   window.LabWorld = {
     floor: floor, me: me, view: view, sheet: sheet, render: render, spriteAt: spriteAt,
     saved: function () { return saved; }, talk: function () { return talk; }, busy: function () { return in3d() ? pov.busy() : ticking; }, mode: function () { return mode; }, pov: function () { return pov; },
     scene: function () { return scene && scene.go.state(); },
-    load: function (d) { data = d; floor = LabWorld.floor = LabFloor.build(d); },
-    close: function () { close(true); },
-    restart: function () { restart(); open({ who: 'The guide', text: guideText() }, true); }
+    load: function (d) { data = d; floor = LabWorld.floor = LabFloor.build(d); everything(); aim(); },
+    close: function () { close(true); }, fit: fit, status: status,
+    restart: function () { restart(); greet(true); }
   };
 })();

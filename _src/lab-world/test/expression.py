@@ -1,9 +1,10 @@
 """Work through the protein expression bench in headless Chrome: python3 test/expression.py phone|desktop|nocanvas [shots]"""
 import sys, pathlib
 HERE = pathlib.Path(__file__).resolve().parent
-sys.path.insert(0, str(HERE.parents[1] / 'fplc-3d' / 'test'))
+sys.path.insert(0, str(HERE.parents[1] / 'fplc-3d' / 'test')); sys.path.insert(0, str(HERE))
 from playwright.sync_api import sync_playwright
 from common import serve, chrome
+from lab import choose, entry, small, broken
 PAGE = 'http://local.test/virtual-lab/lab/#map'
 SHOTS = HERE.parent / 'shots'
 mode = sys.argv[1]; shots = len(sys.argv) > 2; phone = mode != 'desktop'
@@ -29,13 +30,17 @@ with sync_playwright() as pw:
 
     def shot(tag):
         if shots: SHOTS.mkdir(exist_ok=True); p.screenshot(path=str(SHOTS / f'expression_{mode}_{tag}.png'), full_page=False)
-    def press(name, exact=False): p.locator('#battle').get_by_role('button', name=name, exact=exact).first.click(); p.wait_for_timeout(60)
+    def press(name, exact=False): p.locator('#battle').get_by_role('button', name=name, exact=exact).first.click(); p.wait_for_timeout(60); ok(js("document.activeElement !== document.body"), 'the focus is not lost after ' + name)
     def meter(): return js("+document.querySelector('#battle .meter').getAttribute('aria-valuenow')")
-    def station(): p.locator('#list button', has_text='Protein expression').first.click(); p.wait_for_timeout(400)
+    def station(): choose(p, 'expression', 400)
     def targets():
-        small = js("""[...document.querySelectorAll('#battle button, #battle a.btn')].filter(e => e.offsetParent && (e.getBoundingClientRect().height < 36)).map(e => e.textContent.slice(0, 30))""")
-        ok(small == [], 'touch targets are large enough', small)
+        ok(small(p, '#battle') == [], 'touch targets are large enough', small(p, '#battle')); ok(broken(p) == [], 'nothing lies over a button', broken(p))
         ok(js("document.documentElement.scrollWidth <= innerWidth"), 'no sideways scroll')
+    def seen(sel):
+        """does the beginning of what a press has changed lie inside the box one reads in?"""
+        p.wait_for_timeout(420 if mode != 'nocanvas' else 60)
+        q = js("""sel => { const e = document.querySelector('#battle ' + sel).getBoundingClientRect(), b = document.getElementById('battle').getBoundingClientRect(), t = document.body.classList.contains('game') ? b : { top: 0, bottom: innerHeight }; return [e.top - t.top, t.bottom - e.top]; }""", sel)
+        ok(q[0] >= -1 and q[1] > 60, 'what changed is in view: ' + sel, q)
     def answer(topic, wrong_first=False):
         """answer every question of a topic, each time by its text"""
         for i, q in enumerate(D['menu'][topic]['quiz']):
@@ -51,9 +56,9 @@ with sync_playwright() as pw:
             press('Next question' if i + 1 < len(D['menu'][topic]['quiz']) else 'Finish')
 
     # the bench opens when the station is chosen from the list
-    ok('Open' in p.locator('#list button', has_text='Protein expression').first.inner_text(), 'the station is no longer marked as coming')
+    ok('Open' in entry(p, 'expression'), 'the station is no longer marked as coming')
     station()
-    ok(p.locator('#battle').is_visible() and not p.locator('#world').is_visible(), 'the lab gives way to the bench')
+    ok(p.locator('#battle').is_visible() and not p.locator('#view').is_visible() and p.locator('#arena').is_visible() == (mode != 'nocanvas'), 'the lab gives way to the bench')
     ok(p.locator('#battleHead').inner_text() == D['opponent']['name'], 'the flask is named', p.locator('#battleHead').inner_text())
     ok(D['opponent']['meet'][0]['t'][:30] in p.locator('#battle .say').inner_text(), 'it says what the student is up against')
     ok(meter() == 0, 'nothing done yet')
@@ -67,7 +72,7 @@ with sync_playwright() as pw:
     ways = p.locator('#battle .ways button')
     ok(ways.count() == 3, 'three hosts')
     for w, way in enumerate(D['menu'][0]['ways']):
-        ways.nth(w).click(); p.wait_for_timeout(60)
+        ways.nth(w).click(); p.wait_for_timeout(60); seen('.stage h4')
         for s, step in enumerate(way['steps']):
             ok(step['t'][:30] in p.locator('#battle .stage').inner_text(), f"{way['id']} step {s + 1} is shown")
             if mode != 'nocanvas': ok(p.locator('#battle .stage svg').count() == 1, 'with a picture beside it')
@@ -89,6 +94,7 @@ with sync_playwright() as pw:
     ok(tabs.count() == len(D['menu'][1]['steps']), 'every step of the run is there')
     for i, step in enumerate(D['menu'][1]['steps']):
         tabs.nth(i).click(); p.wait_for_timeout(50)
+        if i in (1, 5): seen('.stage h4')
         ok(step['text'][0]['t'][:30] in p.locator('#battle .stage').inner_text(), 'step is explained: ' + step['id'])
     shot('3_run')
     answer(1)
@@ -100,6 +106,7 @@ with sync_playwright() as pw:
     ok(cases.count() == len(D['menu'][2]['cases']), 'every case is on the board')
     for i, item in enumerate(D['menu'][2]['cases']):
         cases.nth(i).click(); p.wait_for_timeout(40)
+        if i in (2, 7): seen('.partbox h4')
         ok(item['name'] in p.locator('#battle .partbox h4').inner_text(), 'the case is shown: ' + item['id'])
         ok(item['text'][0]['t'][:30] in p.locator('#battle .partbox').inner_text(), 'and says what to change: ' + item['id'])
         if mode != 'nocanvas': ok(p.locator('#battle .partbox svg').count() == 1, 'with a picture of it: ' + item['id'])
@@ -120,7 +127,7 @@ with sync_playwright() as pw:
     ok(js("document.querySelector('#battle .win').getAttribute('role')") == 'status', 'where a screen reader will read it')
     ok(js("LabWorld.scene().spun") is True, 'the pellet is in the tube')
     ok(D['opponent']['won'][0]['t'][:30] in p.locator('#battle .say').inner_text(), 'the culture is harvested')
-    ok('Done' in p.locator('#list button', has_text='Protein expression').first.inner_text(), 'the station is ticked off in the list')
+    ok('Done' in entry(p, 'expression'), 'the station is ticked off in the list')
     shot('5_won'); targets()
 
     # the sources are real and reachable, and the lab's own document is marked as its own
@@ -137,7 +144,7 @@ with sync_playwright() as pw:
     ok(back.count() == 1, 'a way back to the lab is offered', back.count())
     ok(js("document.activeElement.textContent") == D['opponent']['back'], 'and the keyboard is on it')
     if mode != 'nocanvas':
-        p.locator('#arena').click(position={'x': 40, 'y': 40}); p.wait_for_timeout(300)
+        p.locator('#arena').click(position={'x': 40, 'y': 120}); p.wait_for_timeout(300)
         ok(not p.locator('#battle').is_visible(), 'clicking the scene goes back to the lab')
     else:
         back.click(); p.wait_for_timeout(200)
@@ -155,9 +162,10 @@ with sync_playwright() as pw:
     ok(not p.locator('#battle').is_visible(), 'Escape leaves the bench too')
 
     # the two benches are separate: the cloning station still opens its own
-    p.locator('#list button').first.click(); p.wait_for_timeout(400)
+    choose(p, 'cloning', 400)
     C = js("JSON.parse(document.getElementById('data').textContent).cloning")
     ok(p.locator('#battleHead').inner_text() == C['opponent']['name'], 'cloning still opens the plasmid, not the flask')
+    if mode != 'nocanvas': p.locator('#arena').click(position={'x': 60, 'y': 130}); p.wait_for_timeout(100); ok(p.locator('#battle').is_visible(), 'a tap on the scene of an unfinished bench does nothing, also after another bench was finished')
     p.keyboard.press('Escape'); p.wait_for_timeout(200)
     ok(errs == [], 'no errors in the console', errs)
     b.close()

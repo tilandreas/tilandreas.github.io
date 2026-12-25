@@ -6,11 +6,11 @@
 
    A station module exports make(bench) and gets back everything it needs from here. It returns a scene:
 
-     height(wide)   how tall the canvas is, in pixels before scaling
+     height         how tall the drawing wants to be, in pixels before scaling
      paint()        draw the scene; called whenever anything moves
+     pose()         the same scene as plain facts, for the 3D lab, which draws it itself (plasmid3d.js, flask3d.js)
      start()        the scene is on screen: start any idle animation
      win(then)      the last job is done: play the finish, then call then()
-     over()         true once the finish has played, so a click on the scene leaves
      state()        what the tests want to know about the scene
 
    The scene teaches nothing by itself. Every word is in the panel below it. */
@@ -34,24 +34,24 @@
     var data = o.data, panel = o.panel, arena = o.arena, pen = null;
     try { pen = arena.getContext('2d'); } catch (e) { pen = null; }
     var calm = o.calm, C = o.look, sheet = o.sheet;
-    var done = {}, sub = {}, openTab = null, wonYet = false, alive = true;
-    data.menu.forEach(function (m) { done[m.id] = false; });
+    var done = o.done || {}, sub = {}, openTab = null, wonYet = false, alive = true;   // o.done: what was finished before the student stepped away
+    data.menu.forEach(function (m) { done[m.id] = !!done[m.id]; });
 
-    /* ---------- the canvas ---------- */
+    /* ---------- the canvas: it fills the cell it stands in; in the 3D lab (o.solid) pov.js draws instead ---------- */
     var view = { w: 0, h: 0, scale: 2 }, sweep = 0, scene = null;
     function fit() {
-      if (!pen || !scene) return;
-      var room = arena.parentNode.clientWidth;
-      if (!room) return;
-      view.scale = room >= 640 ? 3 : 2;
-      view.w = Math.floor(room / view.scale);
-      view.h = scene.height(room >= 640);
+      if (!pen || !scene || o.solid) return;
+      var w = arena.parentNode.clientWidth, h = arena.parentNode.clientHeight;
+      if (!w || !h) return;
+      view.scale = Math.max(2, Math.floor(Math.min(h / scene.height, w / 150)));
+      view.w = Math.ceil(w / view.scale); view.h = Math.ceil(h / view.scale);
       arena.width = view.w; arena.height = view.h;
       arena.style.width = view.w * view.scale + 'px';
       arena.style.height = view.h * view.scale + 'px';
       paint();
     }
     function paint() {
+      if (o.solid) return o.solid();
       if (!pen || !view.w || !scene) return;
       scene.paint();
       if (sweep > 0) {   // the wipe when the scene opens
@@ -75,7 +75,7 @@
     }
     function enter(then) {
       if (!pen) { sweep = 0; return then(); }
-      if (calm()) { sweep = 0; fit(); return then(); }
+      if (calm() || o.solid) { sweep = 0; fit(); return then(); }
       sweep = 1; fit();
       loop(function (t) {
         sweep = 1 - Math.min(1, t / 0.42);
@@ -94,21 +94,51 @@
       if (src === 'lab') return el('span', { className: 'tag warn', textContent: "the lab's own figure" });
       if (used.indexOf(src) < 0) used.push(src);
       var n = used.indexOf(src) + 1;
-      return el('a', { className: 'tag', href: '#src-' + src, textContent: '[' + n + ']', 'aria-label': 'Source ' + n + ': ' + data.sources[src].text });
+      return el('a', { className: 'tag', href: '#src-' + src, textContent: '[' + n + ']', 'aria-label': 'Source ' + n + ': ' + data.sources[src].text, onclick: function (e) {
+        if (!pen) return;   // in the plain document the link leads to the list at the end
+        e.preventDefault();
+        var p = this.parentNode, open = p.nextSibling, mine = open && open.className === 'small src' && open.key === src;
+        if (open && open.className === 'small src') open.remove();
+        if (!mine) { var note = el('p', { className: 'small src' }, entry(src)); note.key = src; p.after(note); reveal(note); }
+      } });
+    }
+    function entry(key) {   // one source, with the way to it
+      var s = data.sources[key];
+      return [document.createTextNode(s.text + ' '), s.doi ? el('a', { href: 'https://doi.org/' + s.doi, textContent: 'doi:' + s.doi, rel: 'noreferrer' }) : el('i', { textContent: s.where })];
     }
     function para(p) { return el('p', { textContent: p.t }, [mark(p.src)]); }
     function paras(list) { return list.map(para); }
+
+    function read(e) {   // the focus goes to a new piece of text, so that it is read, and the keys go on scrolling from there
+      if (!e || !e.isConnected) return;
+      e.tabIndex = -1; e.focus({ preventScroll: true }); reveal(e);
+    }
+    /* Brings what a press has changed into view: on a phone it is often below the edge. What is not on the page yet stays quiet. */
+    function reveal(e) { if (e && e.isConnected) e.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); }
+    function toQuiz() { read(body.querySelector('.qh')); }
+    /* The button at the end of a part, a step or a case: to the next one, and after the last one to the questions. */
+    function onward(buttons, i, name) {
+      return el('button', { type: 'button', className: 'btn primary', textContent: i + 1 < buttons.length ? 'Next: ' + name(i + 1) : 'To the questions', onclick: function () {
+        if (i + 1 >= buttons.length) return toQuiz();
+        buttons[i + 1].click(); buttons[i + 1].focus({ preventScroll: true });
+      } });
+    }
 
     /* ---------- the questions ---------- */
     function quiz(topic, onDone) {
       var qs = topic.quiz, at = 0, right = 0;
       var box = el('div', { className: 'quiz' });
-      function draw() {
+      function draw(again) {   // again: the button that was pressed is gone, so the focus goes to what took its place
         box.textContent = '';
         if (at >= qs.length) {
           box.append(el('p', { className: 'note good', textContent: right === qs.length ? 'All answered. ' + topic.name + ' is done.' : 'Answered. Go through the ones you missed and try again.' }));
-          if (right !== qs.length) box.append(el('button', { type: 'button', className: 'btn', textContent: 'Try the questions again', onclick: function () { at = 0; right = 0; draw(); } }));
-          else onDone();
+          if (right !== qs.length) box.append(el('button', { type: 'button', className: 'btn', textContent: 'Try the questions again', onclick: function () { at = 0; right = 0; draw(true); } }));
+          else {
+            onDone();
+            var next = data.menu.filter(function (m) { return !done[m.id]; })[0];
+            if (next) box.append(el('button', { type: 'button', className: 'btn primary', textContent: 'Next job: ' + next.name, onclick: function () { tab(next.id); } }));
+          }
+          if (again) read(box.firstChild);
           return;
         }
         var q = qs[at];
@@ -121,45 +151,46 @@
               if (ok) right++;
               answers.textContent = '';
               box.append(el('p', { className: 'note ' + (ok ? 'good' : 'bad'), textContent: (ok ? 'Yes. ' : 'Not that one. ') + q.why }, [mark(q.src)]));
-              box.append(el('button', { type: 'button', className: 'btn primary', textContent: at + 1 < qs.length ? 'Next question' : 'Finish', onclick: function () { at++; draw(); } }));
-              box.querySelector('.note').scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+              box.append(el('button', { type: 'button', className: 'btn primary', textContent: at + 1 < qs.length ? 'Next question' : 'Finish', onclick: function () { at++; draw(true); } }));
+              read(box.querySelector('.note'));
             }
           }));
         });
         box.append(answers);
+        if (again) read(box.querySelector('.qh'));
       }
       draw();
       return box;
     }
 
     /* ---------- the bench itself ---------- */
-    var head = el('h2', { id: 'battleHead' }), bar = el('div', { className: 'meter', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(data.menu.length), 'aria-valuenow': '0', 'aria-label': 'Jobs done' }, [el('i', {})]);
+    var head = el('h2', { id: 'battleHead', tabIndex: -1 }), bar = el('div', { className: 'meter', role: 'progressbar', 'aria-valuemin': '0', 'aria-valuemax': String(data.menu.length), 'aria-valuenow': '0', 'aria-label': 'Jobs done' }, [el('i', {})]);
     var banner = el('p', { className: 'win', role: 'status', hidden: true }), endRow = el('div', { className: 'row' }), say = el('div', { className: 'say', 'aria-live': 'polite' }), menu = el('div', { className: 'bmenu' }), body = el('div', { className: 'bbody' }), refs = el('div', { className: 'refs' });
 
+    function progress() { bar.setAttribute('aria-valuenow', count()); bar.firstChild.style.width = (count() / data.menu.length * 100) + '%'; }
     function count() { return data.menu.filter(function (m) { return done[m.id]; }).length; }
     function finish(which) {
       if (done[which]) return;
-      done[which] = true; paint(); sources();
-      bar.setAttribute('aria-valuenow', count());
-      bar.firstChild.style.width = (count() / data.menu.length * 100) + '%';
-      buttons();
+      done[which] = true; paint(); sources(); progress(); buttons();
+      if (count() < data.menu.length && scene.start && !o.solid) scene.start();   // it stirs again for a moment
       if (count() === data.menu.length && !wonYet) {
         wonYet = true; o.onWin();
         // the student is deep in the questions: clear them away and put the scene back on screen for the finish
-        openTab = null; buttons(); body.textContent = '';
+        openTab = null; buttons(); body.textContent = ''; head.focus({ preventScroll: true });
         banner.hidden = true; banner.textContent = '';
-        (pen ? arena.parentNode : panel).scrollIntoView({ block: pen ? 'center' : 'nearest', behavior: calm() ? 'auto' : 'smooth' });
+        // beside the scene the panel scrolls by itself; without a scene it is part of the page
+        if (pen) panel.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); else panel.scrollIntoView({ block: 'nearest' });
         var go = function () {
           scene.win(function () {
             banner.textContent = data.opponent.banner; banner.hidden = false; tell(data.opponent.won);
-            if (pen) { arena.style.cursor = 'pointer'; arena.title = data.opponent.back; }
+            if (pen) arena.style.cursor = 'pointer';
             endRow.textContent = '';
             var b = el('button', { type: 'button', className: 'btn primary big', textContent: data.opponent.back, onclick: function () { leave(); } });
             endRow.append(b);
             b.focus({ preventScroll: true });
           });
         };
-        if (calm() || !pen) go(); else setTimeout(go, 430);   // let the page finish scrolling first
+        if (calm() || !pen) go(); else setTimeout(function () { if (alive) go(); }, 430);   // let the panel finish scrolling first
       }
     }
     function tell(list) { say.textContent = ''; paras(list).forEach(function (p) { say.append(p); }); }
@@ -169,18 +200,16 @@
       refs.append(el('h3', { textContent: 'Where this comes from' }));
       var ol = el('ol');
       used.forEach(function (key) {
-        var s = data.sources[key];
-        ol.append(el('li', { id: 'src-' + key }, [document.createTextNode(s.text + ' '),
-          s.doi ? el('a', { href: 'https://doi.org/' + s.doi, textContent: 'doi:' + s.doi, rel: 'noreferrer' }) : el('i', { textContent: s.where })]));
+        ol.append(el('li', { id: 'src-' + key }, entry(key)));
       });
       refs.append(ol);
       refs.append(el('p', { className: 'small', textContent: 'Text with no mark is standard textbook knowledge and not taken from a document. "The lab\u2019s own figure" means the lab supplied the number; "not verified" means a document was wanted and could not be opened from this page.' }));
     }
     function buttons() {
-      menu.textContent = '';
+      menu.textContent = ''; panel.classList.toggle('open', !!openTab);   // open: the jobs become a row that stays at the top
       data.menu.forEach(function (topic) {
         var b = el('button', { type: 'button', className: 'btn wide' + (openTab === topic.id ? ' primary' : ''), 'data-m': topic.id, 'aria-pressed': openTab === topic.id }, [
-          el('b', { textContent: topic.name }), el('small', { textContent: topic.short }), el('i', { className: done[topic.id] ? 'ready' : '', textContent: done[topic.id] ? 'Done ✓' : 'To do' })]);
+          el('b', { textContent: topic.name }), el('small', { textContent: topic.short }), el('i', { className: done[topic.id] ? 'ready' : '', textContent: done[topic.id] ? 'Done ✓' : topic.quiz.length + ' questions' })]);   // answering them is what finishes a job
         b.onclick = function () { tab(topic.id); };
         menu.append(b);
       });
@@ -191,33 +220,33 @@
     function tab(id) {
       openTab = id; buttons(); body.textContent = '';
       var topic = data.menu.filter(function (m) { return m.id === id; })[0];
-      body.append(scene.panel(topic));
+      body.append(el('h3', { className: 'job', textContent: topic.name, tabIndex: -1 }), scene.panel(topic));
       sources();
-      body.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' });
-      var first = body.querySelector('button');
-      if (first) first.focus({ preventScroll: true });
+      body.firstChild.focus({ preventScroll: true });
+      body.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
     }
     // Run is a student stepping away from an unfinished job, so that is the only time the bench says anything about it.
-    function leave() { alive = false; o.onLeave(wonYet ? null : data.run.text.map(function (p) { return p.t; })); }
+    function leave() { if (!alive) return; alive = false; o.onLeave(wonYet ? null : data.run.text.map(function (p) { return p.t; })); }
 
     scene = o.station.make({
       data: data, C: C, pen: pen, view: view, sheet: sheet, calm: calm, person: o.person,
       done: done, sub: sub, el: el, svg: svg, mark: mark, para: para, paras: paras,
-      quiz: quiz, finish: finish, loop: loop, paint: paint
+      quiz: quiz, finish: finish, loop: loop, paint: paint, read: read, reveal: reveal, onward: onward, toQuiz: toQuiz
     });
 
     head.textContent = data.opponent.name;
     panel.textContent = '';
     panel.append(head, el('p', { className: 'small', textContent: data.opponent.sub }), bar, banner, say, endRow, menu, body, refs);
     buttons(); tell(data.opponent.meet); sources();
-    bar.firstChild.style.width = '0%';
-    enter(function () { if (scene.start) scene.start(); });
-    if (pen) arena.addEventListener('click', function () { if (scene.over()) leave(); });   // the finished scene itself takes you back
-    window.addEventListener('resize', fit);
+    progress();
+    enter(function () { if (scene.start && !o.solid) scene.start(); });   // in 3D pov.js moves it by its own clock
+    if (pen) { arena.style.cursor = ''; arena.onclick = tap; }   // one handler, not one more at every visit
+    function tap() { if (!banner.hidden) leave(); }   // the finished scene itself takes you back
 
     return {
-      fit: fit, paint: paint,
-      close: function () { alive = false; window.removeEventListener('resize', fit); },
+      flat: function () { o.solid = null; fit(); if (scene.start && !wonYet) scene.start(); },   // the 3D view is gone: the drawing takes over
+      fit: fit, paint: paint, leave: leave, tap: tap, pose: function () { return scene.pose(); },
+      close: function () { alive = false; },
       state: function () {
         var s = { done: done, tab: openTab, used: used, sub: sub };
         var extra = scene.state ? scene.state() : {};
