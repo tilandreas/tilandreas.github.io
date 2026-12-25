@@ -99,8 +99,9 @@ body.scene .walk, body.scene .side { grid-column: 1; grid-row: auto; }
 .ways { display: grid; gap: 8px; }
 @media (min-width: 620px) { .ways { grid-template-columns: repeat(3, 1fr); } .ways .btn { height: 100%; } .stage > .btn, .quiz > .btn { justify-self: start; } }
 .stage { max-width: 760px; display: grid; gap: 10px; padding: 12px 14px; border: 1px solid var(--hairline); background: var(--white); }
-.dia { width: 100%; max-width: 460px; height: auto; background: var(--paper); }
+.dia { width: 100%; max-width: 460px; height: auto; overflow: visible; background: var(--paper); }   /* a long label may reach over the edge */
 .dia .dl { font: 400 9px 'Archivo', system-ui, sans-serif; fill: #1d1b2e; text-anchor: middle; }
+.dia .dl.on { fill: #ffffff; }   /* on a dark box */
 .quiz { max-width: 760px; display: grid; gap: 10px; }
 .answers { display: grid; gap: 8px; }
 .answers .btn { grid-template: "name tag" / minmax(0, 1fr) auto; }
@@ -114,6 +115,7 @@ span.tag { color: var(--quiet); }
 .refs ol { margin: 4px 0 0; padding-left: 22px; display: grid; gap: 4px; }
 .refs li { max-width: 70ch; }
 .refs p { margin-top: 8px; }
+.tag:any-link, .refs a { padding: 2px 0; }   /* easier to hit with a finger */
 
 /* the panel */
 .talk { border-top: 2px solid var(--black); }

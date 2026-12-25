@@ -25,7 +25,7 @@
 .spot { position: absolute; pointer-events: none; border: 2px solid var(--white); background: rgba(241, 241, 238, 0.45); z-index: 50; }
 .spot.no { background: rgba(168, 31, 32, 0.55); }
 .tools { display: grid; gap: 14px; }
-#checks:empty { margin-bottom: -14px; }   /* so that the first card starts level with the floor plan */
+#checks:empty + .card { margin-top: -14px; }   /* so that the first card starts level with the floor plan */
 .tools label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 15px; }
 .tools label .small { font-weight: 420; }
 .tools input, .tools textarea, .tools select, #out textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--black); border-radius: 0; background: var(--white); color: var(--black); font: 420 16px/1.45 'Archivo', system-ui, sans-serif; }

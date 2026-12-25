@@ -140,23 +140,23 @@
         else { label(g, 215, 26, 'human cell, no wall'); label(g, 215, 40, 'floating in suspension'); label(g, 215, 54, 'folds and modifies as we do'); }
       } else if (step === 'switch') {
         if (who === 'ecoli') {
-          box(g, 14, 16, 120, 16, C.mist); label(g, 74, 28, 'host chromosome');
+          box(g, 14, 16, 120, 16, C.mist); label(g, 74, 12, 'host chromosome');
           box(g, 24, 18, 44, 12, C.gold, 1); label(g, 46, 27, 'lac');
-          box(g, 70, 18, 56, 12, C.link, 1); label(g, 98, 27, 'T7 polymerase');
+          box(g, 70, 18, 62, 12, C.link, 1); label(g, 101, 27, 'T7 polymerase', 'dl on');
           g.append(svg('circle', { cx: 150, cy: 24, r: 9, fill: C.flame, stroke: C.navy, 'stroke-width': 1.5 })); label(g, 150, 12, 'IPTG');
           arrow(g, 74, 36, 74, 54, C.link);
           box(g, 14, 58, 120, 16, C.mist); label(g, 74, 84, 'your plasmid');
-          box(g, 24, 60, 40, 12, C.teal, 1); label(g, 44, 69, 'T7 promoter');
-          box(g, 66, 60, 60, 12, C.link, 1); label(g, 96, 69, 'your gene');
+          box(g, 17, 60, 52, 12, C.teal, 1); label(g, 43, 69, 'T7 promoter', 'dl on');
+          box(g, 71, 60, 60, 12, C.link, 1); label(g, 101, 69, 'your gene', 'dl on');
           label(g, 230, 38, 'IPTG frees the lac promoter,'); label(g, 230, 52, 'the polymerase appears,'); label(g, 230, 66, 'and it reads only T7 promoters');
         } else if (who === 'yeast') {
-          box(g, 70, 30, 44, 14, C.gold, 1); label(g, 92, 40, 'shared UAS');
-          box(g, 14, 30, 52, 14, C.link, 1); label(g, 40, 40, 'GAL10');
-          box(g, 118, 30, 52, 14, C.link, 1); label(g, 144, 40, 'GAL1');
+          box(g, 66, 30, 52, 14, C.gold, 1); label(g, 92, 40, 'shared UAS');
+          box(g, 14, 30, 52, 14, C.link, 1); label(g, 40, 40, 'GAL10', 'dl on');
+          box(g, 118, 30, 52, 14, C.link, 1); label(g, 144, 40, 'GAL1', 'dl on');
           arrow(g, 66, 54, 20, 54, C.navy); arrow(g, 118, 54, 164, 54, C.navy);
           label(g, 92, 22, 'head to head, 680 bases apart');
-          label(g, 240, 28, 'galactose: both on'); label(g, 240, 46, 'glucose: both off');
-          label(g, 240, 64, 'raffinose: off, and out of the way');
+          label(g, 236, 28, 'galactose: both on'); label(g, 236, 46, 'glucose: both off');
+          label(g, 236, 64, 'raffinose: off, and out of the way');
         } else {
           g.append(svg('circle', { cx: 40, cy: 40, r: 13, fill: C.gold, stroke: C.navy, 'stroke-width': 1.5 }));
           label(g, 40, 68, 'DNA + PEI');
@@ -198,7 +198,7 @@
           [[120, 26], [140, 36], [128, 52], [160, 44]].forEach(function (q) { g.append(svg('circle', { cx: q[0], cy: q[1], r: 4, fill: C.gold })); });
           arrow(g, 104, 38, 124, 34, C.navy);
           label(g, 80, 72, 'the cells keep growing');
-          label(g, 240, 34, 'secreted into the medium:'); label(g, 240, 48, 'spin, filter, straight to the column');
+          label(g, 235, 34, 'secreted into the medium:'); label(g, 235, 48, 'spin, filter, straight to the column');
         }
       }
       return s;
