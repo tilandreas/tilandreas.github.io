@@ -3,7 +3,7 @@
   "sources": {
     "protocols": {
       "text": "Sørensen lab (2026) Standard protein expression protocols. Internal document, 24 December 2026.",
-      "where": "the lab's own protocol document, supplied for this trainer"
+      "where": "the lab's own protocol document, supplied for this page"
     },
     "studier1986": {
       "text": "Studier FW, Moffatt BA (1986) Use of bacteriophage T7 RNA polymerase to direct selective high-level expression of cloned genes. J Mol Biol 189:113–130.",
@@ -83,7 +83,7 @@
         "src": "general"
       },
       {
-        "t": "Work through all three and the culture is yours to harvest. Run leaves the bench at any time.",
+        "t": "Work through all three and the culture is yours to harvest. You can go back to the lab at any time: the jobs you have finished stay finished.",
         "src": "general"
       }
     ],
@@ -444,7 +444,7 @@
               "src": "protocols"
             },
             {
-              "t": "Ten minutes here saves a day on the column. The gel room is the station where this gel is read properly.",
+              "t": "Ten minutes here saves a day on the column. The station in the gel room will show how to read this gel properly, once it opens.",
               "src": "general"
             }
           ]
@@ -500,7 +500,7 @@
           "src": "protocols"
         },
         {
-          "t": "Pick what you are seeing. The gels below are drawn for the trainer, not photographs of real ones.",
+          "t": "Pick what you are seeing. The gels below are drawings made for this page, not photographs of real ones.",
           "src": "example"
         }
       ],

@@ -27,6 +27,11 @@ with sync_playwright() as pw:
     p = ctx.new_page(); errs = []; js = p.evaluate
     p.on('console', lambda m: m.type == 'error' and errs.append(m.text)); p.on('pageerror', lambda e: errs.append('uncaught: ' + str(e)))
     p.route('**/*', serve)
+    if mode == 'desktop':   # while three.js is still on its way there is a title and nothing to press; without JavaScript there is a page to read
+        for js_on in (True, False):
+            c2 = b.new_context(viewport={'width': 900, 'height': 600}, java_script_enabled=js_on); q = c2.new_page(); q.route('**/*', lambda r: None if 'three.min' in r.request.url else serve(r))
+            q.goto(PAGE, wait_until='commit'); q.wait_for_timeout(900); seen = [i for i in ('#loading', '#tools', '#goal', '#listcard', '#about') if q.locator(i).is_visible()]
+            ok(seen == (['#loading'] if js_on else []) and (js_on or 'This page needs JavaScript' in q.locator('main').inner_text()), 'what shows before the lab is there' if js_on else 'what shows without JavaScript', seen); c2.close()
     if mode == 'nocanvas': p.add_init_script("HTMLCanvasElement.prototype.getContext = function () { return null; };")
     p.goto(PAGE); p.wait_for_timeout(300)
 

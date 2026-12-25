@@ -55,7 +55,7 @@ main > * { min-width: 0; }
 .btn.wide small { grid-area: sub; font-size: 14.5px; line-height: 1.3; color: var(--ink-soft); }
 .btn.wide i { grid-area: tag; justify-self: end; font-style: normal; font-size: 13.5px; white-space: nowrap; color: var(--ink-soft); }
 .btn.wide i.ready { color: var(--link); font-weight: 500; }
-.btn.primary small, .btn.primary i { color: #e7eff1; }
+.btn.primary small, .btn.primary i, .btn.wide.primary i.ready { color: #e7eff1; }
 .bbody { display: grid; gap: 12px; }
 .bbody:empty { display: none; }
 .map { display: grid; gap: 4px; }
@@ -141,6 +141,7 @@ body.zoomed #view, body.zoomed #pov, body.zoomed #arena { touch-action: auto; }
 #loading b { font-weight: 700; font-size: clamp(29px, 4vw, 40px); line-height: 1.1; text-transform: uppercase; }
 #loading b::after { content: ''; display: block; width: 58px; height: 5px; margin: 14px auto 4px; background: var(--gold); }
 #loading .small { color: #b9d0d6; }
+.game.opening .title, .game.opening #goal, .game.opening #tools { display: none; }   /* nothing to press before there is a lab */
 #veil { position: absolute; inset: 0; background: var(--navy); opacity: 0; pointer-events: none; transition: opacity 0.5s ease; }
 #veil.on { opacity: 1; transition: none; }
 
@@ -230,6 +231,7 @@ body.pov #people { display: none; }   /* nobody sees themselves in the 3D view *
 .game .battle.open .bmenu { position: sticky; top: 0; z-index: 2; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; margin: 0 calc(-1 * var(--side)); padding: 8px var(--side); background: var(--bg-white); border-bottom: 1px solid var(--line); }
 .game .battle.open .bmenu .btn { min-height: 44px; padding: 5px 11px; grid-template-areas: "name tag"; gap: 0 6px; font-size: 14px; line-height: 1.2; }
 .game .battle.open .bmenu small, .game .battle.open .bmenu [data-m="run"], .game .battle.open .bmenu i:not(.ready) { display: none; }
+.game .battle.open .bmenu i { font-size: 0; } .game .battle.open .bmenu i::after { content: '✓'; font-size: 15px; }   /* the word has no room there */
 .battle .job { font-size: 19px; }
 .game .battle .job { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* the row above says it */
 .game .stage > .row, .game .partbox > .row { position: sticky; bottom: 0; margin: 0 -14px -12px; padding: 8px 14px 12px; background: inherit; border-radius: 0 0 8px 8px; }   /* Next stays under the thumb */
@@ -248,12 +250,13 @@ body.pov #people { display: none; }   /* nobody sees themselves in the 3D view *
   .game .talk { width: calc(100% - 20px); margin-bottom: 10px; padding: 13px 16px 15px; gap: 8px; }
   .game #mini { width: 84px; padding: 4px; }
   .game #goal { margin: 64px 10px 0 12px; max-width: calc(100% - 124px); padding: 6px 13px; font-size: 14.5px; }
-  .game .battle .bmenu { order: 1; } .game .battle .say, .game .battle .bbody, .game .battle .refs { order: 2; }   /* the jobs first: under the introduction nobody sees them */
+  .game .battle .bmenu { order: 1; } .game .battle:not(.won) .say, .game .battle .bbody, .game .battle .refs { order: 2; }   /* the jobs first: under the introduction nobody sees them */
   .game .ways.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; } .game .ways.three small { display: none; } .game .ways.three .btn { padding: 6px 8px; font-size: 14.5px; line-height: 1.2; }
   .game .blocks .block:not(.tall) { padding: 6px 5px; font-size: 13px; }
   .game .ways.many { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; } .game .ways.many .btn { padding: 6px 10px; font-size: 14.5px; line-height: 1.2; }
   .game .stage .dia, .game .partbox .dia { width: calc(100% + 24px); max-width: none; margin: 0 -12px; }
 }
+@media (max-width: 379px) { .game .battle.open { scroll-padding-top: 88px; } }   /* the names of the jobs take two lines */
 @media (max-width: 639px) and (min-height: 481px) { .game.scene:has(.battle.open) main { grid-template-rows: 124px minmax(0, 1fr); } }   /* while somebody reads, the picture steps back */
 @media (max-width: 699px) and (pointer: coarse) { .game #prompt { margin-bottom: 190px; } }
 @media (max-width: 699px) { .game.touch #prompt { margin-bottom: 190px; } }
@@ -268,6 +271,7 @@ body.pov #people { display: none; }   /* nobody sees themselves in the 3D view *
 /* a phone on its side: the text stands at the right, so that the lab it talks about stays in view */
 @media (max-height: 480px) and (min-width: 560px) {
   .game .talk { align-self: stretch; justify-self: end; justify-content: center; width: min(46%, 420px); max-height: none; margin: 0; border: 0; border-left: 4px solid var(--gold); border-radius: 0; }
+  .game.talking #tools { display: none; }   /* it covers them */
 }
 /* a window this small is a page enlarged to three or four times its size: a text gets all of it, and a bench does without its picture */
 @media (max-height: 420px) { .game.talking #tools { display: none; } }
@@ -286,10 +290,11 @@ body.pov #people { display: none; }   /* nobody sees themselves in the 3D view *
 @media (forced-colors: active) { [aria-pressed="true"], .btn.primary { border: 3px solid Highlight; } .meter i { background: Highlight; } #prompt::before { background: Highlight; } }
 body.bare .top { display: none; }
 </style>
+<noscript><style>.lead, #panel { display: none; }</style></noscript>
 </head>
 <body>
 <script>/* the lab fills the window where it can be drawn; anywhere else the page stays a plain document */
-try { if (document.createElement('canvas').getContext('2d')) document.body.className = 'game'; } catch (e) { /* a plain document */ }</script>
+try { if (document.createElement('canvas').getContext('2d')) document.body.className = 'game opening'; } catch (e) { /* a plain document */ }</script>
 <header class="top">
   <a class="brand" href="../../index.html">Sørensen lab</a>
   <a class="where" href="../../virtual-lab.html">Virtual lab</a>
@@ -297,7 +302,7 @@ try { if (document.createElement('canvas').getContext('2d')) document.body.class
 
 <main>
 <div class="title"><h1>Lab world</h1><p id="state" aria-live="polite"><b id="room"></b> <span id="front" class="unseen"></span></p></div>
-<p class="lead">Follow one protein from gene to structure. Walk between the rooms, or pick a station from the list.</p>
+<p class="lead">Follow one protein from gene to structure. Pick a station from the list.</p>
 <noscript><p>This page needs JavaScript. The <a href="../fplc-3d/">FPLC 3D trainer</a> and the other tools are on the <a href="../../virtual-lab.html">Virtual lab page</a>.</p></noscript>
 <p id="noworld" hidden>Your browser cannot draw the lab. Nothing is lost: every station is in the list.</p>
 
@@ -342,15 +347,15 @@ try { if (document.createElement('canvas').getContext('2d')) document.body.class
   <summary>About this lab and what it says</summary>
   <h3>What it is</h3>
   <p>An original world drawn for this site. It has no points, no levels and no timer. The rooms follow a generic protein lab, not a real floor plan, and the instruments are generic machines of their type. Their shapes, colours and sizes in the 3D view are illustrative.</p>
-  <p>You can walk through it in 3D or look at it from above, and switch with the button Map view or 3D view at the top. If your device asks for less motion, the lab opens from above, and the 3D view moves in single steps.</p>
+  <p>You can walk through it in 3D or look at it from above. The button next to Stations, at the top, switches between the two. If it is not there, your browser cannot show the lab in 3D. If your device asks for less motion, the lab opens from above, and the 3D view moves in single steps.</p>
   <h3>Where the facts come from</h3>
   <p>The short texts in the rooms, and the purification station here, are general knowledge written without numbers. They do not come from a specific document and have not been checked against one. The FPLC 3D trainer has its own list of sources.</p>
-  <p>The cloning bench and the protein expression bench each list the documents they cite, under the questions, and mark every paragraph: a number that no document stands behind says so. The expression bench also uses this lab's own written protocols for its numbers, which is marked where it is used and named in the list.</p>
+  <p>The cloning bench and the protein expression bench each list the documents they cite, under the questions. A paragraph that comes from a document has a mark that leads to it. A number without a document says so. A paragraph without a mark is general textbook knowledge. The expression bench also uses this lab's own written protocols for its numbers, which is marked where it is used and named in the list.</p>
   <p>The two stations that are still being built will do the same when they open.</p>
   <h3>What it does not do</h3>
   <ul><li>It does not simulate the machines in the rooms. Only the purification station leads to a model you can work with.</li><li>It does not replace the safety training and the protocols of your own lab.</li></ul>
   <h3>What it remembers</h3>
-  <p>Nothing between visits. When you reload or close the page, the lab starts from the beginning. Only when you go to the trainer and come back with the Back button are your lab coat and finished stations still there. <button type="button" class="btn" id="forget">Start over</button></p>
+  <p>Nothing between visits. When you reload or close the page, the lab starts from the beginning. If you go to another page and come back with the Back button, everything is as you left it: your lab coat, your finished stations and the place where you stood. <button type="button" class="btn" id="forget">Start over</button></p>
 </details>
 </div></dialog>
 </main>

@@ -249,7 +249,7 @@
       });
       strip.append(row); wrap.append(strip, out);
       row.firstChild.click();
-      wrap.append(el('h3', { textContent: 'Check yourself' }), b.quiz(topic, function () { b.finish('design'); }));
+      wrap.append(el('h3', { textContent: 'Check yourself' }), b.quiz(topic, function () { part = null; b.finish('design'); }));
       return wrap;
     }
 

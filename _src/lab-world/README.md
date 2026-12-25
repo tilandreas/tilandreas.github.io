@@ -14,7 +14,7 @@ does not publish. `PLAN.md` says what the lab world is, what it is not, and what
 - `src/cloning.json`, `src/expression.json`: everything each bench says, and the documents it cites. Every
   paragraph is `{"t": "...", "src": "..."}`, where `src` is a key in that file's `sources`, or `general`
   (standard textbook knowledge, no document), `example` (made up for this trainer), `unverified` (a document
-  was wanted and could not be opened from here) or `lab` (a figure this lab uses, with no document).
+  was wanted and none was found) or `lab` (a figure this lab uses, with no document).
   `test/cloning.test.js` and `test/expression.test.js` fail on a number in a paragraph that carries none of
   these. A source has a `doi`, or a `where` instead when it is not a paper: the lab's own protocol document
   is cited that way, and the page prints `where` in place of a link.
@@ -46,8 +46,10 @@ does not publish. `PLAN.md` says what the lab world is, what it is not, and what
     node test/cloning.test.js
     node test/expression.test.js
     python3 test/walk.py phone         # the map. also: desktop, calm (reduced motion), nocanvas
-    python3 test/pov.py phone          # the 3D view. also: desktop, calm, nowebgl
+    python3 test/pov.py phone          # the 3D view. also: desktop, calm, nowebgl. with 1 or 2 behind it: only one half
     python3 test/window.py pov touch   # the layout at many window sizes. also: pov mouse, map touch, map mouse
+    python3 test/again.py phone        # faults that somebody has found by playing. also: desktop, calm
+    python3 test/monkey.py pov touch   # plays at random for 50 seconds and reports what breaks. also: pov mouse, map ...
     python3 test/cloning.py phone      # also: desktop, nocanvas
     python3 test/expression.py phone   # also: desktop, nocanvas
 
@@ -59,8 +61,9 @@ graphics card the 3D ones take about a minute each: run three or four at a time,
 
 Where a canvas can be drawn, a small script at the start of `<body>` gives the body the class `game`: the lab fills
 the window under the banner, nothing scrolls, and the texts, the buttons and the list lie over the picture. Anywhere
-else, and without JavaScript, the same markup is a plain document with the list of stations and their texts. All
-styles of the first layout start with `.game`, so that the second one, and the lab editor, stay as they are.
+else the same markup is a plain document with the list of stations and their texts; without JavaScript only the title
+and a line with links to the other tools are left. The styles of the first layout start with `.game`, unless they belong
+to something that only it shows, such as `#tools` or `.cross`, so that the second one, and the lab editor, stay as they are.
 
 - One cell holds everything (`main` is a grid). At a bench there are two: the picture, and `#battle` with all there
   is to read, which scrolls by itself. The picture stands beside the text where both fit, and above it on an upright phone.
@@ -126,7 +129,7 @@ or a `role` that `app.js` knows (`coat`, `guide`, `notebook`). `at` is the room'
 ## Facts
 
 The room texts are general knowledge without numbers, and the page says so: `world.test.js` fails on a digit
-in any of them. A station that teaches brings its own sources, as the two benches do, and marks every
-paragraph. A bench lists what it cited under the questions, with a DOI for each paper. The protein expression
+in any of them. A station that teaches brings its own sources, as the two benches do, and every
+paragraph says in its `src` where it comes from. A bench lists what it cited under the questions, with a DOI for each paper. The protein expression
 bench also cites the lab's own protocol document for every number it gives: that one has no DOI, and is listed
 as the lab's own.

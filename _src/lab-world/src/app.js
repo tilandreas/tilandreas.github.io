@@ -13,7 +13,8 @@
   function game() { return page.contains('game'); }
   function calm() { return calmQuery.matches; }
 
-  // Every visit and every reload starts fresh. Only the way to a station's own page and back keeps the coat, the ticks and the place.
+  // Every visit and every reload starts fresh. Only the way to another page and back with the Back button keeps the coat, the ticks,
+  // the jobs and the place.
   var KEY = 'lab-world-trip', saved = { coat: false, done: [], who: 'goggles' }, trip = null;
   var work = {};   // the jobs that are done at each bench, so that stepping away costs nothing
   try {
@@ -39,29 +40,30 @@
         canvas: $('pov'), mini: $('mini'), data: data, floor: floor, DIRS: DIRS, guide: guide,
         calm: calm, coat: function () { return saved.coat; }, blocked: refuse, veil: veil, state: stateOf,
         reading: function () { return !!(talk || scene || $('panel').open); },
-        moved: function () { var at = pov.at(); me.x = at[0]; me.y = at[1]; me.dir = pov.direction(); status(); },
+        moved: function () { if (performance.now() - pointed > 200) unpoint(); var at = pov.at(); me.x = at[0]; me.y = at[1]; me.dir = pov.direction(); status(); },
         lost: lost
       });
     }
     return pov;
   }
   /* The graphics card can drop the picture, above all on a phone that was busy with something else. The map, or the drawing of
-     the bench, takes over at once, and the 3D view is built again on a new canvas. */
+     the bench, takes over at once, and the 3D view is built again on a new canvas. Whoever had chosen the map stays on it. */
   var losses = 0, again3d = false;
   function lost() {
-    var bench = scene && scene.solid ? scene : null, old = $('pov'), fresh = old.cloneNode(false);
-    if (bench) bench.solid = null;
-    view3d(false); pov = null; old.replaceWith(fresh); drag(fresh);
+    var was = in3d(), bench = scene && scene.solid ? scene : null, old = $('pov'), fresh = old.cloneNode(false);
+    fresh.hidden = true; if (bench) bench.solid = null;
+    if (was) view3d(false);
+    pov = null; old.replaceWith(fresh); drag(fresh);
     if (bench) bench.go.flat();
     if (++losses > 2) { $('flip').hidden = true; return; }   // this one cannot carry it
-    setTimeout(function back() {
+    if (was) setTimeout(function back() {
       if (document.hidden) return document.addEventListener('visibilitychange', back, { once: true });
-      if (scene) again3d = true; else view3d(true);   // not in the middle of a bench
+      if (scene) again3d = true; else if (!in3d()) view3d(true);   // not in the middle of a bench
     }, 600);
   }
   function view3d(yes) {   // where the student stands and looks is the same in both
-    yes = !!(yes && buildPov());
-    stop(); if (me.move) me.move = null;
+    if (yes && !buildPov()) { yes = false; $('flip').hidden = true; }   // no WebGL here, or none any more
+    stop(); unpoint(); if (me.move) me.move = null;
     mode = yes ? 'pov' : 'map';
     page.toggle('pov', yes);
     pictures(); $('prompt').hidden = true;
@@ -185,7 +187,8 @@
   }
   function nameOf(o) { return o.kind.name; }
   function put(el, text) { if (el.textContent !== text) el.textContent = text; }
-  var hovered = null;   // what the mouse points at
+  var hovered = null, pointed = 0;   // what the mouse points at, and when it last said so
+  function unpoint() { if (hovered) { hovered = null; $('pov').style.cursor = ''; } }   // when the mouse lies still and the student moves on, it points at nothing
   function label(o, remark) {   // the label in the picture: a thing one can look at, or only a remark
     var words = remark || (o ? nameOf(o) : ''), b = $('prompt');
     put(b.firstChild, words); put(b.lastChild, o && o === hovered ? 'Click' : 'Enter');
@@ -195,13 +198,14 @@
     clearTimeout(status.later);
     if (scene) return label(null);
     var walking = me.move && (me.path.length || held.length), near = talk ? null : ahead();
-    if (in3d() || !walking) label(talk ? null : hovered || near);
+    label(talk || walking && !in3d() ? null : hovered || near);   // on the map nothing is ahead during a walk
     // the label follows at once; the line that is read aloud waits until the student stops
     if (in3d() && pov.busy()) { status.later = setTimeout(status, 200); return; }
     if (walking) return;
     put($('room'), floor.roomName(me.x, me.y));
     put($('front'), near ? 'Next to you: ' + nameOf(near) : '');
   }
+  function remark(words) { put($('front'), words); label(null, words); clearTimeout(status.later); status.later = setTimeout(status, 2600); }   // for a moment, where the label is
 
   /* ---------- walking ---------- */
   var ticking = false, last = 0;
@@ -264,7 +268,8 @@
     var r = canvas.getBoundingClientRect(), px = view.x + (e.clientX - r.left) / view.scale, py = view.y + (e.clientY - r.top) / view.scale;
     var tx = Math.floor(px / T), ty = Math.floor(py / T), c = floor.cell(tx, ty);
     var o = c && !c.solid ? null : objectUnder(px, py);
-    goTo(tx, ty, o);
+    var gem = floor.objects.filter(function (q) { var t = q.kind.station && spriteAt(q); return t && Math.abs(px - (q.x + q.w / 2) * T) < 9 && py > t.y - 16 && py < t.y; })[0];   // the diamond above a station stands for the station
+    goTo(tx, ty, gem || o);
   }
   function goTo(tx, ty, o) {   // walk up to a thing and look at it, or walk to a free square
     var c = floor.cell(tx, ty);
@@ -287,8 +292,7 @@
     if (talk) close(true);
     panel(false);
     if (!t.from && $('pad').contains(document.activeElement)) t.from = document.activeElement;   // back to the button Look, for those who use it without seeing it
-    talk = t; t.page = 0; hovered = null; guide.smile = t.who === 'The guide' ? 1 : 0; show(quiet);
-    if (!quiet) guard(close);
+    talk = t; t.page = 0; unpoint(); guide.smile = t.who === 'The guide' ? 1 : 0; show(quiet);
     if (!quiet) $('talk').scrollIntoView({ block: 'nearest' });   // it is in view already, unless the page is a document or very much enlarged
   }
   function show(quiet) {
@@ -302,7 +306,7 @@
     if (t.page) moves.append(el('button', { type: 'button', className: 'btn', textContent: 'Back', onclick: function () { t.page--; show(); } }));
     if (t.text.length > 1) moves.append(el('span', { className: 'small', textContent: (t.page + 1) + ' of ' + t.text.length }));
     if (long()) $('says').tabIndex = 0; else $('says').removeAttribute('tabindex');
-    if (!quiet) moves.firstChild.focus({ preventScroll: true });
+    if (!quiet) { guard(close); moves.firstChild.focus({ preventScroll: true }); }
     if (in3d()) { shown(); if (t.looks) pov.glance(t.looks[t.page]); }
     draw(); status();
     if (end && t.last) { var f = t.last; t.last = null; f(); }
@@ -409,7 +413,7 @@
     if (me.move) return;
     var o = ahead();
     if (o) { stop(); lookAt(o); }   // stop: an arrow may still be held down
-    else { var none = 'Nothing to look at here. Walk up to a bench.'; put($('front'), none); label(null, none); clearTimeout(status.later); status.later = setTimeout(status, 2600); }
+    else remark('Nothing to look at here. Walk up to a bench.');
   }
 
   /* ---------- the station list ---------- */
@@ -520,10 +524,12 @@
     canvas.addEventListener('click', tapped);
     drag($('pov'));
     $('mini').addEventListener('click', function () { close(true); view3d(false); });
-    $('flip').onclick = button(function () { close(true); view3d(!in3d()); });
+    $('flip').onclick = button(function () { var want = !in3d(); close(true); view3d(want); if (want && !in3d()) remark('Your browser cannot show the lab in 3D.'); });
     $('stations').onclick = function (e) { if (e.detail) $('world').focus({ preventScroll: true }); panel(true); };   // closing it gives the focus back to where it was
     $('shut').onclick = function () { panel(false); };
-    $('panel').addEventListener('click', function (e) { if (e.target === this) panel(false); });   // beside it, on the darkened lab
+    var beside = false;   // a press beside the list, on the darkened lab, closes it; a text that is marked with the mouse and ends there does not
+    $('panel').addEventListener('pointerdown', function (e) { beside = e.target === this; });
+    $('panel').addEventListener('click', function (e) { if (beside && e.target === this) panel(false); });
     $('world').addEventListener('blur', function () { this.removeAttribute('aria-describedby'); }, { once: true });   // the help with the keys is read once
     $('leave').onclick = function () { if (scene) scene.go.leave(); };
     $('full').onclick = button(fuller);
@@ -542,13 +548,14 @@
     });
     ['visibilitychange', 'pageshow'].forEach(function (n) { (n === 'pageshow' ? window : document).addEventListener(n, function () { if (pov) pov.wake(); }); });
     window.addEventListener('pagehide', keepForTheWayBack);   // read again only when the visitor comes back with the Back button
-    window.addEventListener('pointerdown', function (e) { if (e.pointerType === 'touch') page.add('touch'); }, { capture: true });   // a finger on a computer gets the thumb controls too
+    // a finger on a computer gets the thumb controls too, but only once it has let go: what it lies on must not move away under it
+    window.addEventListener('pointerup', function (e) { if (e.pointerType === 'touch') setTimeout(function () { page.add('touch'); }, 350); }, { capture: true });
     // whoever enlarged a text with two fingers must be able to get back out, also from the picture
     if (window.visualViewport) visualViewport.addEventListener('resize', function () { page.toggle('zoomed', visualViewport.scale > 1.05); });
     if (calmQuery.addEventListener) calmQuery.addEventListener('change', draw);
   }
-  function button(f) {   // after a click with the mouse or a finger the keys go back to the lab; from the keyboard the focus stays
-    return function (e) { f(); if (e.detail) $('world').focus({ preventScroll: true }); };
+  function button(f) {   // with a click of the mouse or a finger the keys go back to the lab, or to what f opens; from the keyboard the focus stays
+    return function (e) { if (e.detail) $('world').focus({ preventScroll: true }); f(); };
   }
   function tap(b, f) {   // for a second finger too, while the first holds an arrow down: that one never makes a click
     b.addEventListener('touchend', function (e) {
@@ -561,6 +568,7 @@
     var id = null, now = '', since = 0;
     function to(e) {
       var b = e.target.closest && e.target.closest('button'), r = cross.getBoundingClientRect(), x = (e.clientX - r.left) / r.width - 0.5, y = (e.clientY - r.top) / r.height - 0.5;
+      if (!r.width) return;   // a text or a bench has opened, and the arrows are gone from under the thumb
       var d = r.width > 2 * r.height ? (b ? b.dataset.d : now) : Math.abs(x) > Math.abs(y) ? (x < 0 ? 'left' : 'right') : y < 0 ? 'up' : 'down';   // or two buttons far apart, for the mouse
       if (d !== now) { if (now) release(now); now = d; press(d); }
     }
@@ -574,7 +582,7 @@
       cross.addEventListener(n, function (e) {
         if (e.pointerId !== id) return;
         var d = now; id = null; now = ''; release(d);
-        if (n === 'pointerup' && in3d() && !calm() && performance.now() - since < 220) pov.nudge(d);   // a short tap is a whole step, or a good part of a turn
+        if (n === 'pointerup' && in3d() && !talk && !scene && !calm() && performance.now() - since < 220) pov.nudge(d);   // a short tap is a whole step, or a good part of a turn
         if (e.pointerType === 'mouse') $('world').focus({ preventScroll: true });
       });
     });
@@ -612,7 +620,7 @@
         point(hit && floor.talks(hit.o) ? hit.o : null);
       });
     }
-    function point(o) { if (o === hovered) return; hovered = o; c.style.cursor = o ? 'pointer' : ''; status(); }
+    function point(o) { pointed = performance.now(); c.style.cursor = o ? 'pointer' : ''; if (o === hovered) return; hovered = o; status(); }
   }
   function restart() { if (scene) leaveScene([]); panel(false); close(true); saved = { coat: false, done: [], who: saved.who }; work = {}; stop(); me.x = floor.start[0]; me.y = floor.start[1]; me.dir = 'up'; me.move = null; if (in3d()) pov.place(me.x, me.y, me.dir); list(); choose(); aim(); fit(); draw(); status(); }
   $('forget').onclick = function () { restart(); greet(); };
@@ -624,8 +632,7 @@
     $('flip').hidden = !(window.LabPov && LabPov.can());
     var map = calm() || location.hash === '#map';   // whoever asks for less motion starts on the map
     view3d(!$('flip').hidden && !map);
-    if (!in3d() && !map) $('flip').hidden = true;   // no WebGL
-    $('loading').remove();
+    $('loading').remove(); page.remove('opening');
     if (!trip) greet(true); else status();   // whoever comes back from the trainer goes on where they stood
   } else { $('noworld').hidden = false; $('people').hidden = $('keys').hidden = $('things').hidden = true; }
 

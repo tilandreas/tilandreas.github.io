@@ -226,10 +226,10 @@ Sources:
 
 The rules already in `.claude/CLAUDE.md` for the FPLC trainer apply unchanged to every station:
 
-- Product and protocol details come from the documents listed above, never from memory. Every number in
-  a tour or a quiz answer carries `[src]` with its document, or `[ill]` for illustrative.
-- Each station page ends with an "About this station and its numbers" section listing what is sourced,
-  what is illustrative and what is not simulated. The section and the tags stay true to each other.
+- Product and protocol details come from the documents listed above, never from memory. Every paragraph
+  carries its `src` (see the README), and a number needs a document, `example` or `lab`.
+- Each station ends with the list "Where this comes from": every document it cites, and what the marks mean.
+  The list and the marks stay true to each other.
 - Where a document cannot be found or opened in full, the item is marked unverified in the page itself,
   the way the size-exclusion elution volumes are in the FPLC trainer — not quietly asserted.
 - No manufacturer logos, styling or software screens.
@@ -245,12 +245,12 @@ The rules already in `.claude/CLAUDE.md` for the FPLC trainer apply unchanged to
   which is what a full-width canvas needs; it links `assets/css/site.css` and
   `assets/images/favicon.svg` and sets its own header so the site's sticky header does not fight the
   world.
-- Canvas 2D for the world; the dialogue, tour and quiz are DOM. Render on demand — the canvas redraws
-  when something moves, not on a loop.
+- The lab in 3D is WebGL, through three.js; the map, and the benches without 3D, are Canvas 2D. The dialogue, tour and
+  quiz are DOM. The map is drawn when something moves. The 3D view is drawn while somebody plays and comes to rest by itself.
 - The map is data: a tile grid, a collision layer and a list of talkable objects, in one file per room,
   so a room can be changed without touching the engine.
-- Progress is not kept: a reload or a new visit starts from the beginning. Only a trip to a station's own page
-  and back with the Back button keeps it, through `sessionStorage`; the page works when that is refused.
+- Progress is not kept: a reload or a new visit starts from the beginning. Only who goes to another page and comes back
+  with the Back button finds it as it was, through `sessionStorage`; the page works when that is refused.
 - Links to the FPLC trainer by relative path; the two pages stay independent.
 
 ## Testing
@@ -268,12 +268,11 @@ Same shape as the FPLC trainer, so the commands stay familiar:
 
 A station is done when all of these hold. Pre-registered, so the bar does not move while building.
 
-1. Every tour beat is written, and every factual claim in it carries `[src]` with a listed document, or
-   `[ill]`.
+1. Every tour beat is written, and every paragraph carries its `src`.
 2. Eight quiz questions, each with one correct answer and an explanation a student can learn from.
 3. Reachable by walking **and** from the list, on a phone and on a desktop.
 4. Every word readable without the canvas.
-5. The "About this station and its numbers" section is complete and matches the tags.
+5. The list "Where this comes from" is complete and matches the marks.
 6. The node tests and the browser walk pass, and the page has been looked at in a browser.
 7. No manufacturer logo, styling or software screen anywhere in it.
 
@@ -318,7 +317,8 @@ without the lab's say-so.
 
 ## Handover
 
-Where things stand on 24 December 2026, at the end of the session that built the protein expression bench.
+Where things stand on 25 December 2026, at the end of the session that made the lab fill the window and put the two
+benches into 3D.
 
 - **`main` is live** and carries the lab world with the first look, the cloning bench, the protein expression
   bench, the FPLC trainer and the editor.
@@ -344,7 +344,9 @@ Read `.claude/CLAUDE.md`, then this file, then `README.md` in this folder. Then:
     node test/world.test.js && node test/cloning.test.js && node test/expression.test.js && node test/editor.test.js
     python3 test/walk.py desktop        # also phone, calm, nocanvas
     python3 test/pov.py desktop         # also phone, calm, nowebgl
+    python3 test/again.py desktop       # what once went wrong; also phone, calm
     python3 test/window.py pov touch    # also pov mouse, map touch, map mouse
+    python3 test/monkey.py pov touch    # plays at random; also pov mouse, map touch, map mouse
     python3 test/cloning.py desktop     # also phone, nocanvas
     python3 test/expression.py desktop  # also phone, nocanvas
     python3 test/editor.py desktop      # also phone

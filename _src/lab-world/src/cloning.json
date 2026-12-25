@@ -55,7 +55,7 @@
         "src": "general"
       },
       {
-        "t": "Work through all three and the plasmid is complete. Run leaves the bench at any time.",
+        "t": "Work through all three and the plasmid is complete. You can go back to the lab at any time: the jobs you have finished stay finished.",
         "src": "general"
       }
     ],
@@ -431,7 +431,7 @@
               "view": "ends"
             },
             {
-              "t": "The overlaps have to be long enough to find each other and no longer. This lab designs them 15 bp long; a kit's own protocol may ask for a different length, and that protocol could not be opened from this page.",
+              "t": "The overlaps have to be long enough to find each other and no longer. This lab designs them 15 bp long; a kit's own protocol may ask for a different length, so read the one that came with your kit.",
               "src": "lab",
               "view": "ends"
             },

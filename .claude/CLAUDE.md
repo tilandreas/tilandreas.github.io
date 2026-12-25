@@ -55,7 +55,9 @@ per tool, with a link and a short description.
 - Commands, from `_src/lab-world/`: `python3 build.py`, `node test/world.test.js`, `node test/cloning.test.js`,
   `node test/expression.test.js`, `python3 test/walk.py` with `phone`, `desktop`, `calm` and `nocanvas`,
   `python3 test/pov.py` with `phone`, `desktop`, `calm` and `nowebgl`,
-  `python3 test/window.py` with `map` or `pov` and `mouse` or `touch` (after any change to the layout), and
+  `python3 test/window.py` with `map` or `pov` and `mouse` or `touch` (after any change to the layout),
+  `python3 test/monkey.py` with the same two words (plays at random and reports what breaks),
+  `python3 test/again.py` with `phone`, `desktop` and `calm` (what once went wrong: add a check for every fault found), and
   `python3 test/cloning.py` and `python3 test/expression.py` with `phone`, `desktop` and `nocanvas`.
 - Facts come from published documents; a number without one is marked illustrative. The methods are general
   textbook ones, except in the protein expression station, where the numbers come from the lab's own
@@ -68,8 +70,9 @@ per tool, with a link and a short description.
 - Lab editor: `python3 build.py --editor` makes a visual editor that is kept as a private artifact titled
   "Lab editor – Sørensen lab". When a message starts with "Changes from the lab editor", save it to a file, run
   `python3 editor/apply.py FILE`, rebuild, run all tests, publish, and update the artifact. See the `README.md`.
-- `virtual-lab.html` links to it and names the stations that are open; update that text when one opens. Not yet
-  tried on a real phone.
+- `virtual-lab.html` links to it and names the stations that are open. So do `diamond` and `notebookNone` in
+  `src/talks.json`, and `src/page.html` ("Where the facts come from") says how many are still being built. Update all of
+  them when one opens: no test does. Not yet tried on a real phone.
 
 ## FPLC 3D trainer
 

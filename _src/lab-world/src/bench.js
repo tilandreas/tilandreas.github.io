@@ -12,6 +12,7 @@
      start()        the scene is on screen: start any idle animation
      win(then)      the last job is done: play the finish, then call then()
      state()        what the tests want to know about the scene
+     panel(topic)   everything to read for one job, as one element: texts, diagrams, questions
 
    The scene teaches nothing by itself. Every word is in the panel below it. */
 (function (root) {
@@ -92,7 +93,7 @@
       if (src === 'example') return el('span', { className: 'tag', textContent: 'example' });
       if (src === 'unverified') return el('span', { className: 'tag warn', textContent: 'not verified' });
       if (src === 'lab') return el('span', { className: 'tag warn', textContent: "the lab's own figure" });
-      if (used.indexOf(src) < 0) used.push(src);
+      if (used.indexOf(src) < 0) { used.push(src); sources(); }
       var n = used.indexOf(src) + 1;
       return el('a', { className: 'tag', href: '#src-' + src, textContent: '[' + n + ']', 'aria-label': 'Source ' + n + ': ' + data.sources[src].text, onclick: function (e) {
         if (!pen) return;   // in the plain document the link leads to the list at the end
@@ -114,8 +115,8 @@
       e.tabIndex = -1; e.focus({ preventScroll: true }); reveal(e);
     }
     /* Brings what a press has changed into view: on a phone it is often below the edge. What is not on the page yet stays quiet. */
-    function reveal(e) { if (e && e.isConnected) e.scrollIntoView({ block: 'nearest', behavior: calm() ? 'auto' : 'smooth' }); }
-    function toQuiz() { read(body.querySelector('.qh')); }
+    function reveal(e) { if (e && e.isConnected) e.scrollIntoView({ block: e.offsetHeight > panel.clientHeight - 90 ? 'start' : 'nearest', behavior: calm() ? 'auto' : 'smooth' }); }   // of what is taller than the box, the beginning
+    function toQuiz() { read(body.querySelector('.qh, .quiz .note')); }   // or to what came of them
     /* The button at the end of a part, a step or a case: to the next one, and after the last one to the questions. */
     function onward(buttons, i, name) {
       return el('button', { type: 'button', className: 'btn primary', textContent: i + 1 < buttons.length ? 'Next: ' + name(i + 1) : 'To the questions', onclick: function () {
@@ -182,15 +183,15 @@
         if (pen) panel.scrollTo({ top: 0, behavior: calm() ? 'auto' : 'smooth' }); else panel.scrollIntoView({ block: 'nearest' });
         var go = function () {
           scene.win(function () {
-            banner.textContent = data.opponent.banner; banner.hidden = false; tell(data.opponent.won);
+            banner.textContent = data.opponent.banner; banner.hidden = false; tell(data.opponent.won); panel.classList.add('won');
             if (pen) arena.style.cursor = 'pointer';
             endRow.textContent = '';
             var b = el('button', { type: 'button', className: 'btn primary big', textContent: data.opponent.back, onclick: function () { leave(); } });
             endRow.append(b);
-            b.focus({ preventScroll: true });
+            b.focus({ preventScroll: true }); reveal(b);
           });
         };
-        if (calm() || !pen) go(); else setTimeout(function () { if (alive) go(); }, 430);   // let the panel finish scrolling first
+        if (calm() || !pen) go(); else setTimeout(function () { if (alive) go(); }, o.solid ? 1100 : 430);   // let the panel finish scrolling first, and in 3D the last job show what it has changed
       }
     }
     function tell(list) { say.textContent = ''; paras(list).forEach(function (p) { say.append(p); }); }
@@ -203,7 +204,7 @@
         ol.append(el('li', { id: 'src-' + key }, entry(key)));
       });
       refs.append(ol);
-      refs.append(el('p', { className: 'small', textContent: 'Text with no mark is standard textbook knowledge and not taken from a document. "The lab\u2019s own figure" means the lab supplied the number; "not verified" means a document was wanted and could not be opened from this page.' }));
+      refs.append(el('p', { className: 'small', textContent: 'Text with no mark is standard textbook knowledge and not taken from a document. "The lab\u2019s own figure" means the lab supplied the number; "not verified" means that no document was found for it.' }));
     }
     function buttons() {
       menu.textContent = ''; panel.classList.toggle('open', !!openTab);   // open: the jobs become a row that stays at the top
@@ -221,7 +222,7 @@
       openTab = id; buttons(); body.textContent = '';
       var topic = data.menu.filter(function (m) { return m.id === id; })[0];
       body.append(el('h3', { className: 'job', textContent: topic.name, tabIndex: -1 }), scene.panel(topic));
-      sources();
+      sources(); paint();
       body.firstChild.focus({ preventScroll: true });
       body.scrollIntoView({ block: 'start', behavior: calm() ? 'auto' : 'smooth' });
     }
@@ -235,7 +236,7 @@
     });
 
     head.textContent = data.opponent.name;
-    panel.textContent = '';
+    panel.textContent = ''; panel.classList.remove('won');
     panel.append(head, el('p', { className: 'small', textContent: data.opponent.sub }), bar, banner, say, endRow, menu, body, refs);
     buttons(); tell(data.opponent.meet); sources();
     progress();

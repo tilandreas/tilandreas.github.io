@@ -126,7 +126,7 @@
     var q = square(e), why = M.blocked(base, state, placing.item, q[0], q[1]), p = placing;
     if (why) { spot(p.item, q[0], q[1]); return hint(why); }
     change(function () { state.defs.push({ room: null, letter: null, kind: { sprite: p.sprite } }); state.items.push({ def: state.defs.length - 1, x: q[0], y: q[1], cells: p.item.cells }); });
-    stopPlacing(); pick(state.items.length - 1); hint('Added. Give it a name and a text if students should be able to look at it.');
+    stopPlacing(); pick(state.items.length - 1); hint('Added. Give it a name and a text if students should be able to look at it.' + (LabModels.models[p.sprite] ? '' : ' It has no 3D shape yet: Claude has to make one before it can go live.'));
   });
 
   /* ---------- texts ---------- */
@@ -140,8 +140,9 @@
   var PAGES = 'An empty line starts a new page.';
   function stationFields(id) {
     var s = function () { return state.stations.filter(function (q) { return q.id === id; })[0]; };
-    var out = [field('Name', s().name, false, function (v) { s().name = v.trim(); }), field('Short line in the list', s().short, false, function (v) { s().short = v.trim(); }), field('What students read', s().text.join('\n\n'), true, function (v) { s().text = M.pages(v); }, PAGES)];
-    if (s().scene) out.push(el('p', { className: 'note', textContent: 'This station opens a bench of its own. What a student reads at the bench, and the papers under it, are not edited here: ask Claude to change those.' }));
+    var out = [field('Name', s().name, false, function (v) { s().name = v.trim(); }), field('Short line in the list', s().short, false, function (v) { s().short = v.trim(); })];
+    if (!s().scene) out.push(field('What students read', s().text.join('\n\n'), true, function (v) { s().text = M.pages(v); }, PAGES));
+    else out.push(el('p', { className: 'note', textContent: 'This station opens a bench of its own. What a student reads at the bench, and the papers under it, are not edited here: ask Claude to change those.' }));
     return out;
   }
   function inspect() {

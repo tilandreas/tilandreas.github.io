@@ -1,7 +1,7 @@
 /* The lab in 3D, seen through the student's own eyes. It draws the floor that world.js describes, with the furniture of
    models.js, and moves the camera. It knows nothing about texts, stations or panels: app.js asks it what is ahead or under
    a tap, and does the rest, as it does for the map. At a station's bench the camera stands in front of the bench, and what
-   the student works on there (stage.js) hovers above it. Needs three.js r128 as the global THREE; without it, make()
+   the student works on there (plasmid3d.js, flask3d.js) hovers above it. Needs three.js r128 as the global THREE; without it, make()
    returns null. */
 (function (root) {
   'use strict';
@@ -77,7 +77,9 @@
     var floor = o.floor, DIRS = o.DIRS, scene = new T.Scene(), cam = new T.PerspectiveCamera(64, 1.6, 0.05, 60);
     gl.outputEncoding = T.sRGBEncoding; gl.shadowMap.enabled = true; gl.shadowMap.type = T.PCFSoftShadowMap;
     scene.background = col('#cfdde2'); cam.rotation.order = 'YXZ';
-    o.canvas.addEventListener('webglcontextlost', function (e) { e.preventDefault(); if (o.lost) o.lost(); });
+    /* The graphics card has dropped the picture: this view is over, and app.js builds another one on a new canvas. Once: the browser
+       brings the old canvas back, and can lose it again. */
+    o.canvas.addEventListener('webglcontextlost', function () { on = false; if (watch) watch.disconnect(); gl.dispose(); o.canvas.width = o.canvas.height = 1; if (o.lost) o.lost(); }, { once: true });
 
     /* light: an even glow from the ceiling, which also shows as reflections, and one lamp for the shadows */
     (function () {
@@ -268,7 +270,7 @@
     }
 
     /* ---------- where the student is, and how the student moves ---------- */
-    var me = { x: 0, z: 0, yaw: 0, pitch: -0.05 }, held = [], walk = null, look = null, steps = 0, pace = 1, owed = { go: 0, turn: 0 }, pulse = 0, again = 0;
+    var me = { x: 0, z: 0, yaw: 0, pitch: -0.05 }, held = [], walk = null, look = null, steps = 0, pace = 1, owed = { go: 0, turn: 0 }, pulse = 0, again = 0, told = {};   // told: where the page thinks the student is
     function solid(x, z) { return !floor.walkable(Math.floor(x), Math.floor(z)); }
     function fits(x, z) { return !solid(x - WIDE, z - WIDE) && !solid(x + WIDE, z - WIDE) && !solid(x - WIDE, z + WIDE) && !solid(x + WIDE, z + WIDE); }
     function refused(x, z) { return floor.coatDoor && !o.coat() && Math.floor(x) === floor.coatDoor[0] && Math.floor(z) === floor.coatDoor[1]; }
@@ -348,7 +350,7 @@
         if (look && look.t > 1.2) look = null;
       }
       steps += moved;
-      if (moved || turn || side) o.moved();
+      if (me.x !== told.x || me.z !== told.z || me.yaw !== told.yaw) { told = { x: me.x, z: me.z, yaw: me.yaw }; o.moved(); }   // whatever has moved or turned the student, the page has to know
       return moved > 0 || !!(go || side || turn || held.length || walk || look || owed.go || owed.turn);
     }
     function hold(list) {
@@ -359,7 +361,8 @@
     function nudge(d) { ready(); look = null; if (d === 'up') owed.go = 1; else if (d === 'down') owed.go = -1; else if (d === 'left') owed.turn = Math.PI / 6; else if (d === 'right') owed.turn = -Math.PI / 6; else move((d === 'sider' ? 1 : -1) * Math.cos(me.yaw), (d === 'sider' ? -1 : 1) * Math.sin(me.yaw)); wake(); }
     function turnBy(dx, dy) {
       if (stage && stage.to) { stage.spin = Math.max(-1, Math.min(1, stage.spin + dx * 1.6)); return wake(); }   // at a bench a drag turns what hovers there
-      ready(); look = null; me.yaw = round(me.yaw + dx); me.pitch = Math.max(-1.1, Math.min(0.8, me.pitch + dy)); o.moved(); wake();
+      ready(); if (look && look.then) return wake();   // about to open what the student walked to
+      look = null; me.yaw = round(me.yaw + dx); me.pitch = Math.max(-1.1, Math.min(0.8, me.pitch + dy)); o.moved(); wake();
     }
     function place(x, y, dir) { ready(); rest(); me.x = x + 0.5; me.z = y + 0.5; me.yaw = YAW[dir] || 0; me.pitch = -0.05; wake(); }
     function direction() { var a = round(me.yaw), b = 'up', c = 9; for (var d in YAW) if (Math.abs(round(a - YAW[d])) < c) { c = Math.abs(round(a - YAW[d])); b = d; } return b; }
@@ -371,7 +374,8 @@
     var stage = null, foes = {};
     function depth(q, d) {   // how far one can step back from the thing on this side
       var x = q.x + q.w / 2, z = q.y + q.h / 2, dx = DIRS[d][0], dz = DIRS[d][1], l = (dx ? q.w : q.h) / 2, r = 0;
-      while (r < 1.8 && !solid(x + dx * (l + r + 0.25), z + dz * (l + r + 0.25))) r += 0.05;
+      function inside(x, z) { return !solid(x, z) && roomOf(Math.floor(x), Math.floor(z)) === q.room; }   // not into a doorway
+      while (r < 1.8 && inside(x + dx * (l + r + 0.25), z + dz * (l + r + 0.25))) r += 0.05;
       return r;
     }
     function bench(q, build, pose) {
@@ -415,22 +419,28 @@
     function ready() { if (stage && !stage.to) drop(); }   // whoever moves on while the camera is still going back has left
 
     /* ---------- what is ahead, and what is under a tap ---------- */
+    function walled(x, z) { for (var i = 1; i < 10; i++) { var c = floor.cell(Math.floor(me.x + (x - me.x) * i / 10), Math.floor(me.z + (z - me.z) * i / 10)); if (!c || c.ch === '#') return true; } return false; }
     function ahead() {
       var best = null, score = 9;
       things.forEach(function (t) {
         if (!floor.talks(t.o)) return;
         var q = t.o, l = 9, a = 9;
-        q.cells.forEach(function (c) { var nx = Math.max(c[0], Math.min(c[0] + 1, me.x)), nz = Math.max(c[1], Math.min(c[1] + 1, me.z)), d = Math.hypot(nx - me.x, nz - me.z); if (d > 1.3) return; l = Math.min(l, d); a = Math.min(a, Math.abs(round(Math.atan2(-(c[0] + 0.5 - me.x), -(c[1] + 0.5 - me.z)) - me.yaw))); });
+        q.cells.forEach(function (c) { var nx = Math.max(c[0], Math.min(c[0] + 1, me.x)), nz = Math.max(c[1], Math.min(c[1] + 1, me.z)), d = Math.hypot(nx - me.x, nz - me.z); if (d > 1.3 || walled(nx, nz)) return; l = Math.min(l, d); a = Math.min(a, Math.abs(round(Math.atan2(-(c[0] + 0.5 - me.x), -(c[1] + 0.5 - me.z)) - me.yaw))); });
         if (l < 1.3 && a < 0.8 && a + l * 0.6 < score) { score = a + l * 0.6; best = q; }
       });
       return best;
     }
     function pick(px, py) {   // follow the line of sight until it meets something; px and py run from 0 to 1 over the picture
       cam.updateMatrixWorld();
-      var p = new T.Vector3(px * 2 - 1, 1 - py * 2, 0.5).unproject(cam), d = p.sub(cam.position).normalize(), c = cam.position, last = null;
+      var p = new T.Vector3(px * 2 - 1, 1 - py * 2, 0.5).unproject(cam), d = p.sub(cam.position).normalize(), c = cam.position, last = null, gem = null;
+      marks.forEach(function (m) {   // the diamond above a station stands for the station
+        var v = m.position.clone().sub(c), at = v.dot(d);
+        if (m.visible && at > 0 && v.addScaledVector(d, -at).length() < 0.26 && (!gem || at < gem.at)) gem = { at: at, o: m.userData.o };
+      });
       for (var i = 1; i < 1600; i++) {
         var l = i * 0.025, x = c.x + d.x * l, y = c.y + d.y * l, z = c.z + d.z * l, cell = floor.cell(Math.floor(x), Math.floor(z));
         if (!cell || cell.ch === '#' || cell.ch === ' ') return last;
+        if (gem && l >= gem.at) return { x: gem.o.x, y: gem.o.y, o: gem.o };
         if (y <= 0) return { x: Math.floor(x), y: Math.floor(z), o: null };
         if (y >= HIGH || (cell.ch === '+' && y > DOOR)) return last;
         if (cell.obj) { var t = things.filter(function (k) { return k.o === cell.obj; })[0]; if (t && y < t.high) return { x: Math.floor(x), y: Math.floor(z), o: cell.obj }; }
@@ -459,14 +469,15 @@
 
     /* ---------- the picture: every frame while something moves, now and then for the diamonds, not at all when out of sight
        or when nobody has touched anything for a while ---------- */
-    var stirred = performance.now(), clock = 0, rest30 = REST, on = false, asked = 0, last = 0, drawn = 0, dirty = true, slow = 0, frames = 0, inView = true;
-    if (root.IntersectionObserver) new IntersectionObserver(function (e) { inView = e[e.length - 1].isIntersecting; if (inView) wake(); }).observe(o.canvas);
+    var stirred = performance.now(), clock = 0, rest30 = REST, on = false, asked = 0, last = 0, drawn = 0, dirty = true, slow = 0, late = 0, frames = 0, inView = true, dpr = root.devicePixelRatio;
+    var watch = root.IntersectionObserver ? new IntersectionObserver(function (e) { inView = e[e.length - 1].isIntersecting; if (inView) wake(); }) : null;
+    if (watch) watch.observe(o.canvas);
     function wake() { dirty = true; if (on && !asked) { last = performance.now(); asked = requestAnimationFrame(frame); } }
     function render(now) {
       var calm = o.calm();
       if (stage) stand(); else { cam.position.set(me.x, EYE + (calm ? 0 : Math.sin(steps * 4.6) * 0.018), me.z); cam.rotation.set(me.pitch, me.yaw, 0); }
       if (stage) stage.foe.update(stage.pose(), clock, calm);
-      if (coat) coat.visible = !o.coat();
+      if (coat && coat.visible === o.coat()) { coat.visible = !o.coat(); gl.shadowMap.needsUpdate = true; }   // its shadow goes with it
       marks.forEach(function (m, i) { 
         // open, done or still to come; the next one is larger; close by, the label takes over
         var is = o.state(m.userData.o.kind.station), d = Math.hypot(m.position.x - me.x, m.position.z - me.z);
@@ -478,15 +489,18 @@
     }
     function frame(now) {
       asked = 0; if (!on || !inView) return;
-      if (now - last < 10) { asked = requestAnimationFrame(frame); return; }   // a screen of 120 pictures a second gets every other one
+      if (now - last < 9) { asked = requestAnimationFrame(frame); return; }   // a screen of 120 pictures a second gets every other one, one of 100 gets them all
       var dt = Math.min((now - last) / 1000, 0.1), took = now - last; last = now;
-      var active = stage ? glide(dt) : step(dt), calm = o.calm(), still = calm || now - stirred > (o.reading() ? READING : rest30);
+      if (dpr !== root.devicePixelRatio) { dpr = root.devicePixelRatio; sharp(); dirty = true; }   // the window has moved to another screen
+      var active = stage ? glide(dt) : step(dt); if (active) stirred = now;   // what is on its way counts as play
+      var calm = o.calm(), still = calm || now - stirred > (o.reading() ? READING : rest30);
       if (!still) clock += dt;
       if (cover.x !== cover.tx || cover.y !== cover.ty) {
         cover.x = calm || Math.abs(cover.tx - cover.x) < 0.5 ? cover.tx : near(cover.x, cover.tx, 9, dt); cover.y = calm || Math.abs(cover.ty - cover.y) < 0.5 ? cover.ty : near(cover.y, cover.ty, 9, dt); lens(); active = true;
       }
-      if (active && took < 400) {   // a slow phone gets fewer pixels, not fewer pictures; one that saves power at 30 a second is not slow
-        slow += took; if (++frames === 40) { if (slow / frames > 45 && less > 0.4) { less *= 0.75; sharp(); dirty = true; } slow = frames = 0; }
+      if (active && took < 3000) {   // a slow device gets fewer pixels, not fewer pictures; one that saves power at 30 a second is not slow
+        slow += took; if (took > 45) late++;
+        if (++frames === 40 || (slow > 2000 && frames > 5)) { if (late > frames * 0.4 && less > 0.4) { less *= 0.75; sharp(); dirty = true; } slow = late = frames = 0; }
       }
       if (active || dirty || (!still && now - drawn > (stage ? 24 : 45))) render(now);
       if (on && !asked && (active || dirty || !still)) asked = requestAnimationFrame(frame);
@@ -521,8 +535,9 @@
       rest: function (ms) { rest30 = ms; },   // for the tests
       stir: function () { stirred = performance.now(); if (!asked) wake(); },
       show: function (yes) { on = yes; if (yes) wake(); },
-      where: function (q) { cam.updateMatrixWorld(); var t = things.filter(function (k) { return k.o === q; })[0], v = new T.Vector3(t.x, t.high * 0.6, t.z).project(cam); return v.z < 1 ? [(v.x + 1) / 2, (1 - v.y) / 2] : null; },   // for the tests
+      where: function (q, gem) { cam.updateMatrixWorld(); var t = things.filter(function (k) { return k.o === q; })[0], m = gem && marks.filter(function (k) { return k.userData.o === q; })[0], v = (m ? m.position.clone() : new T.Vector3(t.x, t.high * 0.6, t.z)).project(cam); return v.z < 1 ? [(v.x + 1) / 2, (1 - v.y) / 2] : null; },   // for the tests
       pace: function (n) { pace = n; },   // so that the tests need not wait for every walk
+      crisp: function () { less = 1; frames = -1e9; sharp(); wake(); },   // for pictures taken on a slow machine: never fewer pixels
       push: function (l) { move(-Math.sin(me.yaw) * l, -Math.cos(me.yaw) * l); },
       yaw: YAW, info: function () { return { calls: gl.info.render.calls, triangles: gl.info.render.triangles, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures, programs: gl.info.programs.length, frame: gl.info.render.frame }; }
     };

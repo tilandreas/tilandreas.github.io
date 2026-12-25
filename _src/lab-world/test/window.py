@@ -9,7 +9,7 @@ from lab import choose, small, broken
 view, hand = sys.argv[1:3]; shots = len(sys.argv) > 3
 SHOTS = HERE.parent / 'shots'
 PAGE = 'http://local.test/virtual-lab/lab/' + ('#map' if view == 'map' else '')
-MOUSE = [(1920, 1000), (1280, 720), (1024, 640), (720, 800), (546, 256), (320, 256)]        # the last two are laptops zoomed to 250 and 400 %
+MOUSE = [(1920, 1000), (1280, 720), (1024, 640), (720, 800), (911, 433), (546, 256), (320, 256)]        # the last three are laptops zoomed to 150, 250 and 400 %
 TOUCH = [(390, 664), (360, 560), (320, 480), (768, 954), (844, 340), (667, 331), (800, 260)]
 fails, count = [], [0]
 MEASURE = """() => {
