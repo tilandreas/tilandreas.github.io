@@ -201,6 +201,7 @@
     /* the 3D map: a set of its own as well */
     var shelf = group(800, 0, 0), map = null; box(700, 600, 2, mat(0x0f3a46, 0.95), 0, 0, -60, shelf, 0.2);
     if (shell) { shell.T = T; shell.parent = shelf; shell.calm = calm; shell.run = function (a, b, c) { run(a, b, c); }; map = new root.Shell(shell); }
+    var builder = shell ? new root.Builder({ T: T, parent: shelf, data: shell.model, geometry: map.geometry, turns: map.turns, run: shell.run, calm: calm }) : null; this.builder = builder;
     this.map = map; R.localClippingEnabled = true;
 
     function makeHand() {                                   // a blue glove, curled around whatever it holds along y
@@ -257,10 +258,10 @@
       });
       return hots.map(function (h) { return h.b; });
     }
-    /* a slow phone first loses the fine pixels, then the shadows */
+    /* a slow phone first loses the fine pixels, then the shadows and the finest map; the tests give a ratio and get the lightest */
     var slow = 0, level = 0;
     this.speed = 1; this.pad = 0; this.head = 0; var pad = 0;
-    this.lighter = function (ratio) { level = ratio ? 2 : level + 1; if (level === 1) R.setPixelRatio(1); else { R.setPixelRatio(ratio || 0.8); lamp.castShadow = false; if (map) map.slim(); } W = 0; };
+    this.lighter = function (ratio) { level = ratio ? 2 : level + 1; if (level === 1) R.setPixelRatio(1); else { R.setPixelRatio(ratio || 0.8); lamp.castShadow = false; if (map) map.slim(ratio ? 0 : 2); } W = 0; };
     var v = new T.Vector3(), last = 0;
     function frame(ms) {
       if (dead) return; requestAnimationFrame(frame);
@@ -280,7 +281,7 @@
       var half = Math.tan(fov * Math.PI / 360) * (a < 1.25 ? Math.min(1.7, 1.25 / a) : 1) * H / free;
       cam.fov = Math.min(100, 2 * Math.atan(half) * 180 / Math.PI);
       cam.setViewOffset(W, H, 0, H / 2 - (self.head + free / 2), W, H);
-      var far = spot === 'map' || spot === 'idea'; bulb.position.x = far ? 408 : 1; shelf.visible = far; if (map && far) map.tick(dt);
+      var far = spot === 'map' || spot === 'idea'; bulb.position.x = far ? 408 : 1; shelf.visible = far; if (map && far) { map.tick(dt); builder.tick(dt); }
       burst *= 0.97; if (!calm()) vapour(dt, ms / 1000);
       R.render(S, cam);
       hots.forEach(function (h) {
@@ -293,7 +294,7 @@
     var down = null, ray = new T.Raycaster();
     canvas.addEventListener('pointerdown', function (e) { down = { x: e.clientX, y: e.clientY, lx: look.tx, ly: look.ty, far: 0 }; canvas.setPointerCapture(e.pointerId); });
     canvas.addEventListener('pointermove', function (e) {
-      if (down && map && (spot === 'map' || spot === 'idea')) { map.turn(e.clientX - (down.px || down.x), e.clientY - (down.py || down.y)); down.px = e.clientX; down.py = e.clientY; down.far = 99; return; }
+      if (down && map && (spot === 'map' || spot === 'idea')) { (builder.shows() ? builder : map).turn(e.clientX - (down.px || down.x), e.clientY - (down.py || down.y)); down.px = e.clientX; down.py = e.clientY; down.far = 99; return; }
       if (!down) return; var dx = e.clientX - down.x, dy = e.clientY - down.y; down.far = Math.max(down.far, Math.hypot(dx, dy));
       var k = cam.fov / 60; look.tx = Math.max(-1.1 * k, Math.min(1.1 * k, down.lx + dx * 0.0042 * k)); look.ty = Math.max(-0.5 * k, Math.min(0.45 * k, down.ly + dy * 0.0042 * k));
     });
@@ -312,10 +313,11 @@
     var album = {};
     this.photo = function (what) {
       if (!map) return null; if (album[what]) return album[what];
-      var c = document.createElement('canvas'), n = 440, look = new T.PerspectiveCamera(30, 1, 1, 400), was = map.level(), q = map.ball.quaternion.clone(), sc = map.ball.scale.clone(), bx = bulb.position.x, ratio = R.getPixelRatio(), sv = shelf.visible; c.width = c.height = n;
-      map.colour(false); map.put({ level: what === 'fine' ? 3 : what === 'blob' ? 0 : what === 'rods' ? 1 : 2 }); map.ball.quaternion.setFromEuler(new T.Euler(0.35, 0.5, 0)); if (what === 'stretched') map.stretch(1.55);
-      bulb.position.x = 408; shelf.visible = true; look.position.set(800, 3, what === 'stretched' ? 38 : 29); look.lookAt(800, 0, 0); R.setPixelRatio(1); R.setSize(n, n, false); R.render(S, look); c.getContext('2d').drawImage(canvas, 0, 0);
-      R.setPixelRatio(ratio); W = 0; bulb.position.x = bx; shelf.visible = sv; map.put(was < 0 ? null : { level: was }); map.ball.quaternion.copy(q); map.ball.scale.copy(sc); return album[what] = c;
+      var c = document.createElement('canvas'), n = 440, look = new T.PerspectiveCamera(30, 1, 1, 400), was = map.level(), q = map.ball.quaternion.clone(), sc = map.ball.scale.clone(), bx = bulb.position.x, ratio = R.getPixelRatio(), sv = shelf.visible, bq = builder.ball.quaternion.clone(), piece = { fitok: {}, slipped: { slip: 1 }, turnok: {}, turnbad: { turn: true } }[what]; c.width = c.height = n;
+      builder.put(piece ? { show: 'zoom', slip: piece.slip, turn: piece.turn } : null); if (piece) builder.ball.quaternion.copy(builder.view);
+      map.colour(false); map.put(piece ? null : { level: what === 'fine' ? 3 : what === 'blob' ? 0 : what === 'rods' ? 1 : 2 }); map.ball.quaternion.setFromEuler(new T.Euler(0.35, 0.5, 0)); if (what === 'stretched') map.stretch(1.55);
+      bulb.position.x = 408; shelf.visible = true; look.position.set(800, 3, what === 'stretched' ? 38 : piece ? (what.indexOf('turn') ? 27 : 15) : 29); look.lookAt(800, 0, 0); R.setPixelRatio(1); R.setSize(n, n, false); R.render(S, look); c.getContext('2d').drawImage(canvas, 0, 0);
+      R.setPixelRatio(ratio); W = 0; bulb.position.x = bx; shelf.visible = sv; map.put(was < 0 ? null : { level: was }); map.ball.quaternion.copy(q); map.ball.scale.copy(sc); builder.put(self.build); builder.ball.quaternion.copy(bq); return album[what] = c;
     };
     this.set = set; this.goTo = goTo; this.hot = hot;
     this.spot = function () { return spot; };
@@ -373,7 +375,8 @@
     };
     /* the colours above are written as they look on a screen; the light is computed in linear colour */
     function lin(c) { return c.convertSRGBToLinear(); }
-    var seen = []; S.traverse(function (o) { var m = o.material; if (m && m.color && seen.indexOf(m) < 0 && !(map && map.ball.children.indexOf(o) > -1)) { seen.push(m); lin(m.color); } });
+    function inside(o, g) { for (; o; o = o.parent) if (o === g) return true; return false; }
+    var seen = []; S.traverse(function (o) { var m = o.material; if (m && m.color && seen.indexOf(m) < 0 && !(map && (inside(o, map.ball) || inside(o, builder.ball)))) { seen.push(m); lin(m.color); } });
     lin(S.background); lin(S.fog.color);
     /* clipping and loading. n: how many of the nine movements below are done */
     var geared = 0; this.gearDone = function () { return geared; };

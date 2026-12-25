@@ -179,7 +179,17 @@
     if (o.bad) { at = []; for (i = 0; i < 26; i++) at.push([r(), r()]); }
     at.forEach(function (q) { disc(c, q[0] * s, q[1] * s, s * 0.032); c.stroke(); });
   };
-  draw.map = function (c, s, o, r) { var p = root.photo && root.photo(o.photo); if (p) c.drawImage(p, 0, 0, s, s); else root.Classes.card(c, s, { bad: o.photo === 'fine' ? '' : 'blur' }, r); };
+  draw.map = function (c, s, o, r) { var p = root.photo && root.photo(o.photo); if (p) c.drawImage(p, 0, 0, s, s); else root.Classes.card(c, s, { bad: o.bad ? 'blur' : '' }, r); };
+  draw.fit = draw.map;
+  /* backbone angles: the light areas are where they are normally found (drawn), the dots are those of the structure */
+  draw.rama = function (c, s, o, r) {
+    var X = function (a) { return s * 0.06 + (a + 180) / 360 * s * 0.88; }, Y = function (a) { return s * 0.94 - (a + 180) / 360 * s * 0.88; };
+    c.fillStyle = '#0a2a33'; c.fillRect(0, 0, s, s); c.save(); c.beginPath(); c.rect(X(-180), Y(180), s * 0.88, s * 0.88); c.fillStyle = '#103f4b'; c.fill(); c.clip();
+    [[-68, -35, 34, 26, 0.6], [-105, 135, 62, 36, 0.1], [58, 42, 16, 26, 0.3]].forEach(function (e) { [1.35, 1].forEach(function (z) { c.beginPath(); c.ellipse(X(e[0]), Y(e[1]), e[2] * z / 360 * s * 0.88, e[3] * z / 360 * s * 0.88, e[4], 0, 6.2832); c.fillStyle = z > 1 ? 'rgba(127,190,205,0.3)' : 'rgba(170,220,230,0.42)'; c.fill(); }); });
+    var at = root.MODEL.rama; if (o.bad) at = at.map(function (p) { return r() < 0.45 ? [r() * 360 - 180, r() * 360 - 180] : p; });
+    at.forEach(function (p) { disc(c, X(p[0]), Y(p[1]), s * 0.011); c.fillStyle = o.bad ? '#ff9d86' : '#f2c14e'; c.fill(); c.strokeStyle = '#14262c'; c.lineWidth = 1; c.stroke(); }); c.restore();
+    c.strokeStyle = '#6f9aa6'; c.lineWidth = s * 0.006; c.strokeRect(X(-180), Y(180), s * 0.88, s * 0.88); c.beginPath(); c.moveTo(X(0), Y(180)); c.lineTo(X(0), Y(-180)); c.moveTo(X(-180), Y(0)); c.lineTo(X(180), Y(0)); c.globalAlpha = 0.5; c.stroke(); c.globalAlpha = 1;
+  };
   /* the curve that compares two half maps; the dashed line is 0.143 */
   draw.fsc = function (c, s, o) {
     var l = s * 0.1, b = s * 0.9, w = s * 0.84, h = s * 0.8, x, i; c.fillStyle = '#0a2a33'; c.fillRect(0, 0, s, s); c.strokeStyle = '#6f9aa6'; c.lineWidth = s * 0.008; c.beginPath(); c.moveTo(l, b - h); c.lineTo(l, b); c.lineTo(l + w, b); c.stroke();

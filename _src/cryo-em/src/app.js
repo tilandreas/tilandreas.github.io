@@ -7,7 +7,7 @@
    Everything has to fit on a small phone without scrolling; test/fit.js checks every beat. Keep the texts short. */
 (function () {
   'use strict';
-  var $ = function (id) { return document.getElementById(id); }, P = Model.PROTOCOL;
+  var $ = function (id) { return document.getElementById(id); }, P = Model.PROTOCOL, MODEL = window.MODEL = JSON.parse(document.getElementById('model').textContent);
   var quiet = window.matchMedia('(prefers-reduced-motion: reduce)');
   function calm() { return quiet.matches; }
   function el(tag, props, kids) { var e = document.createElement(tag); for (var k in props) if (k in e) e[k] = props[k]; else e.setAttribute(k, props[k]); (kids || []).forEach(function (c) { if (c) e.append(c); }); return e; }
@@ -15,7 +15,7 @@
   function rnd() { return 1 + Math.floor(Math.random() * 99999); }
 
   /* ---------- the pictures ---------- */
-  var LEVELS = { grid: 'Whole grid, 3 mm', square: 'One square, about 60 µm', hole: 'One hole, 1.2 µm', image: 'One image, 400 nm', fft: 'Power spectrum of an image', beam: 'Beam on a hole', picks: 'Picked proteins', klass: 'One class average', views: 'Four classes', box: 'One box', map: 'The 3D map', fsc: 'Two half maps compared' };
+  var LEVELS = { grid: 'Whole grid, 3 mm', square: 'One square, about 60 µm', hole: 'One hole, 1.2 µm', image: 'One image, 400 nm', fft: 'Power spectrum of an image', beam: 'Beam on a hole', picks: 'Picked proteins', klass: 'One class average', views: 'Four classes', box: 'One box', map: 'The 3D map', fsc: 'Two half maps compared', fit: 'Atoms in the map', rama: 'Backbone angles' };
   var KINDS = {
     good: { n: 'Good ice', ok: 1, o: { t: 36, wet: 1 }, l: ['image', 'hole', 'square', 'grid'], s: 'Even grey. Every protein stands alone.' },
     fine: { n: 'A little thicker', ok: 1, o: { t: 48, wet: 1 }, l: ['image', 'hole'], s: 'Less contrast, but still easy to see.' },
@@ -34,8 +34,11 @@
     picked: { n: 'Picked well', ok: 1, hide: 1, o: {}, l: ['picks'], s: 'One circle on each protein.' }, mispicked: { n: 'Picked badly', hide: 1, o: { bad: 1 }, l: ['picks'], s: 'Circles on empty ice and on frost.' },
     roomy: { n: 'Box with room', ok: 1, hide: 1, o: { tight: 0.001 }, l: ['box'], s: 'Empty ice all around.' }, tight: { n: 'Box too small', hide: 1, o: { tight: 0.24 }, l: ['box'], s: 'The protein is cut off.' },
     allviews: { n: 'Many views', ok: 1, hide: 1, o: { set: 'many' }, l: ['views'], s: 'Seen from all sides.' }, oneview: { n: 'Only one view', hide: 1, o: { set: 'one' }, l: ['views'], s: 'All seen from the same side.' },
-    sharpmap: { n: 'Sharp map', ok: 1, o: { photo: 'fine' }, l: ['map'], s: 'Rods with small bumps: helices with side chains.' }, blob: { n: 'Blurry map', o: { photo: 'blob' }, l: ['map'], s: 'Smooth, without any detail.' },
-    stretched: { n: 'Stretched map', o: { photo: 'stretched' }, l: ['map'], s: 'Pulled in one direction. Views are missing.' },
+    sharpmap: { n: 'Sharp map', ok: 1, o: { photo: 'fine' }, l: ['map'], s: 'Rods with small bumps: helices with side chains.' }, blob: { n: 'Blurry map', o: { photo: 'blob', bad: 1 }, l: ['map'], s: 'Smooth, without any detail.' },
+    stretched: { n: 'Stretched map', o: { photo: 'stretched', bad: 1 }, l: ['map'], s: 'Pulled in one direction. Views are missing.' },
+    infit: { n: 'Atoms in the map', ok: 1, o: { photo: 'fitok' }, l: ['fit'], s: 'Every side chain fills its own bump.' }, slipped: { n: 'Slipped sequence', o: { photo: 'slipped', bad: 1 }, l: ['fit'], s: 'Side chains stick out, and bumps stay empty.' },
+    turnok: { n: 'Side chain in place', ok: 1, hide: 1, o: { photo: 'turnok' }, l: ['fit'], s: 'It lies in the net.' }, turnbad: { n: 'Side chain turned wrongly', o: { photo: 'turnbad', bad: 1 }, l: ['fit'], s: 'It points into empty space, and its bump is empty.' },
+    dots: { n: 'Good backbone', ok: 1, hide: 1, o: {}, l: ['rama'], s: 'Nearly all dots lie in the light areas.' }, astray: { n: 'Bad backbone', o: { bad: 1 }, l: ['rama'], s: 'Many dots lie outside the light areas.' },
     curve: { n: 'Curve falls to zero', ok: 1, hide: 1, o: {}, l: ['fsc'], s: 'The two half maps agree up to one point.' }, nofall: { n: 'Curve stays up', hide: 1, o: { bad: 1 }, l: ['fsc'], s: 'It never falls to zero.' },
     coarse: { n: 'Big pixels', hide: 1, o: { t: 36, wet: 1, coarse: 1 }, l: ['image'], s: 'No fine detail.' }, low: { n: 'Little defocus', ok: 1, hide: 1, o: { t: 58, wet: 1 }, l: ['image'], s: 'Less contrast, finer detail.' }, high: { n: 'More defocus', ok: 1, hide: 1, o: { t: 26, wet: 1 }, l: ['image'], s: 'More contrast.' },
     beamok: { n: 'Beam in the middle', ok: 1, hide: 1, o: {}, l: ['beam'], s: 'The same rim of foil on all sides.' }, beamoff: { n: 'Beam off centre', hide: 1, o: { off: 1 }, l: ['beam'], s: 'Part of the hole stays dark.' },
@@ -72,10 +75,17 @@
   var BEST = [[7, 7], [6, 8], [8, 6], [7, 8], [6, 7], [8, 7], [5, 9], [9, 5], [7, 6]].map(function (p) { return mark(p[0], p[1], '', 'ok', 0.064); });
   function zoom(level, msg) { return function (d) { state(msg || 'Moving the stage …', 1); dive.show(level, {}, d); }; }
   function later(ms, f) { if (calm()) return f(); setTimeout(f, ms / dive.speed); }
+  function inMap(k) { return MODEL.score.slip[k] + ' % in the map'; }
+  /* the letters slide over the helix: two places too far, one, none */
+  function slide(d) { var mine = run; (function one(k) { if (mine !== run) return; if (k < 0) return later(500, d); strip(k); (room.ok ? function (f) { room.builder.slip(k, f); } : function (f) { f(); })(function () { if (mine !== run) return; state(inMap(k), 1); later(1300, function () { one(k - 1); }); }); })(1); }
+  function strip(k) {
+    var s = $('strip'); s.hidden = k === undefined; if (k === undefined) return; s.textContent = ''; var size = MODEL.zoom[0].letters.length;
+    MODEL.sequence.slice(k, k + size + 8).split('').forEach(function (c, i) { s.append(el('span', { textContent: c, className: i > 3 && i < size + 4 ? 'in' + ('FWYHRKM'.indexOf(c) > -1 ? ' big' : '') : '' })); });
+  }
   /* the nine movements of clipping and loading, in this order; the room counts them */
   function gear(name) { var f = function (d) { if (room.ok) room.gear[name](d); else d(); }; f.gear = true; return f; }
   /* the scenes of the menu. To add one: a line here, and its steps in TOUR with the same number as ch */
-  var SCENES = [['Freezing', 'From a drop of protein to a frozen grid'], ['Clipping and loading', 'Ring, cassette and autoloader'], ['Screening', 'On the Glacios: is the grid any good?'], ['Data collection', 'Hundreds of movies, overnight'], ['2D classification', 'From noise to a clear protein'], ['3D map', 'From flat pictures to a shell']];
+  var SCENES = [['Freezing', 'From a drop of protein to a frozen grid'], ['Clipping and loading', 'Ring, cassette and autoloader'], ['Screening', 'On the Glacios: is the grid any good?'], ['Data collection', 'Hundreds of movies, overnight'], ['2D classification', 'From noise to a clear protein'], ['3D map', 'From flat pictures to a shell'], ['Model building', 'Put the protein into the map']];
   var TOUR = [
     /* ---- scene 1: freezing ---- */
     { name: 'Hello', ch: 1, spot: 'room', beats: [
@@ -242,14 +252,41 @@
       { t: 'How sharp is it really? Press Check. It makes 2 maps, each from half of the proteins.', tool: 'Check', dive: 'image', glass: true, map: { level: 3 }, st: 'About 3 Å', during: 'Now it compares the two maps.', act: function (d) { state('Comparing …', 1); later(1600, d); } },
       { t: 'Left: rough shape. Right: fine detail. Below the dashed line, the 2 maps no longer agree.', dive: 'image', wall: 'fsc', st: 'Resolution 2.7 Å' },
       { t: 'The curve must fall to zero. If it stays up, something is wrong with the data.', dive: 'image', wall: 'fsc', pair: [['curve', 'fsc', 'falls'], ['nofall', 'fsc', 'stays up']] },
-      { t: 'Done! 2.7 Å from a Glacios. Next, we build the protein into the map.', map: { level: 3, one: 1 }, go: 'Good and bad pictures', end: true }] }
+      { t: 'Done! 2.7 Å from a Glacios. Next, we build the protein into the map.', map: { level: 3, one: 1 }, go: 'Build the model' }] },
+    /* ---- scene 7: model building, in the order of Hamdi and others ---- */
+    { name: 'Start', ch: 7, spot: 'map', beats: [
+      { t: 'This is the map of one copy. Now we put the protein into it, atom by atom.', build: { show: 'copy', chain: 'none' } },
+      { t: 'We need not start from nothing. A known or predicted structure is a good start.', build: { show: 'copy', chain: 'away' } }] },
+    { name: 'Fit', ch: 7, spot: 'map', beats: [
+      { t: 'Press Fit. The structure is moved and turned until it lies in the map.', tool: 'Fit', dive: 'image', glass: true, build: { show: 'copy', chain: 'away' }, st: 'Not fitted', act: function (d) { state('Fitting …', 1); B('fit', d); }, during: 'A bit up, a bit round …' },
+      { t: 'Every helix, in gold, lies in its own rod. Turn it and look!', dive: 'image', glass: true, build: { show: 'copy', chain: 'in' }, st: 'Fitted' }] },
+    { name: 'Sequence', ch: 7, spot: 'map', beats: [
+      { t: 'Closer! The net is the map, the sticks are atoms. But many side chains stick out.', dive: 'image', glass: true, strip: 2, build: { show: 'zoom', slip: 2 }, st: inMap(2) },
+      { t: 'The chain has slipped. Press Sequence: we move the letters along until they fit.', tool: 'Sequence', dive: 'image', glass: true, strip: 2, build: { show: 'zoom', slip: 2 }, st: inMap(2), during: 'One place … and one more …', act: slide },
+      { t: 'Now it fits! Big side chains lie in big bumps, like Y, tyrosine.', dive: 'image', glass: true, strip: 0, build: { show: 'zoom' }, st: inMap(0) },
+      { t: 'The same helix, slipped by only one place. Always check the sequence!', dive: 'image', glass: true, build: { show: 'zoom' }, pair: [['infit', 'fit', '100 % in'], ['slipped', 'fit', MODEL.score.slip[1] + ' % in']] }] },
+    { name: 'Side chain', ch: 7, spot: 'map', beats: [
+      { t: 'One side chain still points the wrong way. The red one! Its bump is empty.', tool: 'Turn', dive: 'image', glass: true, build: { show: 'zoom', turn: true }, st: MODEL.score.whole + ' % in the map', during: 'Round the bond … there!', act: function (d) { state('Turning …', 1); B('rotamer', d); } },
+      { t: 'Side chains turn only about their bonds, in a few favourite ways.', dive: 'image', glass: true, build: { show: 'zoom' }, pair: [['turnok', 'fit', 'in the net'], ['turnbad', 'fit', 'in nothing']] }] },
+    { name: 'Refine', ch: 7, spot: 'map', beats: [
+      { t: 'Press Refine. The computer moves all atoms a little, for the best fit and normal bonds.', tool: 'Refine', dive: 'image', glass: true, build: { show: 'zoom', rough: true }, st: 'Before', during: 'Every atom finds its place.', act: function (d) { state('Refining …', 1); B('refine', d); } },
+      { t: 'An honest rule: where the map shows nothing, we build nothing.', dive: 'image', glass: true, build: { show: 'zoom' }, st: 'Refined' }] },
+    { name: 'Check', ch: 7, spot: 'map', beats: [
+      { t: 'Does it make sense as a protein? Press Check.', tool: 'Check', dive: 'image', glass: true, build: { show: 'zoom' }, st: 'Refined', during: 'Every amino acid is measured.', act: function (d) { state('Checking …', 1); later(1300, d); } },
+      { t: 'Each dot is one amino acid. A backbone bends only in some ways: the light areas.', dive: 'image', wall: 'rama', st: 'One dot, one amino acid' },
+      { t: 'In the published Glacios model, 98.9 % lie in the best areas. Many dots outside? Go back!', dive: 'image', pair: [['dots', 'rama', 'inside'], ['astray', 'rama', 'outside']] }] },
+    { name: 'Finish', ch: 7, spot: 'map', beats: [
+      { t: '24 copies, and the shell is complete. Every atom has its place!', build: { show: 'shell' } },
+      { t: 'We share it: the map goes to the database EMDB, the model to the PDB. Free for everyone.', build: { show: 'shell' } },
+      { t: 'You did it! From a drop of protein to its atoms. That is cryo-EM.', build: { show: 'shell' }, go: 'Good and bad pictures', end: true }] }
   ];
   var BEATS = []; TOUR.forEach(function (s, i) { s.beats.forEach(function (b, k) { b.step = i; b.k = k; b.i = BEATS.length; b.done = s.beats.slice(0, k).some(function (x) { return x.act; }); b.gear = BEATS.filter(function (x) { return x.act && x.act.gear; }).length; BEATS.push(b); }); });
   /* where the camera stands once a movement is over */
   var AFTER = { 'Pick up': 'freezer', Sample: 'grid', 'Blot and plunge': 'splash' };
 
-  var S = { at: 0, n: BEATS.length }, run = 0, timer = 0, shell = { text: $('maps').textContent, pictures: $('views'), turns: JSON.parse($('turns').textContent) }, room = new Room($('gl'), $('labels'), calm, shell);
+  var S = { at: 0, n: BEATS.length }, run = 0, timer = 0, shell = { text: $('maps').textContent, pictures: $('views'), turns: JSON.parse($('turns').textContent), model: MODEL }, room = new Room($('gl'), $('labels'), calm, shell);
   window.photo = function (what) { return room.ok ? room.photo(what) : null; };
+  function B(name, a) { if (room.ok) room.builder[name](a); else a(); }
   /* a movement of the map; without 3D it is skipped */
   function M(name, a, b) { if (room.ok) room.map[name](a, b); else (b || a)(); }
 function refine(list) { return function (d) { var mine = run, A = ['16', '7', '5', '3']; (function one(k) { if (mine !== run) return; if (k === list.length) return later(300, d); state('Round ' + (list[0] + k) + ' …', 1); M('to', list[k], function () { if (mine !== run) return; state('About ' + A[list[k]] + ' Å', 1); later(800, function () { one(k + 1); }); }); })(0); }; }
@@ -281,7 +318,7 @@ function refine(list) { return function (d) { var mine = run, A = ['16', '7', '5
   /* fresh: the room is not already in the right state, because we came from another step or went back */
   function show(i, fresh) {
     clearInterval(timer); var mine = ++run, b = BEATS[i], s = TOUR[b.step]; S.at = i; save();
-    room.paused = !!b.dive && !b.glass; if (room.ok) room.map.put(b.map);
+    room.paused = !!b.dive && !b.glass; if (room.ok) { room.map.put(b.map); room.builder.put(b.build); room.build = b.build; }
     if (fresh) { var spot = b.spot || b.done && AFTER[s.name] || s.spot; pose(b.step, b.done, b.gear); if (b.dive) D('set', spot); else D('goTo', spot, i ? 1.3 : 0.01); }
     else if (b.spot && room.ok && room.spot() !== b.spot) D(b.cut ? 'set' : 'goTo', b.spot);
     if (b.dive) dive.show(b.dive, b.pair ? { dark: true, glass: b.glass && room.ok } : b.glass ? { glass: room.ok, blank: true } : typeof b.see === 'function' ? b.see() : b.see); else dive.hide();
@@ -337,7 +374,7 @@ function refine(list) { return function (d) { var mine = run, A = ['16', '7', '5
   }
 
   /* ---------- the program: EPU in scenes 3 and 4, with its tasks and their order but not its screens; a made-up one afterwards ---------- */
-  var SETS = { 3: ['EPU, simplified', 'Atlas', 'Square Selection', 'Auto Functions', 'Hole Selection', 'Template'], 4: ['EPU, simplified', 'Preparation', 'Hole Selection', 'Template Definition', 'Automated Acquisition'], live: ['Live processing', 'Import', 'Pick', 'Extract', 'Classify', 'Select'], 5: ['Processing', 'Import', 'Pick', 'Extract', 'Classify', 'Select'], 6: ['3D map', 'Build', 'Refine', 'Copies', 'Cut', 'Check'] }, TOOLS = [], tools = {}, shown = 0;
+  var SETS = { 3: ['EPU, simplified', 'Atlas', 'Square Selection', 'Auto Functions', 'Hole Selection', 'Template'], 4: ['EPU, simplified', 'Preparation', 'Hole Selection', 'Template Definition', 'Automated Acquisition'], live: ['Live processing', 'Import', 'Pick', 'Extract', 'Classify', 'Select'], 5: ['Processing', 'Import', 'Pick', 'Extract', 'Classify', 'Select'], 6: ['3D map', 'Build', 'Refine', 'Copies', 'Cut', 'Check'], 7: ['Model building', 'Fit', 'Sequence', 'Turn', 'Refine', 'Check'] }, TOOLS = [], tools = {}, shown = 0;
   function toolset(ch, live) {
     dive.top = ch === 4 ? 150000 : 0; dive.plain = ch > 4; if (live) ch = 'live';
     if (shown === ch) return; shown = ch; $('title').textContent = SETS[ch][0]; TOOLS = SETS[ch].slice(1); tools = {}; $('tools').textContent = ''; $('tools').style.gridTemplateColumns = 'repeat(' + TOOLS.length + ', minmax(0, 1fr))';
@@ -370,7 +407,7 @@ function refine(list) { return function (d) { var mine = run, A = ['16', '7', '5
   function state(text, busy) { $('state').textContent = text; $('state').className = busy ? 'busy' : ''; }
   dive.moved = function (p) { port = p; lens(); var s = $('pc').style; s.left = p.x + 'px'; s.width = p.w + 'px'; s.top = p.y - $('pctop').offsetHeight + 'px'; s.height = p.h + $('pctop').offsetHeight + $('tools').offsetHeight + 'px'; };
   function program(b, press) {                             // b: the beat, or nothing to close the program
-    var on = !!(b && b.dive); if (on) toolset(TOUR[b.step].ch, b.live); $('sheet').hidden = !(on && b.sheet >= 0 && !b.pair); $('wall').hidden = true; if (on && b.wall === true) wall(true); else if (on && (b.wall === 'fsc' || b.wall === 'rings') && !b.pair) { $('wall').hidden = false; Ice.paint($('wall'), b.wall === 'fsc' ? 'fsc' : 'fft', {}, 1, 600); } else if (on && b.wall && !b.pair) { $('wall').hidden = false; Classes.wall($('wall'), b.wall); }
+    var on = !!(b && b.dive); if (on) toolset(TOUR[b.step].ch, b.live); $('sheet').hidden = !(on && b.sheet >= 0 && !b.pair); $('wall').hidden = true; strip(on ? b.strip : undefined); if (on && b.wall === true) wall(true); else if (on && ['fsc', 'rings', 'rama'].indexOf(b.wall) > -1 && !b.pair) { $('wall').hidden = false; Ice.paint($('wall'), b.wall === 'rings' ? 'fft' : b.wall, {}, 1, 600); } else if (on && b.wall && !b.pair) { $('wall').hidden = false; Classes.wall($('wall'), b.wall); }
     [].forEach.call($('sheet').children, function (p, k) { p.className = k === b.sheet ? 'on' : ''; });
     document.body.classList.toggle('beside', on && !b.pair); $('pc').hidden = !on; if (!on) return;
     dive.bars = { top: $('pctop').offsetHeight, bottom: $('tools').offsetHeight }; if (port) dive.moved(port);      // measured only now: a hidden window has no height

@@ -18,7 +18,7 @@
   function Shell(o) {
     var T = o.T, self = this, data = parse(o.text), ball = new T.Group(), maps = [], cards = [], blue = new T.Color(0x5fb9d0).convertSRGBToLinear(), gold = new T.Color(0xf0b429).convertSRGBToLinear();
     o.parent.add(ball); this.ball = ball; this.free = 0;     // free: seconds until it turns by itself again after a touch
-    var front = null, slim = false;                         // front: where the first copy lies; slim: a slow phone gets the 5 angstrom surface for the finest one
+    var front = null, slim = 3;                             // front: where the first copy lies; slim: the finest surface that is drawn, less on a slow phone
     var knife = new T.Plane(new T.Vector3(-0.28, -0.62, -0.73).normalize(), 99), skin = new T.MeshStandardMaterial({ color: 0xffffff, roughness: 0.55, metalness: 0, envMapIntensity: 0.45, vertexColors: true, side: T.DoubleSide, clippingPlanes: [knife] }), m4 = new T.Matrix4();
     data.maps.forEach(function (m) {
       var g = new T.BufferGeometry(); g.setAttribute('position', new T.BufferAttribute(m.pos, 3)); g.setAttribute('normal', new T.BufferAttribute(m.nor, 3)); 
@@ -39,8 +39,8 @@
     function knifeAt(d) { knife.constant = d - knife.normal.dot(o.parent.position); }
     knifeAt(99);
     var level = -1, spread = 12.5;
-    function pick(n) { level = n; maps.forEach(function (m, i) { m.visible = i === (slim ? Math.min(n, 2) : n); }); }
-    this.slim = function () { slim = true; pick(level); };
+    function pick(n) { level = n; maps.forEach(function (m, i) { m.visible = i === Math.min(n, slim); }); }
+    this.slim = function (most) { slim = most; pick(level); };
     function paint(one) { maps.forEach(function (m) { m.setColorAt(0, one ? gold : blue); m.instanceColor.needsUpdate = true; }); }
     function around(r, a) { cards.forEach(function (p) { p.position.copy(p.userData.z).multiplyScalar(r); p.material.opacity = a; p.visible = a > 0.01; }); }
     /* s: { cards, level, one, cut } or nothing, when the map is not on show */
@@ -57,7 +57,7 @@
     this.one = function (then) { var a = ball.quaternion.clone(), b = facing(); self.free = 9; paint(true); o.run(1.8, function (k) { T.Quaternion.slerp(a, b, ball.quaternion, k); }, then); };
     this.cut = function (then) { o.run(2, function (k) { knifeAt(7.5 - 7.1 * k); }, then); };
     this.stretch = function (z) { ball.scale.set(1, z, 1); };
-    this.colour = paint;
+    this.colour = paint; this.geometry = maps[3].geometry; this.turns = data.turns;
   }
   root.Shell = Shell;
 })(this);
