@@ -279,11 +279,15 @@
     var gem = floor.objects.filter(function (q) { var t = q.kind.station && spriteAt(q); return t && Math.abs(px - (q.x + q.w / 2) * T) < 9 && py > t.y - 16 && py < t.y; })[0];   // the diamond above a station stands for the station
     goTo(tx, ty, gem || o);
   }
+  function wayTo(o) {   // the way to a square beside a thing; in 3D to the nearest one from which it is seen well
+    for (var n = 2, p; n && in3d(); n--) if ((p = floor.path(me.x, me.y, function (x, y) { return floor.facing(x, y, o) !== null && pov.view(o, x, y) >= n; }))) return p;
+    return floor.pathTo(me.x, me.y, o);
+  }
   function goTo(tx, ty, o) {   // walk up to a thing and look at it, or walk to a free square
     var c = floor.cell(tx, ty);
-    if (o && floor.talks(o)) { var p = floor.pathTo(me.x, me.y, o); if (p) return walkTo(p, function () { lookAt(o); }, o); }
+    if (o && floor.talks(o)) { var p = wayTo(o); if (p) return walkTo(p, function () { lookAt(o); }, o); }
     if (c && !c.solid) { var q = floor.path(me.x, me.y, function (x, y) { return x === tx && y === ty; }); if (q) walkTo(q); }
-    else if (o && (p = floor.pathTo(me.x, me.y, o))) walkTo(p, function () { if (in3d()) pov.face(o); }, o);   // it has nothing to say, but the student may go there
+    else if (o && (p = wayTo(o))) walkTo(p, function () { if (in3d()) pov.face(o); }, o);   // it has nothing to say, but the student may go there
   }
 
   function lookAt(o) {
