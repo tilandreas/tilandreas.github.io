@@ -197,17 +197,19 @@
     var W = 0, H = 0;
     function fit() { var w = canvas.parentNode.clientWidth, h = canvas.parentNode.clientHeight; if (w === W && h === H || !w || !h) return; W = w; H = h; R.setSize(w, h, false); cam.aspect = w / h; }
     var hots = [];
-    function hot(list) {                                    // the gold buttons that float over things
+    function hot(list) {                                    // gold buttons and white labels that float over things
       labels.textContent = '';
       hots = list.map(function (h) {
-        var b = document.createElement('button'); b.type = 'button'; b.className = 'hot'; b.textContent = h.label; b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); b.onclick = h.act;
-        labels.appendChild(b); return { b: b, at: new T.Vector3().fromArray(h.at), act: h.act, id: h.id };
+        var b = document.createElement(h.tag ? 'span' : 'button'); b.className = h.tag ? 'tag' : 'hot'; b.textContent = h.label;
+        if (!h.tag) { b.type = 'button'; b.tabIndex = -1; b.setAttribute('aria-hidden', 'true'); b.onclick = h.act; }
+        labels.appendChild(b); return { b: b, at: new T.Vector3().fromArray(h.at), act: h.act, id: h.id, tag: h.tag };
       });
+      return hots.map(function (h) { return h.b; });
     }
     /* a slow phone first loses the fine pixels, then the shadows */
     var slow = 0, level = 0;
-    this.speed = 1;
-    this.lighter = function () { level++; if (level === 1) R.setPixelRatio(1); else { R.setPixelRatio(0.8); lamp.castShadow = false; } W = 0; };
+    this.speed = 1; this.pad = 0; this.head = 0; var pad = 0;
+    this.lighter = function (ratio) { level = ratio ? 2 : level + 1; if (level === 1) R.setPixelRatio(1); else { R.setPixelRatio(ratio || 0.8); lamp.castShadow = false; } W = 0; };
     var v = new T.Vector3(), last = 0;
     function frame(ms) {
       if (dead) return; requestAnimationFrame(frame);
@@ -221,13 +223,17 @@
       fit(); if (!W) return;
       look.x += (look.tx - look.x) * 0.16; look.y += (look.ty - look.y) * 0.16;
       cam.position.copy(eye); cam.lookAt(aim); cam.rotateOnWorldAxis(new T.Vector3(0, 1, 0), look.x); cam.rotateX(look.y);
-      cam.fov = cam.aspect < 1.25 ? Math.min(74, 2 * Math.atan(Math.tan(fov * Math.PI / 360) * Math.min(1.7, 1.25 / cam.aspect)) * 180 / Math.PI) : fov;
-      cam.updateProjectionMatrix();
+      /* the free part of the screen lies between the bar on top and the bubble below: fit the view to that, and let the rest show more room */
+      pad += (self.pad - pad) * Math.min(1, dt * 7); if (calm()) pad = self.pad;
+      var free = Math.max(H * 0.25, H - pad - self.head), a = W / free;
+      var half = Math.tan(fov * Math.PI / 360) * (a < 1.25 ? Math.min(1.7, 1.25 / a) : 1) * H / free;
+      cam.fov = Math.min(100, 2 * Math.atan(half) * 180 / Math.PI);
+      cam.setViewOffset(W, H, 0, H / 2 - (self.head + free / 2), W, H);
       burst *= 0.97; if (!calm()) vapour(dt, ms / 1000);
       R.render(S, cam);
       hots.forEach(function (h) {
         v.copy(h.at).project(cam); var on = v.z < 1 && Math.abs(v.x) < 1 && Math.abs(v.y) < 1; h.b.style.visibility = on ? '' : 'hidden';
-        var x = Math.max(h.b.offsetWidth / 2 + 8, Math.min(W - h.b.offsetWidth / 2 - 8, (v.x + 1) / 2 * W)), y = Math.max(30, Math.min(H - 30, (1 - v.y) / 2 * H)); h.b.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) translate(-50%,-50%)';
+        var x = Math.max(h.b.offsetWidth / 2 + 8, Math.min(W - h.b.offsetWidth / 2 - 8, (v.x + 1) / 2 * W)), y = Math.max(self.head + 26, Math.min(H - self.pad - 26, (1 - v.y) / 2 * H - (h.tag ? h.b.offsetHeight / 2 + 9 : 0))); h.b.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px) translate(-50%,-50%)';
       });
     }
 
@@ -242,7 +248,7 @@
       var d = down; down = null; if (!d || d.far > 7 || e.type !== 'pointerup') return;
       var b = canvas.getBoundingClientRect(); ray.setFromCamera({ x: (e.clientX - b.left) / b.width * 2 - 1, y: 1 - (e.clientY - b.top) / b.height * 2 }, cam);
       var hit = ray.intersectObjects(S.children, true).filter(function (h) { return h.object.userData.pick; })[0];
-      if (hit) hots.some(function (h) { if (h.id === hit.object.userData.pick) { h.act(); return true; } });
+      if (hit) hots.some(function (h) { if (h.act) { h.act(); return true; } });
     }
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up);
 
@@ -257,7 +263,7 @@
     /* put everything where it belongs at the start of a step */
     this.pose = function (o) {
       acts.length = 0; chamber.position.y = o.closed ? 0 : 10; if (o.pool) num(0, 10, 1.2, function (y) { chamber.position.y = y; }); arm.position.x = -6; stain(0); hand.position.set(0, HOME, 2);
-      held.visible = !!o.held; lying.visible = !o.held; drop.visible = false; filmMat.opacity = 0; pip.visible = tw.visible = false; plasmaMat.opacity = 0; plasma.intensity = 0; burst = 0; ring.material.opacity = 0;
+      held.visible = !!o.held; lying.visible = true; drop.visible = false; filmMat.opacity = 0; pip.visible = tw.visible = false; plasmaMat.opacity = 0; plasma.intensity = 0; burst = 0; ring.material.opacity = 0;
       if (o.pipette) { pip.visible = true; pip.rotation.z = -0.95; pip.position.set(0.2, HOME - 0.02, 2); } if (o.drop) water(1); if (o.pool) hand.position.y = POOL;
     };
     this.glow = function (then) { run(4.2, function (k) { var a = Math.min(1, k * 6, (1 - k) * 6) * (0.88 + 0.12 * Math.sin(k * 90)); plasmaMat.opacity = 0.2 * a; plasma.intensity = 2.6 * a; }, then, true); };
