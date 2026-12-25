@@ -15,6 +15,9 @@ Static site for soerensenlab.com, served by GitHub Pages from the `main` branch 
   landing page shows no text but "Sørensen lab"; a click brings the menu, with the 3D cell in it. Nothing to drag.
 - Styles are classes in `assets/css/site.css`, not inline, one file for every page. Its fonts, colours and base
   also serve the tools under `virtual-lab/`; the rest is meant for the pages, so a tool must not use its class names.
+- Browsers keep files for ten minutes. The pages ask for `site.css` and `landing.js` with a number that is new with every
+  publication; the tools ask for `site.css?v=2`. After a change of `site.css` that the tools need, raise that number in
+  their sources and build them.
 - The opening is `assets/js/landing.js`: plain WebGL 2, no library. It draws the virus of `assets/models/capsid.bin`
   60 times and lays a simulated micrograph over it, which a click clears. Place and size of the virus stand in
   `site.css` under `.landing canvas`. It must keep working by keyboard, with reduced motion (nothing moves), without

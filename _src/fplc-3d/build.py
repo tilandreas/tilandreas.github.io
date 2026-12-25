@@ -40,7 +40,7 @@ else:
     parts = {
         '<!--HEAD-->': '<title>FPLC 3D trainer – Sørensen lab</title>\n<meta name="description" content="%s">\n'
                        '<meta name="theme-color" content="#cfcfcc">\n'
-                       '<link rel="icon" href="../../assets/images/favicon.svg" type="image/svg+xml">\n<link rel="stylesheet" href="../../assets/css/site.css">' % ABOUT,
+                       '<link rel="icon" href="../../assets/images/favicon.svg" type="image/svg+xml">\n<link rel="stylesheet" href="../../assets/css/site.css?v=2">' % ABOUT,
         '<!--BRAND-->': '<a class="brand" href="../../index.html">Sørensen lab</a>',
         '<!--WHERE-->': '<a class="where" href="../../virtual-lab.html">Virtual lab</a>',
         '<!--THREE-->': '<script src="three.min.js"></script>',
