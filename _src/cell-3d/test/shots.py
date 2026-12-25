@@ -12,8 +12,9 @@ with sync_playwright() as pw:
     for w in what:
         if w == 'closed': p.locator('#tOpen').click()
         elif w == 'whole': p.evaluate('Cell.choose(null)')
+        elif w.startswith('film'): p.evaluate('Cell.choose("nucleus")'); p.wait_for_timeout(200); p.evaluate('Cell.view.play("nucleus", %s, 0)' % w[4:])
         else: p.evaluate('Cell.choose("%s")' % w)
-        p.wait_for_timeout(2500); p.screenshot(path=str(SHOTS / (('phone-' if phone else '') + w + '.png')), timeout=120000)
+        p.wait_for_timeout(1200); p.screenshot(path=str(SHOTS / (('phone-' if phone else '') + w + '.png')), timeout=120000)
         if w == 'closed': p.locator('#tOpen').click()
         if w == 'whole': print(p.evaluate("Cell.view.info()"))
     b.close()

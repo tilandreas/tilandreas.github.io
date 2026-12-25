@@ -17,18 +17,34 @@
     [].forEach.call($('list').querySelectorAll('.chip'), function (b) { if (b.dataset.id === sel) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
     try { history.replaceState(null, '', sel ? '#' + sel : location.pathname + location.search); } catch (e) { /* the address is only a convenience */ }
     if (!view) return;
-    wantFocus = !!focus; view.pick(sel); if (sel && !open) setOpen(true);
+    wantFocus = !!focus; view.play(null); view.pick(sel); if (sel && !open) setOpen(true);
     view.setFree(area()); if (sel) view.go(sel, calm ? 0 : 1500); else view.home(calm ? 0 : 1300);
   }
 
   /* ------------------------------------------------------------------ the speech bubble */
-  var wantFocus = false, box = [0, 0], tail = null;
+  var lastY = null, wantFocus = false, box = [0, 0], tail = null;
   function bubble() {
     var b = $('bubble'), w = WORDS[sel]; b.textContent = ''; b.hidden = true; if (!w) return;
     tail = el('i'); b.appendChild(tail); b.appendChild(el('h2', w.name)).tabIndex = -1; b.appendChild(el('p', w.text));
     var x = el('button', '×', '', function () { choose(null); $('view').focus({ preventScroll: true }); }); x.setAttribute('aria-label', 'Close'); b.appendChild(x);
+    film = view && view.story(sel); step = -1; wait = 0; dots = [];
+    if (film) {
+      var row = el('div', '', 'dots'); film.steps.forEach(function (s, i) { var d = el('button', '', '', function () { playFrom(i); }); d.setAttribute('aria-label', 'Step ' + (i + 1) + ': ' + s.text); row.appendChild(d); dots.push(d); }); b.appendChild(row);
+    }
     b.hidden = false; box = [b.offsetWidth, b.offsetHeight]; b.hidden = !!view;
     if (!view) b.style.transform = 'translate(' + (window.innerWidth - box[0]) / 2 + 'px,160px)';
+  }
+  /* A part with a film: first its sentence, then the film, with one short line for each step. When nothing may move, the dots show
+     a still picture of each step. */
+  var film = null, step = -1, wait = 0, dots = [];
+  function playFrom(i) { var s = film.steps[i]; view.play(sel, moving ? s.at : s.still, calm ? 0 : 1600); }
+  function advance(dt) {
+    if (!film) return; var t = view.playing(), i, n = -1;
+    if (t < 0) { if (!view.busy() && moving) { wait += dt; if (wait > 2.6) playFrom(0); } return; }
+    for (i = 0; i < film.steps.length; i++) if (t >= film.steps[i].at) n = i;
+    if (n === step) return; step = n; $('bubble').querySelector('p').textContent = film.steps[n].text;
+    dots.forEach(function (d, k) { if (k === n) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current'); });
+    var b = $('bubble'), h = b.hidden; b.hidden = false; box = [b.offsetWidth, b.offsetHeight]; b.hidden = h;
   }
   function tall() { return window.innerWidth < 700; }
   /* It stands above the part on a phone and to the right of it on a wide screen, and follows the part when the cell turns. */
@@ -36,8 +52,13 @@
     var b = $('bubble'), p, W = window.innerWidth, H = window.innerHeight, x, y, gap; if (!sel) return;
     if (view.busy()) { b.hidden = true; return; }
     p = view.screen(sel); if (!p) { b.hidden = true; return; }
+    if (film && view.playing() >= 0) {                                      // beside or above the stage, with the tail towards what happens
+      p = view.screen(film.focus) || p; var e = view.screen(tall() ? film.top : film.side) || p;
+      if (tall()) { x = W / 2 - box[0] / 2; y = e.y - box[1]; } else { x = e.x; y = lastY = lastY === null ? p.y - box[1] / 2 : lastY + (p.y - box[1] / 2 - lastY) * 0.06; }
+    } else { lastY = null;
     gap = Math.max(26, Math.min(p.r * (tall() ? 0.5 : 0.85), Math.min(W, H) * (tall() ? 0.24 : 0.38)));
     if (tall()) { x = p.x - box[0] / 2; y = p.y - gap - box[1]; } else { x = p.x + gap; y = p.y - gap * 0.2 - box[1] / 2; }
+    }
     x = Math.max(12, Math.min(W - box[0] - 12, x)); y = Math.max(50, Math.min($('tools').getBoundingClientRect().top - box[1] - 14, y));
     b.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
     /* the tail sits on the edge that faces the part */
@@ -90,7 +111,7 @@ $('view').classList.toggle('hit', !!(id || (at && named(at))));
     $('tIn').onclick = function () { view.zoom(0.7); }; $('tOut').onclick = function () { view.zoom(1.4); };
     var was = 0, sizeT = null;
     window.addEventListener('resize', function () { clearTimeout(sizeT); sizeT = setTimeout(function () { view.setFree(area()); view.resize(); if (sel) view.go(sel, 0); else view.home(0); }, 80); });
-    (function loop(now) { var dt = was ? Math.min(0.1, (now - was) / 1000) : 0; was = now; if (view.frame(now, dt)) { label(); follow(); } requestAnimationFrame(loop); })(performance.now());
+    (function loop(now) { var dt = was ? Math.min(0.1, (now - was) / 1000) : 0; was = now; if (view.frame(now, dt)) { label(); advance(dt); follow(); } requestAnimationFrame(loop); })(performance.now());
     window.Cell = { view: view, choose: choose, state: function () { return { sel: sel, open: open, names: names, moving: moving }; } };
   }
 

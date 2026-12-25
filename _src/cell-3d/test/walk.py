@@ -31,6 +31,19 @@ with sync_playwright() as pw:
             ok(r['x'] >= 0 and r['y'] >= 40 and r['x'] + r['width'] <= w['width'] and r['y'] + r['height'] <= w['height'] - 50, 'the bubble is on the screen for ' + i, r)
             ok(not (r['x'] < q['x'] < r['x'] + r['width'] and r['y'] < q['y'] < r['y'] + r['height']), 'and does not cover ' + i)
         ok(p.evaluate('location.hash') == '#' + ids[-1], 'the address follows')
+        # the film of the nucleus
+        f = p.evaluate('''() => { const s = Cell.view.story('nucleus'), r = {}; let bad = 0, n = 0; const t0 = performance.now();
+          for (let t = 0; t <= s.long; t += 0.1) { s.set(t, t); n++; if (s.state().bad) bad++; r[t.toFixed(1)] = s.state(); }
+          return { bad, ms: (performance.now() - t0) / n, before: r['15.0'], through: r['18.3'], after: r['20.8'] }; }''')
+        ok(f['bad'] == 0, 'the film has a place for every link at every moment'); ok(f['ms'] < 12, 'and is quick to work out', f['ms'])
+        ok(f['before']['inside'] < 3.2 and f['through']['gate'] < 0.06 and f['after']['inside'] > 3.6 and f['after']['end'] > 3.5, 'the RNA starts inside, goes through the pore and ends outside', f)
+        p.evaluate('Cell.choose("nucleus")'); p.wait_for_timeout(200); ok(p.evaluate('Cell.view.playing()') == -1, 'without motion the film waits')
+        for i in range(4):
+            p.locator('#bubble .dots button').nth(i).click(); p.wait_for_timeout(200)
+            ok(p.locator('#bubble p').inner_text() == p.evaluate("Cell.view.story('nucleus').steps[%d].text" % i), 'dot %d shows its step' % (i + 1))
+            r = p.locator('#bubble').bounding_box(); ok(r['x'] >= 0 and r['y'] >= 40 and r['x'] + r['width'] <= p.viewport_size['width'], 'with the bubble on the screen', r)
+        p.locator('#tHome').click(); p.wait_for_timeout(200); ok(p.evaluate('Cell.view.playing()') == -1, 'leaving the nucleus stops the film')
+        p.locator('#tMove').click(); p.evaluate('Cell.choose("nucleus")'); p.wait_for_function('Cell.view.playing() > 0.3'); ok(True, 'with motion the film starts by itself'); p.locator('#tMove').click()
         p.locator('#tHome').click(); p.wait_for_timeout(200); q = p.evaluate("Cell.view.screen('nucleus')")
         p.mouse.click(q['x'], q['y']); p.wait_for_timeout(200); ok(p.evaluate('Cell.state().sel') in ('nucleus', 'chromatin', 'nucleolus', 'pore'), 'a tap on the nucleus opens its bubble', p.evaluate('Cell.state().sel'))
         p.locator('#tHome').click(); t = p.evaluate('Cell.view.cam.turn'); p.mouse.move(150, 200); p.mouse.down(); p.mouse.move(230, 210, steps=4); p.mouse.up(); ok(abs(p.evaluate('Cell.view.cam.turn') - t) > 0.2, 'a drag turns the cell'); ok(p.evaluate('Cell.state().sel') is None, 'and chooses nothing')

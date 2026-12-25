@@ -17,7 +17,7 @@
     'void main(){',
     ' vec4 p = vec4(position, 1.); vec3 n = normal; vec3 col = vec3(1.);',
     ' #ifdef USE_COLOR', ' col = color;', ' #endif',
-    ' #ifdef USE_INSTANCING', ' p = instanceMatrix * p; n = mat3(instanceMatrix) * (n / vec3(dot(instanceMatrix[0],instanceMatrix[0]), dot(instanceMatrix[1],instanceMatrix[1]), dot(instanceMatrix[2],instanceMatrix[2])));', ' #endif',
+    ' #ifdef USE_INSTANCING', ' p = instanceMatrix * p; n = mat3(instanceMatrix) * (n / vec3(dot(instanceMatrix[0],instanceMatrix[0]), dot(instanceMatrix[1],instanceMatrix[1]), dot(instanceMatrix[2],instanceMatrix[2])));', ' #else', ' p = modelMatrix * p; n = mat3(modelMatrix) * n;', ' #endif',
     ' #ifdef USE_INSTANCING_COLOR', ' col = instanceColor;', ' #endif',
     ' vO = p.xyz;',
     /* the whole cell drifts a little, everything together, so that nothing comes apart */
@@ -93,9 +93,12 @@
       var u = { uId: { value: id ? A.IDS.indexOf(id) + 1 : 0 }, uPicked: { value: 0 }, uBump: { value: o.bump || 0 }, uScale: { value: o.scale || 1 }, uWet: { value: o.wet === undefined ? 0.5 : o.wet }, uGlass: { value: o.glass || 0 }, uLid: { value: o.lid ? 1 : 0 } }, k;
       for (k in shared) u[k] = shared[k];
       var m = new T.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG, side: o.glass ? T.FrontSide : T.DoubleSide, vertexColors: !o.copies, transparent: !!o.glass, depthWrite: !o.glass });
-      m.userData.id = id; mats.push(m); return m;
+      m.userData.id = id; m.userData.show = !!o.show; mats.push(m); return m;
     }
     var cell = A.build(mat, small); cell.objects.forEach(function (o) { if (o.userData.late) o.renderOrder = 2; if (o.userData.ghost) o.renderOrder = 3; scene.add(o); });
+    /* the short films that show what a part does */
+    var stories = {}, story = null, playing = 0;
+    Object.keys(root.Stories || {}).forEach(function (id) { var s = stories[id] = root.Stories[id](mat); s.fixed.concat(s.objects).forEach(function (o) { scene.add(o); }); });
     var sky = new T.Mesh(new T.SphereGeometry(200, 24, 16), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix)*position, 1.); }',
       fragmentShader: 'varying vec3 d; ' + WATER + ' void main(){ vec3 c = water(normalize(d)); c = c*(2.51*c+.03)/(c*(2.43*c+.59)+.14); gl_FragColor = vec4(pow(c, vec3(1./2.2)), 1.); }' }));
     sky.renderOrder = -5; sky.frustumCulled = false; scene.add(sky);
@@ -148,6 +151,14 @@
     this.home = function (ms, d) { fly({ x: 0, y: -0.9, z: 0.2, d: reach(small ? 10 : 11.3, 7.6) * (d || 1), turn: 0.3, tilt: free && free.h > free.w * 1.2 ? 0.66 : 0.9 }, ms); };
     this.go = function (id, ms) { var a = cell.anchors[id]; if (a) fly({ x: a.p.x, y: a.p.y, z: a.p.z, d: reach(a.r, a.r), turn: a.turn, tilt: a.tilt }, ms); };
     this.busy = function () { return !!goal && goal.to.turn !== undefined; };
+    /* play the film of a part from the time t; without a part, stop it */
+    this.play = function (id, t, ms) {
+      var s = stories[id] || null; if (story && story !== s) story.objects.forEach(function (o) { o.visible = false; });
+      if (s) { playing = t || 0; s.set(playing, time); s.objects.forEach(function (o) { o.visible = true; }); if (story !== s) { var v = s.view; fly({ x: v.p.x, y: v.p.y, z: v.p.z, d: reach(v.r * 0.86, v.r), turn: v.turn, tilt: v.tilt }, ms); } }
+      story = s; dirty = true;
+    };
+    this.story = function (id) { return stories[id] || null; };
+    this.playing = function () { return story ? playing : -1; };
     this.zoom = function (k) { fly({ d: cam.d * k }, 260); };
     this.pick = function (id) { picked = id; dirty = true; };
     this.open = function (yes, now) { openGoal = yes ? 1 : 0; if (now) shared.uOpen.value = openGoal; dirty = true; };
@@ -178,7 +189,7 @@
     };
     var pv = new T.Vector3();
     this.screen = function (id) {
-      var a = cell.anchors[id]; if (!a) return null; pv.copy(a.p).project(camera);
+      var a = id.x === undefined ? cell.anchors[id] : { p: id, r: 0 }; if (!a) return null; pv.copy(a.p).project(camera);
       return Math.abs(pv.z) > 1 ? null : { x: (pv.x + 1) / 2 * size.w, y: (1 - pv.y) / 2 * size.h, r: a.r * size.h / 2 / lens() / cam.d };
     };
 
@@ -222,10 +233,11 @@
       }
       var dim = shared.uDim.value, want = picked ? 1 : 0, s = moving ? Math.min(1, dt * 7) : 1;
       if (Math.abs(dim - want) > 0.004) { shared.uDim.value += (want - dim) * s; dirty = true; } else shared.uDim.value = want;
-      if (picked) mats.forEach(function (m) { m.uniforms.uPicked.value = m.userData.id === picked || (KIN[picked] || []).indexOf(m.userData.id) >= 0 ? 1 : 0; });
+      if (picked) mats.forEach(function (m) { var u = m.uniforms.uPicked, w = m.userData.show ? 1 : m.userData.id === picked || (KIN[picked] || []).indexOf(m.userData.id) >= 0 ? (story ? 0.12 : 1) : 0; u.value += (w - u.value) * (story ? s : 1); });
       var op = shared.uOpen.value; if (op !== openGoal) { shared.uOpen.value = moving ? Math.max(0, Math.min(1, op + (openGoal > op ? 1 : -1) * dt / 1.9)) : openGoal; dirty = true; }
       if (me.hover && !goal && now - hoverAt > 110 && !list().length) { hoverAt = now; var h = me.hover; if (me.last !== h) { me.last = h; hoverCb(me.at(h.x, h.y, 2), h); dirty = true; } }
       if (moving) { time += dt; shared.uTime.value = time; cell.place(time); dirty = true; }
+      if (story) { if (moving) playing = (playing + dt) % story.long; if (moving || dirty) story.set(playing, time); }
       if (!dirty) return false;
       cell.objects.forEach(function (o) { if (o.userData.lid) o.visible = shared.uOpen.value < 1; if (o.userData.ghost || o.userData.rim) o.visible = shared.uOpen.value > 0; });
       place(); dirty = false;

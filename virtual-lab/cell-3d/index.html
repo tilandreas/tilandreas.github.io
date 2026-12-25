@@ -36,6 +36,8 @@ h1::after { content: none; }
 #bubble > * { position: relative; } #bubble > i { position: absolute; z-index: -1; } #bubble { isolation: isolate; }
 #bubble button { position: absolute; right: 4px; top: 4px; width: 40px; height: 40px; border-radius: 20px; font-size: 22px; line-height: 1; color: #51606b; }
 #bubble button:hover { color: #10262c; background: #e3ecee; }
+#bubble .dots { display: flex; margin: 6px 0 -10px -11px; } #bubble .dots button { position: static; width: 32px; height: 36px; display: grid; place-content: center; }
+#bubble .dots button::before { content: ''; width: 9px; height: 9px; border-radius: 5px; background: #b4c5ca; } #bubble .dots button[aria-current]::before { width: 20px; background: #0b7485; }
 #bubble.pop { animation: pop .28s cubic-bezier(.3, 1.5, .6, 1); }
 @keyframes pop { from { opacity: 0; scale: .82; } }
 @media (prefers-reduced-motion: reduce) { #bubble.pop { animation: none; } }
@@ -442,6 +444,7 @@ h1::after { content: none; }
         }, function (d) { return 0.036 * Math.sqrt(Math.max(0, 1 - Math.pow(d, 8))); }, function () { return 1; }, COL.crista);
       })(m);
     }
+    taken.push([NC.clone().add(V(-0.4, -1.0, 4.4)), 1.0]);                 // and in front of the pore that the messenger RNA leaves through
     taken.push([V(0.4, 1.0, 7.0), 0.4]);                                  // room for the ribosomes that the camera goes to
     var star = V(-1.7, 0.75, 5.6); mito(star, V(0.94, 0.05, 0.12).normalize(), 3.4, 0.66, -0.35, true);
     [-1, 0, 1].forEach(function (s) { taken.push([star.clone().add(V(s * 1.1, 0, 0)), 0.85]); });
@@ -536,7 +539,7 @@ h1::after { content: none; }
     return out;
   }
 
-  root.Anatomy = { NUCLEUS: NC, build: build, IDS: IDS, CUT: CUT, SIZE: R };
+  root.Anatomy = { NUCLEUS: NC, LOOK: LOOK, TURN: NQ, INNER: NIN, nucAt: nucAt, build: build, IDS: IDS, CUT: CUT, SIZE: R };
 })(typeof self !== 'undefined' ? self : this);
 
 </script>
@@ -560,7 +563,7 @@ h1::after { content: none; }
     'void main(){',
     ' vec4 p = vec4(position, 1.); vec3 n = normal; vec3 col = vec3(1.);',
     ' #ifdef USE_COLOR', ' col = color;', ' #endif',
-    ' #ifdef USE_INSTANCING', ' p = instanceMatrix * p; n = mat3(instanceMatrix) * (n / vec3(dot(instanceMatrix[0],instanceMatrix[0]), dot(instanceMatrix[1],instanceMatrix[1]), dot(instanceMatrix[2],instanceMatrix[2])));', ' #endif',
+    ' #ifdef USE_INSTANCING', ' p = instanceMatrix * p; n = mat3(instanceMatrix) * (n / vec3(dot(instanceMatrix[0],instanceMatrix[0]), dot(instanceMatrix[1],instanceMatrix[1]), dot(instanceMatrix[2],instanceMatrix[2])));', ' #else', ' p = modelMatrix * p; n = mat3(modelMatrix) * n;', ' #endif',
     ' #ifdef USE_INSTANCING_COLOR', ' col = instanceColor;', ' #endif',
     ' vO = p.xyz;',
     /* the whole cell drifts a little, everything together, so that nothing comes apart */
@@ -636,9 +639,12 @@ h1::after { content: none; }
       var u = { uId: { value: id ? A.IDS.indexOf(id) + 1 : 0 }, uPicked: { value: 0 }, uBump: { value: o.bump || 0 }, uScale: { value: o.scale || 1 }, uWet: { value: o.wet === undefined ? 0.5 : o.wet }, uGlass: { value: o.glass || 0 }, uLid: { value: o.lid ? 1 : 0 } }, k;
       for (k in shared) u[k] = shared[k];
       var m = new T.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG, side: o.glass ? T.FrontSide : T.DoubleSide, vertexColors: !o.copies, transparent: !!o.glass, depthWrite: !o.glass });
-      m.userData.id = id; mats.push(m); return m;
+      m.userData.id = id; m.userData.show = !!o.show; mats.push(m); return m;
     }
     var cell = A.build(mat, small); cell.objects.forEach(function (o) { if (o.userData.late) o.renderOrder = 2; if (o.userData.ghost) o.renderOrder = 3; scene.add(o); });
+    /* the short films that show what a part does */
+    var stories = {}, story = null, playing = 0;
+    Object.keys(root.Stories || {}).forEach(function (id) { var s = stories[id] = root.Stories[id](mat); s.fixed.concat(s.objects).forEach(function (o) { scene.add(o); }); });
     var sky = new T.Mesh(new T.SphereGeometry(200, 24, 16), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix)*position, 1.); }',
       fragmentShader: 'varying vec3 d; ' + WATER + ' void main(){ vec3 c = water(normalize(d)); c = c*(2.51*c+.03)/(c*(2.43*c+.59)+.14); gl_FragColor = vec4(pow(c, vec3(1./2.2)), 1.); }' }));
     sky.renderOrder = -5; sky.frustumCulled = false; scene.add(sky);
@@ -691,6 +697,14 @@ h1::after { content: none; }
     this.home = function (ms, d) { fly({ x: 0, y: -0.9, z: 0.2, d: reach(small ? 10 : 11.3, 7.6) * (d || 1), turn: 0.3, tilt: free && free.h > free.w * 1.2 ? 0.66 : 0.9 }, ms); };
     this.go = function (id, ms) { var a = cell.anchors[id]; if (a) fly({ x: a.p.x, y: a.p.y, z: a.p.z, d: reach(a.r, a.r), turn: a.turn, tilt: a.tilt }, ms); };
     this.busy = function () { return !!goal && goal.to.turn !== undefined; };
+    /* play the film of a part from the time t; without a part, stop it */
+    this.play = function (id, t, ms) {
+      var s = stories[id] || null; if (story && story !== s) story.objects.forEach(function (o) { o.visible = false; });
+      if (s) { playing = t || 0; s.set(playing, time); s.objects.forEach(function (o) { o.visible = true; }); if (story !== s) { var v = s.view; fly({ x: v.p.x, y: v.p.y, z: v.p.z, d: reach(v.r * 0.86, v.r), turn: v.turn, tilt: v.tilt }, ms); } }
+      story = s; dirty = true;
+    };
+    this.story = function (id) { return stories[id] || null; };
+    this.playing = function () { return story ? playing : -1; };
     this.zoom = function (k) { fly({ d: cam.d * k }, 260); };
     this.pick = function (id) { picked = id; dirty = true; };
     this.open = function (yes, now) { openGoal = yes ? 1 : 0; if (now) shared.uOpen.value = openGoal; dirty = true; };
@@ -721,7 +735,7 @@ h1::after { content: none; }
     };
     var pv = new T.Vector3();
     this.screen = function (id) {
-      var a = cell.anchors[id]; if (!a) return null; pv.copy(a.p).project(camera);
+      var a = id.x === undefined ? cell.anchors[id] : { p: id, r: 0 }; if (!a) return null; pv.copy(a.p).project(camera);
       return Math.abs(pv.z) > 1 ? null : { x: (pv.x + 1) / 2 * size.w, y: (1 - pv.y) / 2 * size.h, r: a.r * size.h / 2 / lens() / cam.d };
     };
 
@@ -765,10 +779,11 @@ h1::after { content: none; }
       }
       var dim = shared.uDim.value, want = picked ? 1 : 0, s = moving ? Math.min(1, dt * 7) : 1;
       if (Math.abs(dim - want) > 0.004) { shared.uDim.value += (want - dim) * s; dirty = true; } else shared.uDim.value = want;
-      if (picked) mats.forEach(function (m) { m.uniforms.uPicked.value = m.userData.id === picked || (KIN[picked] || []).indexOf(m.userData.id) >= 0 ? 1 : 0; });
+      if (picked) mats.forEach(function (m) { var u = m.uniforms.uPicked, w = m.userData.show ? 1 : m.userData.id === picked || (KIN[picked] || []).indexOf(m.userData.id) >= 0 ? (story ? 0.12 : 1) : 0; u.value += (w - u.value) * (story ? s : 1); });
       var op = shared.uOpen.value; if (op !== openGoal) { shared.uOpen.value = moving ? Math.max(0, Math.min(1, op + (openGoal > op ? 1 : -1) * dt / 1.9)) : openGoal; dirty = true; }
       if (me.hover && !goal && now - hoverAt > 110 && !list().length) { hoverAt = now; var h = me.hover; if (me.last !== h) { me.last = h; hoverCb(me.at(h.x, h.y, 2), h); dirty = true; } }
       if (moving) { time += dt; shared.uTime.value = time; cell.place(time); dirty = true; }
+      if (story) { if (moving) playing = (playing + dt) % story.long; if (moving || dirty) story.set(playing, time); }
       if (!dirty) return false;
       cell.objects.forEach(function (o) { if (o.userData.lid) o.visible = shared.uOpen.value < 1; if (o.userData.ghost || o.userData.rim) o.visible = shared.uOpen.value > 0; });
       place(); dirty = false;
@@ -792,6 +807,172 @@ h1::after { content: none; }
     this.resize(); this.home(0);
   }
   root.View = View;
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>
+/* The cell in 3D: what the nucleus does, as a short film in the opening of the nucleus. A gene opens, RNA polymerase copies it,
+   the introns are cut out, and the messenger RNA leaves through a pore.
+   Everything is worked out from the time t alone, so the film can be stopped, repeated and entered at any step.
+   Simplified: the sizes, the speed, the few nucleosomes, the short gene, and that the RNA is processed only when it is finished
+   (in a cell much of that happens during the copying). */
+(function (root) {
+  'use strict';
+  var T = root.THREE, S = root.Shapes, A = root.Anatomy, rgb = S.rgb, mix = S.mix, PI2 = 6.283185;
+  function V(x, y, z) { return new T.Vector3(x, y, z); }
+  function ramp(a, b, t) { t = Math.max(0, Math.min(1, (t - a) / (b - a))); return t * t * (3 - 2 * t); }
+  var COL = { back: [rgb(0xe9eef7), rgb(0xaec3ea)], base: [0xe0a24f, 0x5fae8c, 0xc9637f, 0x6f8fd6].map(rgb), histone: [rgb(0xd48a6a), rgb(0xe0b06d)], pol: rgb(0x58b3a4), exon: rgb(0xf2b13c), intron: rgb(0x8d97ad),
+    tail: rgb(0xf7dfa0), cap: rgb(0xe8574a), splice: rgb(0xb98ae0), guide: rgb(0x7fc46a), pore: rgb(0xb9bfe6) };
+
+  var STEPS = [
+    { at: 0, still: 3.3, text: 'A gene opens up.' },
+    { at: 3.7, still: 8.2, text: 'RNA polymerase copies the gene into RNA.' },
+    { at: 11.2, still: 13.0, text: 'Pieces that are not needed, the introns, are cut out.' },
+    { at: 15.4, still: 18.3, text: 'The messenger RNA leaves through a pore.' }
+  ], LONG = 22.5;
+
+  /* many rods or balls whose places change with every picture */
+  function Rods(n, geo, mat, col) {
+    var list = [], i; for (i = 0; i < n; i++) list.push({ p: V(0, 0, 0), s: 1e-4, col: typeof col === 'function' ? col(i) : col });
+    var m = S.copies(geo, mat, list), a = m.instanceMatrix.array; this.mesh = m; m.instanceMatrix.setUsage(T.DynamicDrawUsage);
+    this.rod = function (i, p, q, r) {
+      var dx = q.x - p.x, dy = q.y - p.y, dz = q.z - p.z, l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-5, k = i * 16; r = Math.max(r, 1e-4);
+      var ux = dx / l, uy = dy / l, uz = dz / l, ax, ay, az, n; if (Math.abs(uy) < 0.9) { ax = uz; ay = 0; az = -ux; } else { ax = 0; ay = -uz; az = uy; }
+      n = Math.sqrt(ax * ax + ay * ay + az * az); ax /= n; ay /= n; az /= n; var bx = ay * uz - az * uy, by = az * ux - ax * uz, bz = ax * uy - ay * ux, h = l * 1.18;
+      a[k] = ax * r; a[k + 1] = ay * r; a[k + 2] = az * r; a[k + 4] = dx / l * h; a[k + 5] = dy / l * h; a[k + 6] = dz / l * h; a[k + 8] = bx * r; a[k + 9] = by * r; a[k + 10] = bz * r;
+      a[k + 12] = (p.x + q.x) / 2; a[k + 13] = (p.y + q.y) / 2; a[k + 14] = (p.z + q.z) / 2;
+    };
+    this.ball = function (i, p, r) { var k = i * 16; r = Math.max(r, 1e-4); a[k] = a[k + 5] = a[k + 10] = r; a[k + 1] = a[k + 2] = a[k + 4] = a[k + 6] = a[k + 8] = a[k + 9] = 0; a[k + 12] = p.x; a[k + 13] = p.y; a[k + 14] = p.z; };
+    this.done = function () { m.instanceMatrix.needsUpdate = true; };
+  }
+
+  function make(mat) {
+    /* the stage: right, up and towards the visitor */
+    var front = A.LOOK, right = V(0, 1, 0).cross(front).normalize(), up = front.clone().cross(right), mid = A.NUCLEUS.clone().addScaledVector(front, 1.55), objects = [];
+    function at(a, b, c, out) { return (out || V(0, 0, 0)).set(mid.x + right.x * a + up.x * b + front.x * c, mid.y + right.y * a + up.y * b + front.y * c, mid.z + right.z * a + up.z * b + front.z * c); }
+    function add(m, late) { m.frustumCulled = false; m.visible = false; if (late) m.renderOrder = 2; objects.push(m); return m; }
+    function skin(o) { o.show = true; o.bump = 0; return mat('nucleus', o); }
+    function rods(n, col, wet) { var r = new Rods(n, new T.CylinderGeometry(1, 1, 1, 7, 1, true), skin({ copies: true, wet: wet || 0.5 }), col); add(r.mesh); return r; }
+    function balls(n, col, detail, rough) { var r = new Rods(n, S.pebble(detail, rough), skin({ copies: true, wet: 0.6 }), col); add(r.mesh); return r; }
+    function blob(col, lumps, glass, seed) {
+      var b = new S.Builder(), rnd = S.Random(seed); lumps.forEach(function (l) { b.ball(V(l[0], l[1], l[2]), l[3], mix(col, [1, 1, 1], rnd() * 0.18), 0.2, 22); });
+      var m = new T.Mesh(b.geometry(), skin(glass ? { glass: glass, wet: 0.9 } : { wet: 0.6 })); return add(m, !!glass);
+    }
+
+    /* ---------------------------------------------------------------- the pore, cut in half by the opening. It is always there. */
+    var P = null; [[V(0, 1, 1), V(1, 0, 0)], [V(1, 0, 1), V(0, 1, 0)], [V(1, 1, 0), V(0, 0, 1)]].forEach(function (e) {
+      var d = e[0].normalize(), w = d.clone().applyQuaternion(A.TURN); if (!P || w.dot(up) < P.out.dot(up)) P = { d: d, out: w, face: e[1].applyQuaternion(A.TURN) };
+    });
+    P.at = A.nucAt(P.d, (1 + A.INNER) / 2).addScaledVector(P.face, 0.035);
+    var fixed = [], pb = new S.Builder(), along = P.out.clone().cross(P.face).normalize(), H = 3.5 * (1 - A.INNER) / 2 + 0.03;
+    [[-H, 0.2, 0.05], [H, 0.2, 0.05]].forEach(function (r) {
+      pb.grid(40, 9, function (u, v) {
+        var a = u * PI2, w = v * PI2, q = r[1] + Math.cos(w) * r[2] * (1 + 0.25 * Math.cos(a * 8)); return P.at.clone().addScaledVector(P.out, r[0] + Math.sin(w) * r[2]).addScaledVector(along, Math.cos(a) * q).addScaledVector(P.face, Math.sin(a) * q);
+      }, COL.pore, true);
+    });
+    pb.grid(2, 2, function (u, v) { return P.at.clone().addScaledVector(P.face, -0.03).addScaledVector(along, (u - 0.5) * 0.36).addScaledVector(P.out, (v - 0.5) * H * 2.05); }, rgb(0x1b1c40));
+    fixed.push(new T.Mesh(pb.geometry(), mat('pore', { bump: 0, wet: 0.5 }))); fixed[0].userData.id = 'pore'; fixed[0].frustumCulled = false;
+
+    /* ---------------------------------------------------------------- DNA: 6 nucleosomes, the two in the middle let go */
+    var NN = 6, WR = 0.17, WL = 1.62 * PI2 * WR, LINK = 0.44, LT = NN * (WL + LINK) + LINK, ND = 430, du = LT / (ND - 1), HR = 0.058, k;
+    var strand = [rods(ND - 1, COL.back[0]), rods(ND - 1, COL.back[1])], NB = Math.floor(ND / 2), rung = rods(NB * 2, function (i) { var b = Math.floor(S.Random(Math.floor(i / 2) + 5)() * 4); return COL.base[i % 2 ? b ^ 1 : b]; }, 0.3);
+    var core = balls(NN * 8, function (i) { return COL.histone[Math.floor(i / 2) % 2]; }, 1, 0.18);
+    var axis = [], s0 = [], s1 = [], bow = []; for (k = 0; k < ND; k++) { axis.push(V(0, 0, 0)); s0.push(V(0, 0, 0)); s1.push(V(0, 0, 0)); bow.push(0); }
+    function fibre(x, off, ph, time, out) {                             // a point at x along the gene, off away from its middle line
+      var l = Math.abs(x), a = x, c = 0, e = l - 1.35, g; if (e > 0) { g = Math.min(e / 0.9, Math.PI / 2); a = (x < 0 ? -1 : 1) * (1.35 + 0.9 * Math.sin(g)); c = -0.9 * (1 - Math.cos(g)) - Math.max(0, e - 0.9 * Math.PI / 2); }
+      return at(a, 0.38 + 0.07 * Math.sin(x * 1.6 + time * 0.4) + Math.cos(ph) * off, c + 0.06 * Math.sin(x * 1.2 + time * 0.3) + Math.sin(ph) * off, out);
+    }
+    var tan = V(0, 0, 0), nor = V(0, 0, 0), bin = V(0, 0, 0), tmp = V(0, 0, 0), xs = new Float32Array(ND), hub = [];
+    for (k = 0; k < NN; k++) hub.push({ x: 0, ph: 0 });
+    function dna(t, time, size, polX, polOn) {
+      var x = 0, ph = 0, i, n, u, W, loose, f, half, gone = [], c, off, r, q;
+      for (n = 0; n < NN; n++) gone.push(n === 2 || n === 3 ? ramp(0.5 + (n - 2) * 0.7, 2.6 + (n - 2) * 0.7, t) * (1 - ramp(17.2 + (n - 2) * 0.6, 20 + (n - 2) * 0.6, t)) : 0);
+      for (i = 0; i < ND; i++) {
+        u = i * du; n = Math.floor((u - LINK) / (WL + LINK)); W = 0;
+        if (n >= 0 && n < NN) { f = u - LINK - n * (WL + LINK); W = f < WL ? ramp(0, 0.12, f) * (1 - ramp(WL - 0.12, WL, f)) * (1 - gone[n]) : 0; if (Math.abs(f - WL / 2) <= du / 2 + 1e-6) hub[n].x = x; }
+        xs[i] = x; bow[i] = W; axis[i].x = ph; x += du * (1 - 0.88 * W); ph += W * du / WR;
+      }
+      half = (xs[Math.floor(ND / 2) - 1] + xs[Math.floor(ND / 2)]) / 2; for (i = 0; i < ND; i++) xs[i] -= half;
+      for (i = 0; i < ND; i++) fibre(xs[i], WR * bow[i], axis[i].x, time, axis[i]);
+      nor.copy(up);
+      for (i = 0; i < ND; i++) {
+        tan.subVectors(axis[Math.min(ND - 1, i + 1)], axis[Math.max(0, i - 1)]).normalize(); nor.addScaledVector(tan, -nor.dot(tan)).normalize(); bin.crossVectors(tan, nor);
+        c = i * du / 0.45 * PI2; q = xs[i] - polX; off = HR * (1 + 1.5 * polOn * Math.exp(-q * q * 40));
+        s0[i].copy(axis[i]).addScaledVector(nor, Math.cos(c) * off).addScaledVector(bin, Math.sin(c) * off); s1[i].copy(axis[i]).addScaledVector(nor, Math.cos(c + 2.5) * off).addScaledVector(bin, Math.sin(c + 2.5) * off);
+        if (i) { strand[0].rod(i - 1, s0[i - 1], s0[i], 0.021 * size); strand[1].rod(i - 1, s1[i - 1], s1[i], 0.021 * size); }
+        if (i % 2 === 0 && i / 2 < NB) { r = 0.012 * size; f = polOn * Math.exp(-q * q * 60); tmp.lerpVectors(s0[i], s1[i], 0.5 - 0.27 * f); rung.rod(i, s0[i], tmp, r); tmp.lerpVectors(s0[i], s1[i], 0.5 + 0.27 * f); rung.rod(i + 1, tmp, s1[i], r); }
+      }
+      for (n = 0; n < NN; n++) for (i = 0; i < 8; i++) {                   // eight histones make one core; a core that is let go floats up and waits
+        c = i / 4 * PI2 + (i > 3 ? 0.4 : 0); fibre(hub[n].x - half + (i > 3 ? 0.055 : -0.055), 0.075, c, time, tmp); r = gone[n];
+        if (r) tmp.addScaledVector(up, 0.62 * r + 0.03 * Math.sin(time + n)).addScaledVector(right, (n === 2 ? -0.35 : 0.35) * r).addScaledVector(front, -0.35 * r);
+        core.ball(n * 8 + i, tmp, 0.078 * size);
+      }
+      strand[0].done(); strand[1].done(); rung.done(); core.done();
+    }
+
+    /* ---------------------------------------------------------------- the polymerase */
+    var pol = blob(COL.pol, [[-0.1, 0.12, -0.05, 0.2], [0.13, 0.1, -0.04, 0.19], [0.02, -0.13, -0.05, 0.21], [-0.17, -0.06, -0.08, 0.14], [0.19, -0.07, -0.06, 0.13]], 0.52, 3), polAt = V(0, 0, 0);
+
+    /* ---------------------------------------------------------------- RNA: links from the first to the last. kind 0 exon, 1 and 2 introns, 3 tail */
+    var kind = [], DS = 0.047; [[15, 0], [18, 1], [13, 0], [18, 2], [15, 0], [13, 3]].forEach(function (e) { for (var i = 0; i < e[0]; i++) kind.push(e[1]); });
+    var NRNA = kind.length, MADE = NRNA - 13, first = [0, kind.indexOf(1), kind.indexOf(2)], rna = rods(NRNA + 2, function (i) { return i >= NRNA ? COL.exon : [COL.exon, COL.intron, COL.intron, COL.tail][kind[i]]; }, 0.7);
+    var node = kind.map(function () { return V(0, 0, 0); }), far = new Float32Array(NRNA), cap = balls(1, COL.cap, 2, 0.05), guide = balls(3, COL.guide, 2, 0.25), knife = [1, 2].map(function (n) { return blob(COL.splice, [[-0.07, 0.02, 0, 0.13], [0.08, 0.03, 0.02, 0.12], [0, -0.08, 0, 0.12]], 0.5, 20 + n); });
+    /* the way out: over the stage, through the pore, and off into the cytosol */
+    function stage(p) { var q = p.clone().sub(mid); return [q.dot(right), q.dot(up), q.dot(front)]; }
+    function off(o, f, s) { return P.at.clone().addScaledVector(P.out, o).addScaledVector(P.face, f).addScaledVector(right, s); }
+    var way = new T.CatmullRomCurve3([at(-0.5, -0.75, 0.45), off(-1.15, 0.6, -0.15), off(-0.5, 0.1, 0), off(-0.2, 0.0, 0), off(0.2, 0.0, 0), off(0.5, 0.14, -0.06), off(0.75, 0.42, -0.45), off(0.7, 0.62, -1.15), off(0.55, 0.75, -2.0), off(0.5, 0.85, -3.2)], false, 'centripetal'), WAY = way.getLength(), start = way.getPointAt(0), gate = 0;
+    way.arcLengthDivisions = 400; (function () { var i, d, m = 9; for (i = 0; i <= 200; i++) { d = way.getPointAt(i / 200).distanceTo(P.at); if (d < m) { m = d; gate = i / 200 * WAY; } } })();
+    var E = V(0, 0, 0), lead = V(0, 0, 0);
+    function hang(l, time, out) {                                      // the loose coil that hangs from the end E, l away from it
+      var g = Math.min(1, l * 3.5), a = l * 6.2; out.copy(E).addScaledVector(right, -0.31 * l + 0.05 * g * Math.sin(2.3 * l + time * 0.6)).addScaledVector(up, -0.13 * l + g * (0.135 * Math.cos(a) - 0.10 + 0.07 * Math.sin(1.7 * l + time * 0.5))).addScaledVector(front, 0.05 * l + g * 0.135 * Math.sin(a)); return out;
+    }
+    var qv = V(0, 0, 0);
+    function message(t, time, size) {
+      var made = ramp(4.5, 10.9, t) * 0.35 + 0.65 * Math.max(0, Math.min(1, (t - 4.5) / 6.4)), count = made * MADE, tail = ramp(13.6, 14.9, t) * 13, cut = [0, ramp(11.7, 12.9, t), ramp(12.8, 14.0, t)], i, L = 0, n, l, r, f, h, s, w, z, g;
+      h = 6.3 * Math.pow(Math.max(0, Math.min(1, (t - 15.3) / 5.6)), 1.25); size *= 1 - ramp(20.9, 21.8, t);
+      g = ramp(10.7, 11.9, t); tmp.copy(polAt).addScaledVector(up, -0.2).addScaledVector(front, 0.12); at(0.62, -0.42, 0.45, qv); E.lerpVectors(tmp, qv, g);
+      for (i = NRNA - 1; i >= 0; i--) { far[i] = L; n = kind[i]; if (n === 3) L += DS * Math.max(0, Math.min(1, tail - (i - MADE))); else L += DS * Math.max(0, Math.min(1, count - i)) * (n ? 1 - cut[n] : 1); }
+      hang(L, time, lead);
+      for (i = 0; i < NRNA; i++) {
+        l = far[i] + h; n = kind[i];
+        if (l <= L || !h) hang(l, time, node[i]);
+        else { s = Math.min(l - L, WAY); way.getPointAt(s / WAY, node[i]); f = Math.exp(-s * 3); w = 1 - Math.exp(-Math.pow((s - gate) / 0.55, 2)); node[i].addScaledVector(lead, f).addScaledVector(start, -f).addScaledVector(up, w * 0.09 * Math.cos(l * 6.2) * (1 - f)).addScaledVector(front, w * 0.09 * Math.sin(l * 6.2) * (1 - f)); }
+        if (n === 1 || n === 2) {                                         // an intron bends into a loop, is cut out, floats away and is taken apart
+          f = (i - first[n]) / 17 * PI2; z = n === 1 ? ramp(12.9, 15.2, t) : ramp(14.0, 16.3, t); r = 0.14 * cut[n]; w = n === 1 ? -1 : 1;
+          node[i].addScaledVector(right, Math.sin(f) * r + w * 0.55 * z).addScaledVector(up, -(1 - Math.cos(f)) * r - 0.35 * z).addScaledVector(front, 0.35 * z);
+        }
+      }
+      for (i = 0; i < NRNA - 1; i++) {
+        n = kind[i]; r = (n === 3 ? i - MADE < tail - 1 : i < count - 1) || (i < MADE && t > 11) ? 0.036 : 0; if (i === MADE - 1 && tail < 1) r = 0;
+        if (n === 1 || n === 2) r *= 1 - (n === 1 ? ramp(14.2, 15.3, t) : ramp(15.3, 16.4, t)) ; f = kind[i + 1]; if (n !== f && n !== 3 && f !== 3 && cut[n || f] > 0.995) r = 0;
+        rna.rod(i, node[i], node[i + 1], r * size);
+      }
+      [1, 2].forEach(function (n) { rna.rod(NRNA + n - 1, node[first[n] - 1], node[first[n] + 18], cut[n] > 0.9 ? 0.036 * size : 0); });
+      rna.rod(NRNA - 1, node[0], node[0], 0); rna.done();
+      cap.ball(0, node[0], 0.07 * size * ramp(5.2, 5.8, t)); cap.done();
+      [3, 41, 58].forEach(function (i, k) { f = ramp(14.7, 15.5, t); tmp.copy(node[i]).addScaledVector(up, 0.055).addScaledVector(front, 0.03 + 0.4 * (1 - f)); l = far[i] + h - L - gate; guide.ball(k, tmp, 0.075 * size * f * (1 - ramp(0.45, 1.0, l))); }); guide.done();
+      knife.forEach(function (m, k) { var b = k ? ramp(12.3, 12.8, t) * (1 - ramp(14.1, 14.7, t)) : ramp(11.2, 11.7, t) * (1 - ramp(13.0, 13.6, t)); m.position.copy(node[first[k + 1] - 1]).addScaledVector(up, 0.02 + 0.3 * (1 - b)); m.quaternion.copy(face); m.scale.setScalar(Math.max(1e-3, b * 0.95)); });
+      return h;
+    }
+    var face = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(right, up, front)), spin = new T.Quaternion(), Z = V(0, 0, 1);
+
+    var focus = V(0, 0, 0), head = 0;
+    return {
+      steps: STEPS, long: LONG, objects: objects, fixed: fixed, view: { p: at(0, -0.78, 0.5), r: 2.05, turn: Math.atan2(front.x, front.z), tilt: Math.acos(front.y) },
+      /* the picture at the time t; time only makes loose things sway */
+      set: function (t, time) {
+        var size = ramp(0, 0.7, t) * (1 - ramp(LONG - 0.7, LONG, t)), on = ramp(3.5, 4.4, t) * (1 - ramp(10.9, 12, t)), x = -1.15 + 2.2 * Math.max(0, Math.min(1, (t - 4.5) / 6.4));
+        fibre(x, 0, 0, time, polAt); dna(t, time, size, x, ramp(4.1, 4.7, t) * (1 - ramp(10.8, 11.3, t)));
+        pol.position.copy(polAt).addScaledVector(up, 0.75 * (1 - on)).addScaledVector(right, t > 8 ? 0.4 * (1 - on) : -0.3 * (1 - on)); pol.quaternion.copy(face).multiply(spin.setFromAxisAngle(Z, 0.08 * Math.sin(time * 2.1))); pol.scale.setScalar(Math.max(1e-3, on));
+        head = message(t, time, size);
+        if (t < STEPS[1].at) at(0, 0.38, 0, focus); else if (t < STEPS[2].at) focus.copy(polAt); else if (t < STEPS[3].at) focus.copy(node[t < 12.9 ? first[1] - 1 : first[2] - 1]); else focus.copy(P.at);
+      },
+      focus: focus, top: at(0, 1.0, 0), side: at(1.75, 0, 0),
+      /* for the tests */
+      state: function () { return { size: rna.mesh.count, inside: node[0].distanceTo(A.NUCLEUS), gate: Math.min.apply(null, node.map(function (n) { return n.distanceTo(P.at); })), end: node[NRNA - 1].distanceTo(A.NUCLEUS), bad: node.some(function (n) { return !isFinite(n.x + n.y + n.z); }) }; }
+    };
+  }
+  root.Stories = { nucleus: make };
 })(typeof self !== 'undefined' ? self : this);
 
 </script>
@@ -822,7 +1003,7 @@ h1::after { content: none; }
     filament: { name: 'Intermediate filaments', text: 'Make the cell strong against pulling.' },
     cytosol: { name: 'Cytosol', text: 'The crowded fluid between the organelles.' }
   };
-  var NOTE = 'A typical animal cell. Small things are drawn much too large, and colours, shapes and numbers are illustrative. The texts are general textbook knowledge; sources will be added.';
+  var NOTE = 'A typical animal cell. Small things are drawn much too large, and colours, shapes and numbers are illustrative. The texts are general textbook knowledge; sources will be added. The films are simplified: in a cell, for example, much of the RNA is processed while it is still being copied.';
   root.Words = { WORDS: WORDS, NOTE: NOTE };
 })(typeof self !== 'undefined' ? self : this);
 
@@ -847,18 +1028,34 @@ h1::after { content: none; }
     [].forEach.call($('list').querySelectorAll('.chip'), function (b) { if (b.dataset.id === sel) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
     try { history.replaceState(null, '', sel ? '#' + sel : location.pathname + location.search); } catch (e) { /* the address is only a convenience */ }
     if (!view) return;
-    wantFocus = !!focus; view.pick(sel); if (sel && !open) setOpen(true);
+    wantFocus = !!focus; view.play(null); view.pick(sel); if (sel && !open) setOpen(true);
     view.setFree(area()); if (sel) view.go(sel, calm ? 0 : 1500); else view.home(calm ? 0 : 1300);
   }
 
   /* ------------------------------------------------------------------ the speech bubble */
-  var wantFocus = false, box = [0, 0], tail = null;
+  var lastY = null, wantFocus = false, box = [0, 0], tail = null;
   function bubble() {
     var b = $('bubble'), w = WORDS[sel]; b.textContent = ''; b.hidden = true; if (!w) return;
     tail = el('i'); b.appendChild(tail); b.appendChild(el('h2', w.name)).tabIndex = -1; b.appendChild(el('p', w.text));
     var x = el('button', '×', '', function () { choose(null); $('view').focus({ preventScroll: true }); }); x.setAttribute('aria-label', 'Close'); b.appendChild(x);
+    film = view && view.story(sel); step = -1; wait = 0; dots = [];
+    if (film) {
+      var row = el('div', '', 'dots'); film.steps.forEach(function (s, i) { var d = el('button', '', '', function () { playFrom(i); }); d.setAttribute('aria-label', 'Step ' + (i + 1) + ': ' + s.text); row.appendChild(d); dots.push(d); }); b.appendChild(row);
+    }
     b.hidden = false; box = [b.offsetWidth, b.offsetHeight]; b.hidden = !!view;
     if (!view) b.style.transform = 'translate(' + (window.innerWidth - box[0]) / 2 + 'px,160px)';
+  }
+  /* A part with a film: first its sentence, then the film, with one short line for each step. When nothing may move, the dots show
+     a still picture of each step. */
+  var film = null, step = -1, wait = 0, dots = [];
+  function playFrom(i) { var s = film.steps[i]; view.play(sel, moving ? s.at : s.still, calm ? 0 : 1600); }
+  function advance(dt) {
+    if (!film) return; var t = view.playing(), i, n = -1;
+    if (t < 0) { if (!view.busy() && moving) { wait += dt; if (wait > 2.6) playFrom(0); } return; }
+    for (i = 0; i < film.steps.length; i++) if (t >= film.steps[i].at) n = i;
+    if (n === step) return; step = n; $('bubble').querySelector('p').textContent = film.steps[n].text;
+    dots.forEach(function (d, k) { if (k === n) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current'); });
+    var b = $('bubble'), h = b.hidden; b.hidden = false; box = [b.offsetWidth, b.offsetHeight]; b.hidden = h;
   }
   function tall() { return window.innerWidth < 700; }
   /* It stands above the part on a phone and to the right of it on a wide screen, and follows the part when the cell turns. */
@@ -866,8 +1063,13 @@ h1::after { content: none; }
     var b = $('bubble'), p, W = window.innerWidth, H = window.innerHeight, x, y, gap; if (!sel) return;
     if (view.busy()) { b.hidden = true; return; }
     p = view.screen(sel); if (!p) { b.hidden = true; return; }
+    if (film && view.playing() >= 0) {                                      // beside or above the stage, with the tail towards what happens
+      p = view.screen(film.focus) || p; var e = view.screen(tall() ? film.top : film.side) || p;
+      if (tall()) { x = W / 2 - box[0] / 2; y = e.y - box[1]; } else { x = e.x; y = lastY = lastY === null ? p.y - box[1] / 2 : lastY + (p.y - box[1] / 2 - lastY) * 0.06; }
+    } else { lastY = null;
     gap = Math.max(26, Math.min(p.r * (tall() ? 0.5 : 0.85), Math.min(W, H) * (tall() ? 0.24 : 0.38)));
     if (tall()) { x = p.x - box[0] / 2; y = p.y - gap - box[1]; } else { x = p.x + gap; y = p.y - gap * 0.2 - box[1] / 2; }
+    }
     x = Math.max(12, Math.min(W - box[0] - 12, x)); y = Math.max(50, Math.min($('tools').getBoundingClientRect().top - box[1] - 14, y));
     b.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
     /* the tail sits on the edge that faces the part */
@@ -920,7 +1122,7 @@ $('view').classList.toggle('hit', !!(id || (at && named(at))));
     $('tIn').onclick = function () { view.zoom(0.7); }; $('tOut').onclick = function () { view.zoom(1.4); };
     var was = 0, sizeT = null;
     window.addEventListener('resize', function () { clearTimeout(sizeT); sizeT = setTimeout(function () { view.setFree(area()); view.resize(); if (sel) view.go(sel, 0); else view.home(0); }, 80); });
-    (function loop(now) { var dt = was ? Math.min(0.1, (now - was) / 1000) : 0; was = now; if (view.frame(now, dt)) { label(); follow(); } requestAnimationFrame(loop); })(performance.now());
+    (function loop(now) { var dt = was ? Math.min(0.1, (now - was) / 1000) : 0; was = now; if (view.frame(now, dt)) { label(); advance(dt); follow(); } requestAnimationFrame(loop); })(performance.now());
     window.Cell = { view: view, choose: choose, state: function () { return { sel: sel, open: open, names: names, moving: moving }; } };
   }
 

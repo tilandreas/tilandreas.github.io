@@ -239,6 +239,7 @@
         }, function (d) { return 0.036 * Math.sqrt(Math.max(0, 1 - Math.pow(d, 8))); }, function () { return 1; }, COL.crista);
       })(m);
     }
+    taken.push([NC.clone().add(V(-0.4, -1.0, 4.4)), 1.0]);                 // and in front of the pore that the messenger RNA leaves through
     taken.push([V(0.4, 1.0, 7.0), 0.4]);                                  // room for the ribosomes that the camera goes to
     var star = V(-1.7, 0.75, 5.6); mito(star, V(0.94, 0.05, 0.12).normalize(), 3.4, 0.66, -0.35, true);
     [-1, 0, 1].forEach(function (s) { taken.push([star.clone().add(V(s * 1.1, 0, 0)), 0.85]); });
@@ -333,5 +334,5 @@
     return out;
   }
 
-  root.Anatomy = { NUCLEUS: NC, build: build, IDS: IDS, CUT: CUT, SIZE: R };
+  root.Anatomy = { NUCLEUS: NC, LOOK: LOOK, TURN: NQ, INNER: NIN, nucAt: nucAt, build: build, IDS: IDS, CUT: CUT, SIZE: R };
 })(typeof self !== 'undefined' ? self : this);
