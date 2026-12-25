@@ -28,6 +28,7 @@ h1::after { content: none; }
 #bubble { position: fixed; left: 0; top: 0; width: max-content; max-width: min(300px, calc(100vw - 24px)); padding: 13px 46px 15px 18px; border-radius: 18px; background: #f7fbfb; color: #10262c; box-shadow: 0 10px 34px rgba(2, 14, 18, .45); }
 #bubble h2 { margin: 0 0 3px; font-size: 19px; line-height: 1.2; font-weight: 600; letter-spacing: 0; text-transform: none; color: #0c2f38; outline: none; }
 #bubble h2::after { content: none; }
+#bubble h2.quiet { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #bubble p { margin: 0; font-size: 16px; line-height: 1.4; color: #2b434a; max-width: none; }
 #bubble i { position: absolute; width: 20px; height: 20px; margin: -10px; background: #f7fbfb; border-radius: 3px; transform: rotate(45deg); }
 #bubble > * { position: relative; } #bubble > i { position: absolute; z-index: -1; } #bubble { isolation: isolate; }

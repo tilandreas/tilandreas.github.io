@@ -56,7 +56,7 @@ with sync_playwright() as pw:
             p.evaluate('Cell.choose("nucleus")'); p.wait_for_timeout(200); how = p.locator('#bubble .how')
             ok(p.evaluate('Cell.view.playing()') == -1 and how.inner_text() == 'See how it works' and p.locator('#bubble .dots').count() == 0, 'the bubble offers the film')
             ok(how.bounding_box()['height'] >= 36, 'with a button that a finger can hit'); how.click(); p.wait_for_timeout(200)
-            ok(p.evaluate('Cell.view.playing()') >= 0 and how.count() == 0, 'the button starts it')
+            ok(p.evaluate('Cell.view.playing()') >= 0 and how.count() == 0, 'the button starts it'); ok(p.locator('#bubble h2.quiet').count() == 1 and p.locator('#bubble h2').bounding_box()['height'] <= 1, 'the film shows no title')
             for i in range(4):
                 p.locator('#bubble .dots button').nth(i).click(); p.wait_for_timeout(200)
                 ok(p.locator('#bubble p').inner_text() == p.evaluate("Cell.view.story('nucleus').steps[%d].text" % i), 'dot %d shows its step' % (i + 1))
@@ -64,7 +64,7 @@ with sync_playwright() as pw:
             p.locator('#bubble .x').click(); p.wait_for_timeout(200); ok(p.evaluate('Cell.view.playing()') == -1 and p.evaluate('Cell.state().sel') == 'nucleus' and how.is_visible(), 'the cross goes back from the film to the nucleus')
             p.locator('#tMove').click(); p.wait_for_timeout(1500); ok(p.evaluate('Cell.view.playing()') == -1, 'the film never starts by itself')
             how.click(); p.wait_for_function('Cell.view.playing() > 0.3'); p.evaluate('Cell.view.play("nucleus", 22.3, 0)'); p.wait_for_function('Cell.view.playing() == -1'); p.wait_for_timeout(300)
-            ok(p.evaluate('Cell.state().sel') == 'nucleus' and p.locator('#bubble .how').all_inner_texts() == ['Continue to the ER', 'See it again'], 'after the film the nucleus is back and offers the ER'); p.locator('#tMove').click()
+            ok(p.evaluate('Cell.state().sel') == 'nucleus' and p.locator('#bubble .how').all_inner_texts() == ['Continue to the ER', 'See it again'], 'after the film the nucleus is back and offers the ER'); ok(p.locator('#bubble p').inner_text() == 'Do you want to continue on the journey from DNA to protein?' and p.locator('#bubble h2.quiet').count() == 1, 'and asks whether to go on, without a title'); p.locator('#tMove').click()
             how.last.click(); p.wait_for_timeout(100); p.locator('#tHome').click(); p.wait_for_timeout(200); ok(p.evaluate('Cell.view.playing()') == -1, 'leaving the nucleus stops the film')
             ok(arrow.inner_text() == 'Continue here' and arrow.get_attribute('data-id') == 'rer', 'the arrow has moved on to the ER')
             # the film of the ER
@@ -101,7 +101,7 @@ with sync_playwright() as pw:
             for i in range(5):
                 p.locator('#bubble .dots button').nth(i).click(); p.wait_for_timeout(150); ok(p.locator('#bubble p').inner_text() == p.evaluate("Cell.view.story('golgi').steps[%d].text" % i), 'Golgi dot %d shows its step' % (i + 1))
             p.mouse.click(200, 300); p.wait_for_timeout(150); ok(p.evaluate('Cell.view.playing()') >= 0, 'a tap on the model does not end a film')
-            p.locator('#tMove').click(); p.evaluate('Cell.view.play("golgi", 26.9, 0)'); p.wait_for_function('Cell.view.playing() == -1'); p.locator('#tMove').click(); p.locator('#tHome').click(); p.wait_for_timeout(200); ok(arrow.is_hidden(), 'the arrow is gone when the route has been seen')
+            p.locator('#tMove').click(); p.evaluate('Cell.view.play("golgi", 26.9, 0)'); p.wait_for_function('Cell.view.playing() == -1'); ok(p.locator('#bubble p').inner_text() == 'You have followed the whole journey from DNA to protein.' and how.count() == 1, 'the last film says that the journey is complete'); p.locator('#tMove').click(); p.locator('#tHome').click(); p.wait_for_timeout(200); ok(arrow.is_hidden(), 'the arrow is gone when the route has been seen')
             ok(p.evaluate('''['nucleus', 'rer', 'golgi'].every(id => { const s = Cell.view.story(id), parts = new Set(s.objects.map(o => o.material.userData.part)); return !parts.has('') && s.steps.every(q => Object.keys(q.lit || {}).every(k => parts.has(k) || Anatomy.IDS.includes(k))); })'''), 'every light in a film belongs to something')
             p.evaluate('Cell.choose("mito")'); ok(how.count() == 0, 'a part without a film offers none')
         if part != 'films':

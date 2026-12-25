@@ -46,5 +46,7 @@
     santos: ['Santos et al., Molecular Cell 2026', '10.1016/j.molcel.2026.02.022'],
     mitsikosta: ['Mitsikosta et al., Nature Communications 2026', '10.1038/s41467-026-78090-y']
   };
-  root.Words = { WORDS: WORDS, NOTE: NOTE, SOURCES: SOURCES };
+  /* after a film: the way on, and the end of the way */
+  var ONWARD = 'Do you want to continue on the journey from DNA to protein?', ARRIVED = 'You have followed the whole journey from DNA to protein.';
+  root.Words = { ONWARD: ONWARD, ARRIVED: ARRIVED, WORDS: WORDS, NOTE: NOTE, SOURCES: SOURCES };
 })(typeof self !== 'undefined' ? self : this);

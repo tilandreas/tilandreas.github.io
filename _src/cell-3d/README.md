@@ -13,7 +13,7 @@ the nucleus, the rough ER and the Golgi have one. `ROUTE` in `app.js` is the ord
 everything else in the cell cannot be tapped, and the list shows only the route. An arrow points at the next part, and `next` in a film names
 the part that its bubble leads to. The texts of the other parts wait in `words.js` until they get films.
 
-In a film only what matters in a step is bright: `lit` in the step says how bright, by the name given with `st.part()` or by the id of an element.
+In a film there is no title in the bubble (`quiet`), and only what matters in a step is bright: `lit` in the step says how bright, by the name given with `st.part()` or by the id of an element.
 
 ## Files
 

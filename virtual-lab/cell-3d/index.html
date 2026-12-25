@@ -31,6 +31,7 @@ h1::after { content: none; }
 #bubble { position: fixed; left: 0; top: 0; width: max-content; max-width: min(300px, calc(100vw - 24px)); padding: 13px 46px 15px 18px; border-radius: 18px; background: #f7fbfb; color: #10262c; box-shadow: 0 10px 34px rgba(2, 14, 18, .45); }
 #bubble h2 { margin: 0 0 3px; font-size: 19px; line-height: 1.2; font-weight: 600; letter-spacing: 0; text-transform: none; color: #0c2f38; outline: none; }
 #bubble h2::after { content: none; }
+#bubble h2.quiet { position: absolute; width: 1px; height: 1px; margin: 0; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 #bubble p { margin: 0; font-size: 16px; line-height: 1.4; color: #2b434a; max-width: none; }
 #bubble i { position: absolute; width: 20px; height: 20px; margin: -10px; background: #f7fbfb; border-radius: 3px; transform: rotate(45deg); }
 #bubble > * { position: relative; } #bubble > i { position: absolute; z-index: -1; } #bubble { isolation: isolate; }
@@ -1333,7 +1334,9 @@ h1::after { content: none; }
     santos: ['Santos et al., Molecular Cell 2026', '10.1016/j.molcel.2026.02.022'],
     mitsikosta: ['Mitsikosta et al., Nature Communications 2026', '10.1038/s41467-026-78090-y']
   };
-  root.Words = { WORDS: WORDS, NOTE: NOTE, SOURCES: SOURCES };
+  /* after a film: the way on, and the end of the way */
+  var ONWARD = 'Do you want to continue on the journey from DNA to protein?', ARRIVED = 'You have followed the whole journey from DNA to protein.';
+  root.Words = { ONWARD: ONWARD, ARRIVED: ARRIVED, WORDS: WORDS, NOTE: NOTE, SOURCES: SOURCES };
 })(typeof self !== 'undefined' ? self : this);
 
 </script>
@@ -1371,9 +1374,12 @@ h1::after { content: none; }
 
   /* ------------------------------------------------------------------ the speech bubble */
   var lastY = null, wantY = 0, wantFocus = false, box = [0, 0], tail = null;
-  function bubble(on) { if (view) view.held = false; $('bubble').classList.remove('wide');                                                   // on: the film of the part is playing
+  function bubble(on, over) { if (view) view.held = false; $('bubble').classList.remove('wide');                                                   // on: the film of the part is playing; over: it has just ended
     var b = $('bubble'), w = WORDS[sel]; b.textContent = ''; b.hidden = true; if (!w) return;
-    tail = el('i'); b.appendChild(tail); b.appendChild(el('h2', w.name)).tabIndex = -1; b.appendChild(el('p', w.text));
+    tail = el('i'); b.appendChild(tail); 
+    /* during and after the film there is no title, to save room; it stays for people who listen to the page */
+    var h = el('h2', w.name, on || over ? 'quiet' : ''); h.tabIndex = -1; b.appendChild(h);
+    b.appendChild(el('p', over ? (view.story(sel).next ? window.Words.ONWARD : window.Words.ARRIVED) : w.text));
     var x = el('button', '×', 'x', back); x.setAttribute('aria-label', on ? 'Stop the film' : 'Close'); b.appendChild(x);
     film = view && view.story(sel); step = -1; dots = [];
     if (film && on) {
@@ -1389,7 +1395,7 @@ h1::after { content: none; }
   /* A part with a film offers it in its bubble. The film plays once, with one short line for each step, and then the part is back.
      When nothing may move, the dots show a still picture of each step. */
   var film = null, step = -1, dots = [];
-  function leave() { view.play(null); wantFocus = $('bubble').contains(document.activeElement); bubble(); view.go(sel, calm ? 0 : 1300); }
+  function leave(over) { view.play(null); wantFocus = $('bubble').contains(document.activeElement); bubble(false, over); view.go(sel, calm ? 0 : 1300); }
   function back() { if (view && view.playing() >= 0) leave(); else { choose(null); $('view').focus({ preventScroll: true }); } }
   /* the longer text of a step, with its sources; the film waits while it is open */
   function size() { var b = $('bubble'), h = b.hidden; b.hidden = false; box = [b.offsetWidth, b.offsetHeight]; b.hidden = h; }
@@ -1482,7 +1488,7 @@ $('view').classList.toggle('hit', !!(tapped(id, at) && view.playing() < 0 && tap
     });
     if (!view.ok) { view = null; return fail(); }
     $('load').hidden = true; view.setFree(area()); view.home(0); view.move(moving); press('tMove', moving);
-    view.ended = function () { seen[sel] = true; leave(); };
+    view.ended = function () { seen[sel] = true; leave(true); };
     view.still = function () { moving = false; press('tMove', false); };
     if (calm) view.open(true, true); else if (sel) { view.open(true, true); } else { view.home(0, 1.25); setTimeout(function () { view.open(true); if (!sel) view.home(2400); }, 700); }
     if (sel) { view.pick(sel); view.go(sel, 0); }

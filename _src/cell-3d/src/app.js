@@ -31,9 +31,12 @@
 
   /* ------------------------------------------------------------------ the speech bubble */
   var lastY = null, wantY = 0, wantFocus = false, box = [0, 0], tail = null;
-  function bubble(on) { if (view) view.held = false; $('bubble').classList.remove('wide');                                                   // on: the film of the part is playing
+  function bubble(on, over) { if (view) view.held = false; $('bubble').classList.remove('wide');                                                   // on: the film of the part is playing; over: it has just ended
     var b = $('bubble'), w = WORDS[sel]; b.textContent = ''; b.hidden = true; if (!w) return;
-    tail = el('i'); b.appendChild(tail); b.appendChild(el('h2', w.name)).tabIndex = -1; b.appendChild(el('p', w.text));
+    tail = el('i'); b.appendChild(tail); 
+    /* during and after the film there is no title, to save room; it stays for people who listen to the page */
+    var h = el('h2', w.name, on || over ? 'quiet' : ''); h.tabIndex = -1; b.appendChild(h);
+    b.appendChild(el('p', over ? (view.story(sel).next ? window.Words.ONWARD : window.Words.ARRIVED) : w.text));
     var x = el('button', '×', 'x', back); x.setAttribute('aria-label', on ? 'Stop the film' : 'Close'); b.appendChild(x);
     film = view && view.story(sel); step = -1; dots = [];
     if (film && on) {
@@ -49,7 +52,7 @@
   /* A part with a film offers it in its bubble. The film plays once, with one short line for each step, and then the part is back.
      When nothing may move, the dots show a still picture of each step. */
   var film = null, step = -1, dots = [];
-  function leave() { view.play(null); wantFocus = $('bubble').contains(document.activeElement); bubble(); view.go(sel, calm ? 0 : 1300); }
+  function leave(over) { view.play(null); wantFocus = $('bubble').contains(document.activeElement); bubble(false, over); view.go(sel, calm ? 0 : 1300); }
   function back() { if (view && view.playing() >= 0) leave(); else { choose(null); $('view').focus({ preventScroll: true }); } }
   /* the longer text of a step, with its sources; the film waits while it is open */
   function size() { var b = $('bubble'), h = b.hidden; b.hidden = false; box = [b.offsetWidth, b.offsetHeight]; b.hidden = h; }
@@ -142,7 +145,7 @@ $('view').classList.toggle('hit', !!(tapped(id, at) && view.playing() < 0 && tap
     });
     if (!view.ok) { view = null; return fail(); }
     $('load').hidden = true; view.setFree(area()); view.home(0); view.move(moving); press('tMove', moving);
-    view.ended = function () { seen[sel] = true; leave(); };
+    view.ended = function () { seen[sel] = true; leave(true); };
     view.still = function () { moving = false; press('tMove', false); };
     if (calm) view.open(true, true); else if (sel) { view.open(true, true); } else { view.home(0, 1.25); setTimeout(function () { view.open(true); if (!sel) view.home(2400); }, 700); }
     if (sel) { view.pick(sel); view.go(sel, 0); }
