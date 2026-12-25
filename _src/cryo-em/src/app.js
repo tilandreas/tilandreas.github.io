@@ -15,7 +15,7 @@
   function rnd() { return 1 + Math.floor(Math.random() * 99999); }
 
   /* ---------- the pictures ---------- */
-  var LEVELS = { grid: 'Whole grid, 3 mm', square: 'One square, about 60 µm', hole: 'One hole, 1.2 µm', image: 'One image, 400 nm', fft: 'Power spectrum of an image', beam: 'Beam on a hole' };
+  var LEVELS = { grid: 'Whole grid, 3 mm', square: 'One square, about 60 µm', hole: 'One hole, 1.2 µm', image: 'One image, 400 nm', fft: 'Power spectrum of an image', beam: 'Beam on a hole', picks: 'Picked proteins', klass: 'One class average', views: 'Four classes', box: 'One box' };
   var KINDS = {
     good: { n: 'Good ice', ok: 1, o: { t: 36, wet: 1 }, l: ['image', 'hole', 'square', 'grid'], s: 'Even grey. Every protein stands alone.' },
     fine: { n: 'A little thicker', ok: 1, o: { t: 48, wet: 1 }, l: ['image', 'hole'], s: 'Less contrast, but still easy to see.' },
@@ -27,6 +27,13 @@
     oval: { n: 'Oval rings', o: { oval: 1 }, l: ['fft'], s: 'The focus is not the same in all directions.' },
     cut: { n: 'Rings cut off', o: { cut: 1 }, l: ['fft'], s: 'Rings on two sides only. The picture drifted.' },
     rings: { n: 'Round rings', ok: 1, o: {}, l: ['fft'], s: 'Round, and many of them. The picture is sharp.' },
+    sharp: { n: 'Good class', ok: 1, o: {}, l: ['klass'], s: 'Round and sharp, with rods and dots inside.' },
+    fuzzy: { n: 'Blurry class', o: { bad: 'blur' }, l: ['klass'], s: 'No inner detail. Different views were mixed.' },
+    iceclass: { n: 'Ice, not protein', o: { bad: 'ice' }, l: ['klass'], s: 'Hard edges. This is a piece of frost.' },
+    pairclass: { n: 'Two proteins', o: { bad: 'double' }, l: ['klass'], s: 'The box sits between two neighbours.' },
+    picked: { n: 'Picked well', ok: 1, hide: 1, o: {}, l: ['picks'], s: 'One circle on each protein.' }, mispicked: { n: 'Picked badly', hide: 1, o: { bad: 1 }, l: ['picks'], s: 'Circles on empty ice and on frost.' },
+    roomy: { n: 'Box with room', ok: 1, hide: 1, o: { tight: 0.001 }, l: ['box'], s: 'Empty ice all around.' }, tight: { n: 'Box too small', hide: 1, o: { tight: 0.24 }, l: ['box'], s: 'The protein is cut off.' },
+    allviews: { n: 'Many views', ok: 1, hide: 1, o: { set: 'many' }, l: ['views'], s: 'Seen from all sides.' }, oneview: { n: 'Only one view', hide: 1, o: { set: 'one' }, l: ['views'], s: 'All seen from the same side.' },
     coarse: { n: 'Big pixels', hide: 1, o: { t: 36, wet: 1, coarse: 1 }, l: ['image'], s: 'No fine detail.' }, low: { n: 'Little defocus', ok: 1, hide: 1, o: { t: 58, wet: 1 }, l: ['image'], s: 'Less contrast, finer detail.' }, high: { n: 'More defocus', ok: 1, hide: 1, o: { t: 26, wet: 1 }, l: ['image'], s: 'More contrast.' },
     beamok: { n: 'Beam in the middle', ok: 1, hide: 1, o: {}, l: ['beam'], s: 'The same rim of foil on all sides.' }, beamoff: { n: 'Beam off centre', hide: 1, o: { off: 1 }, l: ['beam'], s: 'Part of the hole stays dark.' },
     clipok: { n: 'Clipped well', ok: 1, hide: 1, o: {}, l: ['clip'], s: 'Flat grid, the clip all around.' }, clipbad: { n: 'Clipped badly', hide: 1, o: { bad: 1 }, l: ['clip'], s: 'Bent grid, the clip not in place.' },
@@ -64,7 +71,7 @@
   /* the nine movements of clipping and loading, in this order; the room counts them */
   function gear(name) { var f = function (d) { if (room.ok) room.gear[name](d); else d(); }; f.gear = true; return f; }
   /* the scenes of the menu. To add one: a line here, and its steps in TOUR with the same number as ch */
-  var SCENES = [['Freezing', 'From a drop of protein to a frozen grid'], ['Clipping and loading', 'Ring, cassette and autoloader'], ['Screening', 'On the Glacios: is the grid any good?'], ['Data collection', 'Hundreds of movies, overnight']];
+  var SCENES = [['Freezing', 'From a drop of protein to a frozen grid'], ['Clipping and loading', 'Ring, cassette and autoloader'], ['Screening', 'On the Glacios: is the grid any good?'], ['Data collection', 'Hundreds of movies, overnight'], ['2D classification', 'From noise to a clear protein']];
   var TOUR = [
     /* ---- scene 1: freezing ---- */
     { name: 'Hello', ch: 1, spot: 'room', beats: [
@@ -176,7 +183,33 @@
       { t: 'Round rings, and many of them: the picture is sharp. Oval rings: correct the lenses.', dive: 'image', pair: [['rings', 'fft', 'round'], ['oval', 'fft', 'oval']] },
       { t: 'Rings on two sides only? The picture drifted. Leave it out.', dive: 'image', pair: [['rings', 'fft', 'all round'], ['cut', 'fft', 'cut off']] },
       { t: 'And did we hit the hole?', dive: 'image', pair: [['good', 'image', 'in the hole'], ['missed', 'image', 'half on foil']] },
-      { t: 'Done! 300 movies hold about 210 000 proteins. Next, the computer sorts them.', go: 'Good and bad pictures', end: true }] }
+      { t: 'Done! 300 movies hold about 210 000 proteins. Next, the computer sorts them.', go: 'Sort the proteins' }] },
+    /* ---- scene 5: 2D classification, in cryoSPARC's order of work ---- */
+    { name: 'Import', ch: 5, spot: 'desk', beats: [
+      { t: 'The microscope has done its part. Now the computer works.', tags: [['Computer', [-34, 32.5, -142]]] },
+      { t: 'Press Import. First each movie is lined up, and its defocus is measured.', tool: 'Import', dive: 'image', st: '300 movies', during: 'One sharp picture from each movie.', act: function (d) { state('Lining up frames …', 1); var mine = run; later(2400, function () { if (mine === run && !calm()) state('Measuring defocus …', 1); }); dive.show('image', { drift: true }, d); } },
+      { t: 'Bad movies go out now. They would only add noise.', dive: 'image', pair: [['good', 'image', 'keep it'], ['smear', 'image', 'throw it out']] }] },
+    { name: 'Pick', ch: 5, spot: 'desk', beats: [
+      { t: 'Press Pick. The program looks for round things as wide as our protein.', tool: 'Pick', dive: 'image', st: 'Movies ready', during: 'There! And there!', act: function (d) { state('Looking for proteins …', 1); dive.show('image', { marks: picks() }); later(1500, d); } },
+      { t: 'We look at some pictures. Does each protein have a circle, and only the proteins?', dive: 'image', see: function () { return { marks: picks() }; }, st: 'Proteins found', pair: [['picked', 'picks', 'on proteins'], ['mispicked', 'picks', 'on dirt']] }] },
+    { name: 'Extract', ch: 5, spot: 'desk', beats: [
+      { t: 'Press Extract. Each protein is cut out in a small box of its own.', tool: 'Extract', dive: 'image', see: function () { return { marks: picks() }; }, st: 'Proteins found', during: 'Box after box …', act: boxes },
+      { t: 'Can you see the proteins? Barely. Each box is almost only noise.', dive: 'image', wall: 'boxes', st: 'Thousands of boxes' },
+      { t: 'The box is about twice as wide as the protein. Too small, and it is cut off.', dive: 'image', wall: 'boxes', pair: [['roomy', 'box', 'enough room'], ['tight', 'box', 'too small']] }] },
+    { name: 'Average', ch: 5, spot: 'desk', beats: [
+      { t: 'Here is one protein. Now we add up many boxes of the same view. Watch!', go: 'Add them up', dive: 'image', wall: 'one', st: '1 box', during: 'Noise is different each time, so it fades. The protein stays.', act: addUp },
+      { t: '1000 boxes together, and there it is. This is the whole trick!', dive: 'image', wall: 'sum', st: '1000 boxes added' }] },
+    { name: 'Classify', ch: 5, spot: 'desk', beats: [
+      { t: 'But the proteins lie in all directions. Press Classify to sort them by view.', tool: 'Classify', dive: 'image', wall: 'mixed', st: 'Not sorted yet', during: 'Compare, sort, add up. Again and again.', act: sorting },
+      { t: 'Each circle is a class: the average of one view. The bright rods and dots are helices.', dive: 'image', wall: 'classes', st: '20 classes' }] },
+    { name: 'Select', ch: 5, spot: 'desk', beats: [
+      { t: 'Not all are good. We keep sharp classes with detail inside.', dive: 'image', wall: 'classes', pair: [['sharp', 'klass', 'sharp'], ['fuzzy', 'klass', 'blurry']] },
+      { t: 'Ice is no protein! It has hard edges.', dive: 'image', wall: 'classes', pair: [['sharp', 'klass', 'protein'], ['iceclass', 'klass', 'ice']] },
+      { t: 'And there should be one protein in the box, not two.', dive: 'image', wall: 'classes', pair: [['sharp', 'klass', 'one'], ['pairclass', 'klass', 'two']] },
+      { t: 'Press Select, and we click on the good ones.', tool: 'Select', dive: 'image', wall: 'classes', st: '20 classes', during: 'Green stays, red goes.', act: choose },
+      { t: '14 classes stay. All proteins in the other 6 are thrown out.', dive: 'image', wall: 'chosen', st: '14 classes kept' },
+      { t: 'We need many different views to build the protein in 3D. Only one? Back to freezing!', dive: 'image', wall: 'chosen', pair: [['allviews', 'views', 'many views'], ['oneview', 'views', 'only one']] },
+      { t: 'Done! In one run on a Glacios, 750 000 proteins went in and 694 000 stayed.', go: 'Good and bad pictures', end: true }] }
   ];
   var BEATS = []; TOUR.forEach(function (s, i) { s.beats.forEach(function (b, k) { b.step = i; b.k = k; b.i = BEATS.length; b.done = s.beats.slice(0, k).some(function (x) { return x.act; }); b.gear = BEATS.filter(function (x) { return x.act && x.act.gear; }).length; BEATS.push(b); }); });
   /* where the camera stands once a movement is over */
@@ -211,7 +244,7 @@
     room.paused = !!b.dive;
     if (fresh) { var spot = b.spot || b.done && AFTER[s.name] || s.spot; pose(b.step, b.done, b.gear); if (b.dive) D('set', spot); else D('goTo', spot, i ? 1.3 : 0.01); }
     else if (b.spot && room.ok && room.spot() !== b.spot) D(b.cut ? 'set' : 'goTo', b.spot);
-    if (b.dive) dive.show(b.dive, b.pair ? { dark: true } : b.see); else dive.hide();
+    if (b.dive) dive.show(b.dive, b.pair ? { dark: true } : typeof b.see === 'function' ? b.see() : b.see); else dive.hide();
     progress(b.step); say(b.t, b.warn);
     cards(b.pair ? b.pair.map(function (p) { return card.apply(null, p); }) : []);
     var label = b.go || b.tool && 'Press ' + b.tool || (b.pair ? 'Got it' : 'Next');
@@ -264,15 +297,31 @@
   }
 
   /* ---------- the program: a made-up one, with the tools that every screening program has ---------- */
-  var SETS = { 3: ['Screening', 'Atlas', 'Height', 'Holes', 'Focus', 'Image'], 4: ['Data collection', 'Squares', 'Settings', 'Beam', 'Start', 'Check'] }, TOOLS = [], tools = {}, shown = 0;
+  var SETS = { 3: ['Screening', 'Atlas', 'Height', 'Holes', 'Focus', 'Image'], 4: ['Data collection', 'Squares', 'Settings', 'Beam', 'Start', 'Check'], 5: ['Processing', 'Import', 'Pick', 'Extract', 'Classify', 'Select'] }, TOOLS = [], tools = {}, shown = 0;
   function toolset(ch) {
-    if (shown === ch) return; shown = ch; $('title').textContent = SETS[ch][0]; TOOLS = SETS[ch].slice(1); tools = {}; $('tools').textContent = ''; dive.top = ch === 4 ? 150000 : 0;
+    if (shown === ch) return; shown = ch; $('title').textContent = SETS[ch][0]; TOOLS = SETS[ch].slice(1); tools = {}; $('tools').textContent = ''; dive.top = ch === 4 ? 150000 : 0; dive.plain = ch === 5;
     TOOLS.forEach(function (t) { tools[t] = el('button', { type: 'button', className: 'tool', textContent: t, tabIndex: -1 }); $('tools').append(tools[t]); });
   }
   [['Magnification', '150 000×'], ['Dose', '28 e⁻/Å²'], ['Movie', '30 frames'], ['Defocus', '−0.8 to −1.6 µm']].forEach(function (x) { $('sheet').append(el('p', {}, [el('span', { textContent: x[0] }), el('b', { textContent: x[1] })])); });
   /* the movies as they come in: twelve small pictures stand for 300 */
   function tile(k) { var c = $('wall').getContext('2d'), t = document.createElement('canvas'); Ice.paint(t, 'image', { t: 30 + (k * 7) % 22, wet: 1 }, 40 + k); c.drawImage(t, 90, 60, 220, 220, (k % 4) * 162 + 4, Math.floor(k / 4) * 162 + 4, 154, 154); }
   function wall(full) { var w = $('wall'); w.width = 652; w.height = 490; w.hidden = false; if (full) for (var k = 0; k < 12; k++) tile(k); }
+  /* 2D classification: what the wall shows while the program works */
+  function picks() { return dive.proteins().map(function (q) { return { at: q, d: 0.058, thin: true, kind: 'ok' }; }); }
+  function pen() { var w = $('wall'); w.hidden = false; return w.getContext('2d'); }
+  function repeat(times, ms, f, d) { var mine = run, k = 0; (function one() { if (mine !== run) return; if (k === times) return later(500, d); f(k++); later(ms, one); })(); }
+  function boxes(d) { if (calm()) return d(); var c = pen(); Classes.clear(c); repeat(20, 130, function (k) { Classes.box(c, k); state('Box ' + (k + 1), 1); }, d); }
+  var STEPS = [1, 2, 3, 5, 8, 12, 20, 32, 50, 80, 125, 200, 320, 500, 700, 1000];
+  function addUp(d) { if (calm()) return d(); var c = pen(), a = new Classes.Average(0); repeat(STEPS.length, 330, function (k) { a.add(STEPS[k] - a.n); Classes.large(c, a); state(a.n + (a.n > 1 ? ' boxes' : ' box') + ' added', 1); }, d); }
+  function sorting(d) { if (calm()) return d(); var c = pen(); repeat(20, 210, function (k) { Classes.classes(c, (k + 1) / 20); state('Round ' + (k + 1) + ' of 20', 1); }, d); }
+  function choose(d) {
+    if (calm()) return d(); var c = pen(), kept = 0;
+    repeat(20, 260, function (k) {
+      var w = $('wall').getBoundingClientRect(), o = $('pc').getBoundingClientRect(), z = Math.min(w.width / Classes.W, w.height / Classes.H), p = Classes.cell(k);
+      move([w.left - o.left + (w.width - Classes.W * z) / 2 + (p[0] + Classes.T * 0.6) * z, w.top - o.top + (w.height - Classes.H * z) / 2 + (p[1] + Classes.T * 0.6) * z], 0.16);
+      Classes.mark(c, k); if (Classes.good(k)) kept++; state(kept + ' kept', 1);
+    }, d);
+  }
   function collect(d) {
     var mine = run, k = 0; if (calm()) return d(); wall();
     (function one() { if (mine !== run) return; if (k === 12) return later(500, d); tile(k++); state('Movie ' + k * 25 + ' of 300', 1); later(330, one); })();
@@ -280,7 +329,7 @@
   function state(text, busy) { $('state').textContent = text; $('state').className = busy ? 'busy' : ''; }
   dive.moved = function (p) { var s = $('pc').style; s.left = p.x + 'px'; s.width = p.w + 'px'; s.top = p.y - $('pctop').offsetHeight + 'px'; s.height = p.h + $('pctop').offsetHeight + $('tools').offsetHeight + 'px'; };
   function program(b, press) {                             // b: the beat, or nothing to close the program
-    var on = !!(b && b.dive); if (on) toolset(TOUR[b.step].ch); $('sheet').hidden = !(on && b.sheet >= 0 && !b.pair); $('wall').hidden = true; if (on && b.wall) wall(true);
+    var on = !!(b && b.dive); if (on) toolset(TOUR[b.step].ch); $('sheet').hidden = !(on && b.sheet >= 0 && !b.pair); $('wall').hidden = true; if (on && b.wall === true) wall(true); else if (on && b.wall && !b.pair) { $('wall').hidden = false; Classes.wall($('wall'), b.wall); }
     [].forEach.call($('sheet').children, function (p, k) { p.className = k === b.sheet ? 'on' : ''; });
     document.body.classList.toggle('beside', on && !b.pair); $('pc').hidden = !on; if (!on) return;
     dive.bars = { top: $('pctop').offsetHeight, bottom: $('tools').offsetHeight }; $('pc').classList.toggle('off', !!b.pair); state(b.st || 'Ready');
@@ -333,5 +382,6 @@
   window.addEventListener('resize', frame);
   function boot(d) { dive.fresh(rnd()); show(d && d.n === BEATS.length && BEATS[d.at] ? d.at : 0, true); document.body.classList.add('ready'); }
   window.game = { state: function () { return S; }, room: room, dive: dive, beats: BEATS, show: show };        // for the tests
-  Ice.load($('sprites').src, function () { var h = window.claude && window.claude.hot; if (h && h.ready) h.ready(boot); else boot(h && h.data); });
+  Ice.load($('sprites').src, function () { Classes.load($('views').src, start); });
+  function start() { var h = window.claude && window.claude.hot; if (h && h.ready) h.ready(boot); else boot(h && h.data); }
 })();

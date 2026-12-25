@@ -47,7 +47,7 @@ dialog { width: min(94vw, 560px); padding: 16px; border: 1px solid var(--line); 
 #tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 12px; } #tabs button { min-height: 44px; padding: 4px; border: 0; border-radius: 10px; background: #164653; font-size: 14px; line-height: 1.1; } #tabs [aria-pressed="true"] { background: var(--paper); color: var(--text); font-weight: 600; }
 #open { min-height: 44px; padding: 6px 18px; }
 #menu { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 10px; background: rgba(4, 16, 21, 0.95); } #menu > div { width: 100%; max-width: 620px; display: grid; gap: 8px; } #menu h2 { font-size: 20px; font-weight: 600; margin-top: 4px; }
-.list { display: grid; grid-template-columns: 1.5fr 1fr; gap: 7px; margin-top: 4px; } .list .btn { padding: 8px; }
+.list { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 7px; margin-top: 4px; } .list .btn { padding: 8px; }
 #scenes { display: grid; gap: 9px; } .scene { display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: center; gap: 0 12px; padding: 12px 14px; border: 0; border-radius: 14px; background: #164653; text-align: left; line-height: 1.2; } .scene:hover { background: #1f5c6d; }
 .scene i { grid-row: 1 / span 2; width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; background: var(--gold); color: var(--text); font-style: normal; font-weight: 700; font-size: 21px; } .scene b { font-size: 20px; font-weight: 600; align-self: end; } .scene span { font-size: 15px; color: var(--soft); align-self: start; }
 .scene[aria-current="true"] { background: var(--paper); color: var(--text); } .scene[aria-current="true"] span { color: #45606a; }
@@ -65,7 +65,7 @@ dialog section { font-size: 15px; display: grid; gap: 8px; align-content: start;
 @media (max-height: 480px) and (min-width: 540px) {                 /* a phone on its side: pictures left, words right */
   :root { --side: min(24vw, 50vh); } #ui { grid-template-columns: auto minmax(0, 1fr); justify-items: stretch; align-items: end; gap: 8px 12px; } #cards { grid-row: 1 / span 2; width: auto; justify-content: start; } #cards:empty ~ * { grid-column: 1 / -1; justify-self: center; } #cards:not(:empty) ~ * { grid-column: 2; }
   .hot { display: none; } .beside #ui { left: auto; width: 46vw; padding-left: 4px; } .beside #talk { grid-template-columns: 44px minmax(0, 1fr); } .beside #robot { width: 44px; } #pctop { height: 24px; font-size: 13.5px; } #tools { padding: 3px; } #sheet, #wall { top: 24px; height: calc(100% - 74px); } #sheet { gap: 3px; padding: 4px; } #sheet p { font-size: 14px; } #sheet b { font-size: 15px; }
-  #menu > div { max-width: none; } #scenes { grid-template-columns: repeat(4, minmax(0, 1fr)); } .scene { grid-template-columns: 34px minmax(0, 1fr); padding: 9px; gap: 0 8px; } .scene i { width: 34px; height: 34px; font-size: 17px; } .scene b { font-size: 16px; } .scene span { font-size: 13.5px; }
+  #menu > div { max-width: none; } #scenes { grid-template-columns: repeat(3, minmax(0, 1fr)); } .scene { grid-template-columns: 34px minmax(0, 1fr); padding: 9px; gap: 0 8px; } .scene i { width: 34px; height: 34px; font-size: 17px; } .scene b { font-size: 16px; } .scene span { font-size: 13.5px; }
   .big .card { width: min(24vw, 50vh); } .one .card.side { width: 44vw; } #bubble { font-size: 16.5px; padding: 8px 14px; min-height: 52px; } #robot { width: 50px; } #talk { grid-template-columns: 50px minmax(0, 1fr); }
   #book { grid-template: auto minmax(0, 1fr) auto / minmax(0, 1fr) minmax(0, 1fr); } #book .head { grid-column: 1 / -1; max-width: none; } #stage { grid-row: 2 / span 2; } #note { align-self: end; } dialog section { min-height: 0; font-size: 14px; gap: 5px; } dialog { width: 96vw; max-width: none; padding: 10px 14px; } #tabs { margin-bottom: 8px; } dialog .btn { margin-top: 8px; min-height: 44px; }
 }
@@ -91,23 +91,24 @@ dialog section { font-size: 15px; display: grid; gap: 8px; align-content: start;
 <div id="menu" hidden><div>
 <h2>Choose a scene</h2>
 <div id="scenes"></div>
-<div class="list foot"><button class="btn ghost" id="ice" type="button">Good and bad pictures</button><button class="btn ghost" id="about" type="button">Sources</button></div>
-<button class="btn" id="shutMenu" type="button">Close</button>
+<div class="list foot"><button class="btn ghost" id="ice" type="button">Good and bad</button><button class="btn ghost" id="about" type="button">Sources</button><button class="btn" id="shutMenu" type="button">Close</button></div>
 </div></div>
 <dialog id="sources" aria-label="Sources">
-<div id="tabs"><button type="button">Freeze</button><button type="button">Screen</button><button type="button">Collect</button><button type="button">Made up</button><button type="button">Not sure</button></div>
+<div id="tabs"><button type="button">Freeze</button><button type="button">Screen</button><button type="button">Data</button><button type="button">Made up</button><button type="button">Not sure</button></div>
 <section><p>Settings, for apoferritin on a Leica GP2: Haynes 2024, <a href="https://doi.org/10.1016/j.jsb.2024.108068">10.1016/j.jsb.2024.108068</a>.</p><p>Handling, ethane, warnings: Passmore &amp; Russo 2016, <a href="https://doi.org/10.1016/bs.mie.2016.04.011">10.1016/bs.mie.2016.04.011</a>.</p><p>Order of the steps, −160 °C: GP2 paper 2022, <a href="https://doi.org/10.1039/d2fd00060a">10.1039/d2fd00060a</a>.</p><p>Ice like glass: Dubochet 1988, <a href="https://doi.org/10.1017/s0033583500004297">10.1017/s0033583500004297</a>.</p></section>
 <section><p>Clipping, NanoCab and docking: Franken 2022, <a href="https://doi.org/10.1016/j.xpro.2022.101696">10.1016/j.xpro.2022.101696</a>.</p><p>Screening on a Glacios, all numbers: Sawh-Gopal 2023, <a href="https://doi.org/10.3791/66007">10.3791/66007</a>. The 6 hours are with automatic screening.</p><p>Apoferritin on a Glacios, and how it loads by itself: Hamdi 2020, <a href="https://doi.org/10.1371/journal.pone.0232540">10.1371/journal.pone.0232540</a>.</p><p>How to judge ice and proteins: Haynes 2024 and Passmore &amp; Russo 2016.</p></section>
-<section><p>All settings, the 300 movies, the hours and the 210 000 proteins are from one published run, apoferritin on a Glacios with a Falcon 3EC camera: Hamdi 2020, <a href="https://doi.org/10.1371/journal.pone.0232540">10.1371/journal.pone.0232540</a>. It gave a structure at 2.7 Å.</p><p>Beam on the hole, checking every 20 to 30 holes, lining up frames: Passmore &amp; Russo 2016, <a href="https://doi.org/10.1016/bs.mie.2016.04.011">10.1016/bs.mie.2016.04.011</a>.</p><p>Other cameras need other settings.</p></section>
-<section><p>The microscope program is made up. EPU, SerialEM and Leginon look different, but do the same jobs.</p><p>All pictures of ice are simulated. None is a real micrograph.</p><p>The protein shapes are real: they are computed from mouse apoferritin, PDB 7A4M.</p><p>How fast the film gets thinner, how thick the ice becomes and how fast the ethane cools are made up for this tour.</p></section>
+<section><p>All settings and numbers, for apoferritin on a Glacios with a Falcon 3EC camera: Hamdi 2020, <a href="https://doi.org/10.1371/journal.pone.0232540">10.1371/journal.pone.0232540</a>.</p><p>2D classification in cryoSPARC, 750 000 proteins in and 694 000 out: Fromm 2026, <a href="https://doi.org/10.1107/S2059798326006327">10.1107/S2059798326006327</a>.</p><p>Beam, regular checks, lining up frames: Passmore &amp; Russo 2016, <a href="https://doi.org/10.1016/bs.mie.2016.04.011">10.1016/bs.mie.2016.04.011</a>.</p></section>
+<section><p>The microscope program is made up. EPU, SerialEM and Leginon look different, but do the same jobs.</p><p>All pictures of ice are simulated. None is a real micrograph.</p><p>The protein shapes are real: mouse apoferritin, PDB 7A4M. The 1000 boxes are really added up. The sorting into classes is acted out.</p><p>How fast the film gets thinner, how thick the ice becomes and how fast the ethane cools are made up for this tour.</p></section>
 <section><p>The machines and tools are simplified drawings, not exact copies. The C-ring is blue so that you can see it. How grids must sit in the cassette is common practice, not from a manual.</p><p>Which side of the grid the paper touches, and where the grid box stands, have not been checked against a manual.</p><p>Magnifications depend on the camera. Get training before you do this yourself.</p></section>
 <button class="btn" id="shut" type="button">Close</button>
 </dialog>
 <img id="sprites" hidden alt="" src="data:image/png;base64,<!--SPRITES-->">
+<img id="views" hidden alt="" src="data:image/png;base64,<!--VIEWS-->">
 <!--THREE-->
 <script>/*MODEL*/</script>
 <script>/*ICE*/</script>
 <script>/*SCENE*/</script>
+<script>/*CLASSES*/</script>
 <script>/*DIVE*/</script>
 <script>/*APP*/</script>
 </body>

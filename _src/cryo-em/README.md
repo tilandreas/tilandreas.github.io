@@ -1,7 +1,7 @@
-# Cryo-EM: freeze, screen, collect
+# Cryo-EM: from grid to classes
 
-A first-person 3D walk-through of cryo-EM for students who are new to it. This is a sample with four
-scenes: freezing, clipping and loading, screening, data collection. **It is not on the site.** The lab tries it as a private artifact first; `build.py` writes only to
+A first-person 3D walk-through of cryo-EM for students who are new to it. This is a sample with five
+scenes: freezing, clipping and loading, screening, data collection, 2D classification. **It is not on the site.** The lab tries it as a private artifact first; `build.py` writes only to
 `dist/`, which Git ignores.
 
 ## What was agreed with the lab (25 December 2026)
@@ -16,7 +16,7 @@ scenes: freezing, clipping and loading, screening, data collection. **It is not 
   speech bubble, labels sit on the things themselves, and pictures come as cards. Keep a bubble under about 90
   characters. `test/fit.js` fails when anything is cut off or needs scrolling.
 - Many good and bad examples, always marked as simulated or real.
-- Still to build, each as a scene: a line in `SCENES` and its steps in `TOUR` with the next number as `ch`, and the menu follows: 2D classification, a short 3D
+- Still to build, each as a scene: a line in `SCENES` and its steps in `TOUR` with the next number as `ch`, and the menu follows: a short 3D
   reconstruction, model building. Then the door from the EM suite of the lab world.
 
 ## Files
@@ -25,6 +25,8 @@ scenes: freezing, clipping and loading, screening, data collection. **It is not 
   `src/scene.js` the room, the places to stand and the movements. `src/app.js` the steps as short beats (`TOUR`), and the ice examples.
 - `src/dive.js` the zoom from the whole grid to a square, a hole and an image. The places where one picture sits in the
   next (`DOWN`) follow the drawings in `ice.js`: change one and the other has to follow.
+- `src/classes.js` the 2D classification. Boxes and averages are really computed; the sorting is acted out.
+  `src/classes.png` 14 sharper views of 7A4M, made by `tools/classes.py`.
 - `src/particles.png` 16 views computed from PDB 7A4M by `tools/particles.py`.
 
 ## Commands
@@ -62,6 +64,10 @@ The page's Sources window says what is published, what is simulated and what is 
   0.96 Å pixels, 28 e/Å², 30 frames, −0.8 to −1.6 µm, 300 movies in under 12 hours, 211 177 proteins picked, 2.7 Å. Beam on
   the hole and checks every 20 to 30 holes: Passmore & Russo. The lab is finding out which program it uses: then change
   `SETS` in `src/app.js` (the tools of scenes 3 and 4) and the bubbles that name a tool.
+- 2D classification: the order of work of cryoSPARC in Fromm and others (10.1107/S2059798326006327), apoferritin frozen on a
+  GP2 and collected on a Glacios: motion correction and defocus, bad movies out, picking, extraction, 2D classification;
+  750 421 proteins in, 693 767 kept. A box twice as wide as the protein: Hamdi (256 pixels of 0.96 Å). Many different
+  views: Passmore & Russo. The program is the made-up one again, not a copy of cryoSPARC's screens.
 - If the lab sends its own numbers, change `PROTOCOL` in `src/model.js`, the bubbles in `src/app.js` and the Sources window.
 - Blot time against ice thickness and the amount of protein are illustrative.
 - No real micrographs yet. Not tried on a real phone.

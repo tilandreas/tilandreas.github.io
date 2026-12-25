@@ -15,10 +15,11 @@
     var depth = 0, from = 0, to = 0, k = 1, sec = 1, then = null, alpha = 0, want = 0, side = 0, mid = 0, reveal = 1, flash = 0, marks = [], tags = [], running = false, last = 0;
     var chip = document.createElement('span'); chip.className = 'mag'; layer.appendChild(chip);
     this.top = 0;                                           // another magnification for the last picture
+    var proteins = []; this.proteins = function () { pic(3); return proteins; }; this.plain = false;      // plain: no magnification in the corner
     var drift = 0, wob = 0, blank = false, port = { x: 0, y: 0, w: 1, h: 1 }; this.bars = { top: 0, bottom: 0 }; this.moved = function () {};         // bars: the program's own rows above and below the picture
     this.pad = 0; this.head = 0; this.right = 0; this.speed = 1;                     // right: kept free for the bubble when the phone lies on its side
     var dim = 0, dark = 0;
-    function pic(i) { if (!pics[i]) { pics[i] = document.createElement('canvas'); Ice.paint(pics[i], LEVELS[i], OUT[i], seed + i, PX); } return pics[i]; }
+    function pic(i) { if (!pics[i]) { pics[i] = document.createElement('canvas'); var at = Ice.paint(pics[i], LEVELS[i], OUT[i], seed + i, PX); if (i === 3) proteins = at; } return pics[i]; }
     this.fresh = function (s) { seed = s; pics = []; };
 
     function mag(i) { return i === 3 && self.top || MAG[i]; }
@@ -49,7 +50,7 @@
         tags.forEach(function (t) { if (t) t.style.visibility = 'hidden'; });
       }
       var m = Math.exp(Math.log(mag(i)) * (1 - q) + Math.log(mag(Math.min(3, i + 1))) * q), step = m < 1000 ? 10 : m < 10000 ? 100 : 1000;
-      chip.textContent = '×' + (q ? Math.round(m / step) * step : mag(i)).toLocaleString('en-GB').replace(',', ' '); chip.style.transform = 'translate(' + (port.x + 8).toFixed(1) + 'px,' + (port.y + port.h - 34).toFixed(1) + 'px)'; chip.style.visibility = dark || blank ? 'hidden' : '';
+      chip.textContent = '×' + (q ? Math.round(m / step) * step : mag(i)).toLocaleString('en-GB').replace(',', ' '); chip.style.transform = 'translate(' + (port.x + 8).toFixed(1) + 'px,' + (port.y + port.h - 34).toFixed(1) + 'px)'; chip.style.visibility = dark || blank || self.plain ? 'hidden' : '';
       c.restore();
       if (dim > 0) { c.fillStyle = 'rgba(4,9,11,' + dim + ')'; c.fillRect(0, 0, W, H); }
       if (flash > 0) { c.fillStyle = 'rgba(255,255,255,' + flash + ')'; c.fillRect(0, 0, W, H); }

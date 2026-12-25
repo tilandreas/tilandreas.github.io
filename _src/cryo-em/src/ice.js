@@ -3,6 +3,7 @@
    apoferritin structure 7A4M; everything else is drawn. The same seed always gives the same picture. */
 (function (root) {
   'use strict';
+  var spots = [];                                          // where the proteins of the last image lie, as parts of its width
   var sprites = null, SIZE = 440;
   var C = 8, MASS = 480;                                   // mg/mL and kDa, for the number of particles
 
@@ -139,6 +140,7 @@
         var n = perArea(o) * 0.16, a = Math.min(0.95, Math.max(0.2, 30 / t)) * (o.flat ? 0.16 : 1);
         if (o.t < 16) n *= 2;                              // the same protein, crowded where the ice is thicker
         var at = o.clump ? clumps(n * 1.6, s, r, w) : places(n, s, r, o.many ? 0 : t > 60 ? w * 0.25 : w * 0.85, o.t < 16 ? function (x, y) { return x + y * 0.4 > s * 0.93; } : null);
+        spots = at.map(function (q) { return [q[0] / s, q[1] / s]; });
         at.forEach(function (q) {
           var h = c.createRadialGradient(q[0], q[1], w * 0.42, q[0], q[1], w * 0.72); h.addColorStop(0, g(255, 0.26 * a)); h.addColorStop(1, g(255, 0)); c.fillStyle = h; c.fillRect(q[0] - w, q[1] - w, 2 * w, 2 * w);
           c.globalAlpha = a; if (sprites) c.drawImage(sprites[Math.floor(r() * 16)], q[0] - w / 2, q[1] - w / 2, w, w); c.globalAlpha = 1;
@@ -172,6 +174,12 @@
     var bx = s * (o.off ? 0.7 : 0.5), by = s * (o.off ? 0.36 : 0.5); c.save(); disc(c, bx, by, s * 0.385); c.clip(); c.fillStyle = 'rgba(141,240,255,0.42)'; c.fillRect(0, 0, s, s); c.restore();
     disc(c, bx, by, s * 0.385); c.strokeStyle = '#8df0ff'; c.lineWidth = s * 0.014; c.stroke(); disc(c, s / 2, s / 2, s * 0.27); c.strokeStyle = g(18); c.lineWidth = s * 0.012; c.stroke();
   };
+  draw.picks = function (c, s, o, r) {                     // circles on the proteins, or on everything but
+    draw.image(c, s, { t: 34, wet: 1, frost: o.bad }, r); var at = spots, i; c.lineWidth = s * 0.008; c.strokeStyle = o.bad ? '#ff9d86' : '#7fd6a4';
+    if (o.bad) { at = []; for (i = 0; i < 26; i++) at.push([r(), r()]); }
+    at.forEach(function (q) { disc(c, q[0] * s, q[1] * s, s * 0.032); c.stroke(); });
+  };
+  draw.klass = draw.views = draw.box = function (c, s, o, r) { root.Classes.card(c, s, o, r); };
   /* drawings of the clipped grid and of the cassette, for the good and bad cards */
   draw.clip = function (c, s, o) {
     c.fillStyle = '#0f333d'; c.fillRect(0, 0, s, s); c.save(); c.translate(s / 2, s / 2);
@@ -201,7 +209,7 @@
 
   function paint(canvas, level, out, seed, size) {
     size = size || SIZE; canvas.width = canvas.height = size;
-    draw[level](canvas.getContext('2d'), size, out, rng(seed * 7 + level.length));
+    spots = []; draw[level](canvas.getContext('2d'), size, out, rng(seed * 7 + level.length)); return spots;
   }
 
   /* the side view of the film while the paper takes the water away: 400 nm wide, height to scale with the protein */
