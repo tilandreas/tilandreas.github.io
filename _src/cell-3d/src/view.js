@@ -77,6 +77,9 @@
     ' if (hi-lo > max(.03, hi*.10)) { vec2 v = vec2(-((a+b)-(c+d)), (a+c)-(b+d)); v = clamp(v/(min(abs(v.x),abs(v.y))+max((a+b+c+d)*.03125,.008)), -6., 6.); vec3 p = .5*(g(v*(-.1667))+g(v*.1667)), q = p*.5+.25*(g(v*-.5)+g(v*.5)); float l = L(q); m = (l<lo||l>hi) ? p : q; }',
     ' vec2 k = u-.5; m *= 1. - dot(k,k)*.55; gl_FragColor = vec4(m,1.); }'].join('\n');
 
+  /* what lies in the nucleus is half lit when the nucleus has been chosen, and in the film only when it matters */
+  var INNER = ['pore', 'chromatin', 'nucleolus'];
+
   function View(canvas, host, pickCb, hoverCb) {
     var me = this, renderer; this.ok = false;
     try { renderer = new T.WebGLRenderer({ canvas: canvas, antialias: false, powerPreference: 'high-performance' }); } catch (e) { return; }
@@ -237,7 +240,7 @@
       var dim = shared.uDim.value, want = picked ? 1 : 0, s = moving ? Math.min(1, dt * 7) : 1;
       if (Math.abs(dim - want) > 0.004) { shared.uDim.value += (want - dim) * s; dirty = true; } else shared.uDim.value = want;
       var lit = {}; if (story) story.steps.forEach(function (q) { if (playing >= q.at) lit = q.lit || {}; });
-      if (picked) mats.forEach(function (m) { var u = m.uniforms.uPicked, d = m.userData, w = d.id === picked ? 1 : 0; if (story) { w = d.show ? 1 : w * 0.12; if ((d.show ? d.part : d.id) in lit) w = lit[d.show ? d.part : d.id]; } u.value += (w - u.value) * (story ? s : 1); });
+      if (picked) mats.forEach(function (m) { var u = m.uniforms.uPicked, d = m.userData, w = d.id === picked ? 1 : picked === 'nucleus' && !story && INNER.indexOf(d.id) >= 0 ? 0.5 : 0; if (story) { w = d.show ? 1 : w * 0.12; if ((d.show ? d.part : d.id) in lit) w = lit[d.show ? d.part : d.id]; } u.value += (w - u.value) * (story ? s : 1); });
       var op = shared.uOpen.value; if (op !== openGoal) { shared.uOpen.value = moving ? Math.max(0, Math.min(1, op + (openGoal > op ? 1 : -1) * dt / 1.9)) : openGoal; dirty = true; }
       if (me.hover && !goal && now - hoverAt > 110 && !list().length) { hoverAt = now; var h = me.hover; if (me.last !== h) { me.last = h; hoverCb(me.at(h.x, h.y, 2), h); dirty = true; } }
       if (moving) { time += dt; shared.uTime.value = time; cell.place(time); dirty = true; }

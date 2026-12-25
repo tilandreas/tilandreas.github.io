@@ -117,7 +117,7 @@
     p = nucAt(V(0.75, -0.5, 0.75).normalize(), 1); anchor('pore', p, 1.0, 0.75, 1.0);
 
     /* chromatin: each chromosome keeps to a region of its own */
-    b = new B(); var hues = [0x6f7fd0, 0x8a6cc4, 0x5b9ac9, 0xb07ac2, 0x7a93d8, 0x9d86d6, 0x5f86b8, 0xc490c0], NL = NC.clone().addScaledVector(LOOK, -0.35);
+    b = new B(); var seg, PI2 = 6.283185, hues = [0x6f7fd0, 0x8a6cc4, 0x5b9ac9, 0xb07ac2, 0x7a93d8, 0x9d86d6, 0x5f86b8, 0xc490c0], NL = NC.clone().addScaledVector(LOOK, -0.35);
     for (i = 0; i < 30; i++) {
       for (j = 0; j < 60; j++) { d = rnd.dir().multiplyScalar(NR * 0.76 * Math.cbrt(rnd())); if (!inBite(d.clone().add(NC), 0.15) && d.distanceTo(NL.clone().sub(NC)) > 1.1) break; }
       var home = d.clone().add(NC), at = home.clone(), way = rnd.dir(), pts = [], own = rgb(hues[i % 8]);
@@ -128,11 +128,35 @@
         q = at.clone().sub(NL); if (q.length() < 0.98) at.copy(NL).add(q.setLength(0.98));
         pts.push(at.clone());
       }
-      b.tube(pts, function (v) { return 0.062 + 0.02 * noise(v * 40, i, 0); }, light ? 210 : 300, light ? 5 : 6, own);
+      seg = light ? 280 : 420; b.tube(pts, function (v) { return (0.056 + 0.014 * noise(v * 40, i, 0)) * (1 + 0.26 * Math.sin(v * seg * PI2 / 5)); }, seg, light ? 5 : 7, own);         // the beads are nucleosomes
     }
     solid('chromatin', b, { bump: 1.1, scale: 17, wet: 0.35 });
     anchor('chromatin', NC.clone().add(V(1.0, -0.5, 1.1)), 1.7, 0.5, 0.75);
-    b = new B(); b.ball(NL, 0.95, COL.nucleolus, 0.22, 56); solid('nucleolus', b, { bump: 1.3, scale: 5.5, wet: 0.35 });
+    /* dense chromatin along the edge of the nucleus and around the nucleolus */
+    list = []; for (i = 0; i < 2600 * few; i++) {
+      d = rnd.dir(); if (d.x > -0.04 && d.y > -0.04 && d.z > -0.04) continue; if (noise(d.x * 3.1 + 5, d.y * 3.1, d.z * 3.1) < -0.12) continue;
+      list.push({ p: nucAt(d, NIN - 0.03 - 0.06 * rnd() * rnd()), s: rnd.span(0.045, 0.085), up: rnd.dir(), col: vary(rgb(0x4a4c94), 0.04) });
+    }
+    for (i = 0; i < 420 * few; i++) { d = rnd.dir(); if (noise(d.x * 2.6, d.y * 2.6 + 9, d.z * 2.6) < 0) continue; p = NL.clone().addScaledVector(d, 1.02 + 0.06 * rnd()); if (!inBite(p, -0.02)) list.push({ p: p, s: rnd.span(0.04, 0.075), up: rnd.dir(), col: vary(rgb(0x4a4c94), 0.04) }); }
+    many('chromatin', stone, list, { bump: 0, wet: 0.3 });
+    /* the nucleolus: a grainy body with paler centres, each in a dense shell */
+    b = new B(); b.ball(NL, 0.9, COL.nucleolus, 0.2, 56); solid('nucleolus', b, { bump: 1.3, scale: 5.5, wet: 0.35 });
+    list = []; for (i = 0; i < 1500 * few; i++) { d = rnd.dir(); list.push({ p: NL.clone().addScaledVector(d, 0.9 * (1 + 0.2 * noise(d.x * 2.2 + NL.x * 3, d.y * 2.2 + NL.y * 3, d.z * 2.2 + NL.z * 3)) + 0.01), s: rnd.span(0.02, 0.042), up: rnd.dir(), col: vary(mix(COL.nucleolus, rgb(0xe79ab4), rnd() * 0.6), 0.04) }); }
+    many('nucleolus', grain, list, { bump: 0, wet: 0.4 });
+    b = new B(); [V(0.35, 0.8, 0.5), V(0.75, 0.25, 0.62), V(-0.2, 0.65, 0.75), V(0.2, 0.3, 0.95), V(0.7, 0.7, 0.1), V(-0.5, 0.75, 0.3)].forEach(function (d, i) { d.normalize(); p = NL.clone().addScaledVector(d, 0.9 * (1 + 0.2 * noise(d.x * 2.2 + NL.x * 3, d.y * 2.2 + NL.y * 3, d.z * 2.2 + NL.z * 3)) - 0.03); b.ball(p, 0.13 + 0.03 * (i % 3), rgb(0x7d2f52), 0.12, 18); b.ball(p.clone().addScaledVector(d, 0.05), 0.092 + 0.02 * (i % 3), rgb(0xf2c4cf), 0.1, 16); });
+    solid('nucleolus', b, { bump: 0.6, scale: 9, wet: 0.4 });
+    /* speckles between the chromosomes */
+    list = []; [[-0.55, 0.35, -0.5], [0.45, -0.5, 0.35], [-0.35, -0.45, 0.55], [0.3, 0.55, -0.55], [-0.6, -0.25, -0.35], [0.6, -0.35, -0.3], [-0.45, 0.6, 0.2]].forEach(function (c) { p = NC.clone().add(V(c[0], c[1], c[2]).multiplyScalar(3.1).applyQuaternion(NQ)); for (var g = 0; g < 34; g++) list.push({ p: p.clone().add(rnd.dir().multiplyScalar(0.2 * Math.cbrt(rnd()))), s: rnd.span(0.035, 0.06), up: rnd.dir(), col: vary(rgb(0xd9b56a), 0.05) }); });
+    many('nucleus', stone, list, { bump: 0, wet: 0.5 });
+    /* the lamina: a mesh of thin filaments under the inner membrane */
+    b = new B(); for (i = 0; i < 1250 * few; i++) {
+      d = rnd.dir(); q = rnd.dir().cross(d).normalize(); var bow = []; for (j = 0; j < 5; j++) bow.push(d.clone().addScaledVector(q, (j - 2) * 0.095).normalize());
+      if (bow.some(function (e) { return e.x > -0.03 && e.y > -0.03 && e.z > -0.03; })) continue; b.tube(bow.map(function (e) { return nucAt(e, NIN - 0.012); }), 0.0105, 6, 4, vary(rgb(0xc3b3e6), 0.04));
+    }
+    solid('nucleus', b, { bump: 0, wet: 0.4 });
+    /* ribosomes also sit on the outer membrane of the nucleus */
+    list = []; for (i = 0; i < 900 * few; i++) { d = rnd.dir(); if (d.x > -0.06 && d.y > -0.06 && d.z > -0.06) continue; list.push({ p: nucAt(d, 1.008), s: rnd.span(0.035, 0.046), up: rnd.dir(), col: vary(COL.ribo, 0.06) }); }
+    many('nucleus', grain, list, { bump: 0, wet: 0.3 });
     anchor('nucleolus', NL, 1.7, 0.45, 0.8);
     taken.push([NC, 4.0]);
 

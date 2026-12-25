@@ -11,13 +11,13 @@
 
   var STEPS = [
     { at: 0, still: 3.3, text: 'A gene opens up.', lit: { chromatin: 0.6 }, more: {
-      text: ['DNA is wound around histone proteins, like thread on spools. Each chromosome keeps mostly to a region of its own; here every one has its own colour.', 'To open a gene, the cell can change the histones, move them or take them off. That happens mostly at the start of a gene. Further in, the DNA often comes loose only for a moment and wraps around them again.'], from: ['luger', 'cremer', 'liworkman', 'bai', 'filipovski'] } },
-    { at: 3.7, still: 7.4, text: 'RNA polymerase copies the gene into RNA.', lit: { histone: 0.3 }, more: {
-      text: ['The polymerase opens a short stretch of the double helix and builds the RNA inside itself.', 'The red ball is the cap. The RNA gets it early, while it is still being made. It is needed for splicing, for export and for making protein.'], from: ['bernecky', 'ghosh'] } },
+      text: ['DNA is wound around histone proteins, like thread on spools. Each chromosome keeps mostly to a region of its own; here every one has its own colour.', 'To open a gene, the cell can change the histones, move them or take them off. Enzymes such as SWI/SNF do this with energy from ATP, mostly at the start of a gene. Further in, the DNA often comes loose only for a moment and wraps around them again.', 'Look around, too: a mesh of filaments, the lamina, lies under the membrane, with dense chromatin along the edge. The yellow speckles are rich in splicing factors. In the big round nucleolus, ribosomes are put together.'], from: ['luger', 'cremer', 'liworkman', 'he', 'sahu', 'bai', 'filipovski', 'turgay', 'penagos', 'spector', 'king'] } },
+    { at: 3.7, still: 7.4, text: 'RNA polymerase II copies the gene into RNA.', lit: { histone: 0.3 }, more: {
+      text: ['The polymerase opens a short stretch of the double helix and builds the RNA inside itself.', 'The red ball is the cap. The capping enzyme starts on it when the RNA is only about 22 links long. The cap is needed for splicing, for export and for making protein.'], from: ['bernecky', 'garg', 'ghosh'] } },
     { at: 8.0, still: 9.3, text: 'Introns are cut out, often while the RNA is still being made.', lit: { dna: 0.5, histone: 0.1 }, more: {
-      text: ['The spliceosome cuts out each intron as a loop with a tail and joins the pieces on both sides. At the end, the RNA gets a pale tail that makes it more stable.', 'The pieces can be joined in different ways. This happens in more than nine out of ten human genes, so one gene can give several RNAs, and sometimes several proteins.'], from: ['galej', 'tilgner', 'darnell', 'liutail', 'wang', 'tress'] } },
+      text: ['The spliceosome, a machine of RNA and protein, cuts out each intron as a loop with a tail and joins the pieces on both sides. At the end, poly(A) polymerase adds a pale tail that makes the RNA more stable.', 'The pieces can be joined in different ways. This happens in more than nine out of ten human genes, so one gene can give several RNAs, and sometimes several proteins.'], from: ['galej', 'fica', 'tilgner', 'darnell', 'schonemann', 'liutail', 'wang', 'tress'] } },
     { at: 15.4, still: 18.3, text: 'The messenger RNA leaves through a pore.', lit: { dna: 0.2, histone: 0.1, pore: 1, nucleus: 0.3 }, more: {
-      text: ['Export proteins load onto the RNA near its cap. The end with the cap probably goes first: this has been seen in an insect, and in human cells the evidence points the same way.', 'The pore is a ring of about a thousand proteins with eightfold symmetry. Most RNAs get out only when they are finished, but there are exceptions. A real messenger RNA is also packed in proteins on its way.'], from: ['cheng', 'mehlin', 'petrovic', 'demagistris', 'rekosh'] } }
+      text: ['Export proteins such as NXF1 load onto the RNA and take it through the pore. On the other side, DDX19 takes them off again, so that the RNA cannot slide back.', 'The end with the cap probably goes first: this has been seen in an insect, and in human cells the evidence points the same way.', 'The pore is a ring of about a thousand proteins with eightfold symmetry, a basket on the inside and filaments on the outside. Most RNAs get out only when they are finished, but there are exceptions. A real messenger RNA is also packed in proteins on its way.'], from: ['xie', 'cheng', 'mehlin', 'petrovic', 'ashkenazy', 'demagistris', 'rekosh'] } }
   ], LONG = 22.5;
 
   function make(mat) {
@@ -35,6 +35,10 @@
       }, COL.pore, true);
     });
     pb.grid(2, 2, function (u, v) { return P.at.clone().addScaledVector(P.face, -0.03).addScaledVector(along, (u - 0.5) * 0.36).addScaledVector(P.out, (v - 0.5) * H * 2.05); }, rgb(0x1b1c40));
+    /* its basket towards the inside, and its filaments towards the cytosol */
+    (function () { var i, a, w, q = function (o, r, a) { return P.at.clone().addScaledVector(P.out, o).addScaledVector(along, Math.cos(a) * r).addScaledVector(P.face, Math.sin(a) * r); }, tip = [];
+      for (i = 0; i < 8; i++) { a = (i + 0.5) / 8 * PI2; pb.tube([q(-H, 0.2, a), q(-H - 0.16, 0.17, a), q(-H - 0.34, 0.10, a)], 0.014, 8, 6, rgb(0xd2d6f2)); tip.push(q(-H - 0.34, 0.10, a)); pb.tube([q(H, 0.21, a), q(H + 0.12, 0.26, a + 0.12), q(H + 0.23, 0.25, a + 0.3)], 0.013, 8, 6, rgb(0xd2d6f2)); }
+      for (i = 0; i < 8; i++) pb.tube([tip[i], tip[i].clone().lerp(tip[(i + 1) % 8], 0.5), tip[(i + 1) % 8]], 0.014, 3, 6, rgb(0xd2d6f2)); })();
     fixed.push(new T.Mesh(pb.geometry(), mat('pore', { bump: 0, wet: 0.5 }))); fixed[0].userData.id = 'pore'; fixed[0].frustumCulled = false;
 
     /* ---------------------------------------------------------------- DNA: 6 nucleosomes, the two in the middle let go */
@@ -47,7 +51,7 @@
       return at(a, 0.38 + 0.07 * Math.sin(x * 1.6 + time * 0.4) + Math.cos(ph) * off, c + 0.06 * Math.sin(x * 1.2 + time * 0.3) + Math.sin(ph) * off, out);
     }
     var tan = V(0, 0, 0), nor = V(0, 0, 0), bin = V(0, 0, 0), tmp = V(0, 0, 0), xs = new Float32Array(ND), hub = [];
-    for (k = 0; k < NN; k++) hub.push({ x: 0, ph: 0 });
+    for (k = 0; k < NN; k++) hub.push({ x: 0, ph: 0, p: V(0, 0, 0) });
     function dna(t, time, size, polX, polOn) {
       var x = 0, ph = 0, i, n, u, W, loose, f, half, gone = [], c, off, r, q;
       for (n = 0; n < NN; n++) gone.push(n === 2 || n === 3 ? ramp(0.5 + (n - 2) * 0.7, 2.6 + (n - 2) * 0.7, t) * (1 - ramp(17.2 + (n - 2) * 0.6, 20 + (n - 2) * 0.6, t)) : 0);
@@ -66,6 +70,7 @@
         if (i) { strand[0].rod(i - 1, s0[i - 1], s0[i], 0.021 * size); strand[1].rod(i - 1, s1[i - 1], s1[i], 0.021 * size); }
         if (i % 2 === 0 && i / 2 < NB) { r = 0.012 * size; f = polOn * Math.exp(-q * q * 60); tmp.lerpVectors(s0[i], s1[i], 0.5 - 0.27 * f); rung.rod(i, s0[i], tmp, r); tmp.lerpVectors(s0[i], s1[i], 0.5 + 0.27 * f); rung.rod(i + 1, tmp, s1[i], r); }
       }
+      for (n = 0; n < NN; n++) fibre(hub[n].x - half, 0, 0, time, hub[n].p);
       for (n = 0; n < NN; n++) for (i = 0; i < 8; i++) {                   // eight histones make one core; a core that is let go floats up and waits
         c = i / 4 * PI2 + (i > 3 ? 0.4 : 0); fibre(hub[n].x - half + (i > 3 ? 0.055 : -0.055), 0.075, c, time, tmp); r = gone[n];
         if (r) tmp.addScaledVector(up, 0.62 * r + 0.03 * Math.sin(time + n)).addScaledVector(right, (n === 2 ? -0.35 : 0.35) * r).addScaledVector(front, -0.35 * r);
@@ -120,6 +125,22 @@
     }
     var face = st.face, spin = new T.Quaternion(), Z = V(0, 0, 1);
 
+    /* ---------------------------------------------------------------- the other enzymes, and the names that follow them all */
+    st.part('enzyme');
+    var remodeller = st.blob(rgb(0xe07a4a), [[-0.12, 0.1, 0, 0.14], [0.11, 0.12, 0, 0.13], [0.17, -0.05, 0.02, 0.11], [-0.18, -0.06, 0.02, 0.11]], 0.7, 41), capper = st.blob(rgb(0x4aa8e0), [[-0.05, 0.03, 0, 0.085], [0.06, 0, 0, 0.08]], 0.7, 42), tailer = st.blob(rgb(0xe0c04a), [[-0.07, 0.03, 0, 0.1], [0.07, 0.04, 0, 0.09], [0, -0.07, 0, 0.09]], 0.7, 43), stripper = st.blob(rgb(0xe0604a), [[-0.06, 0, 0, 0.09], [0.07, 0.02, 0, 0.085]], 0.7, 44), hand = V(0, 0, 0);
+    var names = ['SWI/SNF', 'RNA polymerase II', 'Capping enzyme', 'Spliceosome', 'Poly(A) polymerase', 'NXF1', 'DDX19'].map(function (n) { return { text: n, p: V(0, 0, 0), on: false }; });
+    function name(i, from, drop, on) { names[i].p.copy(from).addScaledVector(up, drop); names[i].on = on; }
+    function enzymes(t) {
+      function show(m, s) { m.quaternion.copy(face); m.scale.setScalar(Math.max(1e-3, s)); }
+      var w = ramp(0.3, 0.9, t) * (1 - ramp(3.0, 3.7, t)); hand.lerpVectors(hub[2].p, hub[3].p, ramp(1.3, 2.0, t)); remodeller.position.copy(hand).addScaledVector(up, 0.03 + 0.35 * (1 - w)).addScaledVector(front, 0.08); show(remodeller, w * 0.95); name(0, remodeller.position, 0.44, w > 0.5);
+      name(1, pol.position, 0.46, t > 4.0 && t < 11.0);
+      w = ramp(4.95, 5.4, t) * (1 - ramp(6.5, 7.0, t)); capper.position.copy(node[0]).addScaledVector(right, -0.06 - 0.3 * (1 - w)).addScaledVector(front, 0.05); show(capper, w); name(2, capper.position, -0.13, w > 0.5);
+      knife.forEach(function (m) { if (m.scale.x > 0.5) hand.copy(m.position); }); name(3, hand, -0.3, knife.some(function (m) { return m.scale.x > 0.5; }));
+      w = ramp(13.1, 13.6, t) * (1 - ramp(14.9, 15.4, t)); hand.copy(node[MADE - 1 + Math.round(ramp(13.6, 14.9, t) * 12)]); tailer.position.copy(hand).addScaledVector(right, 0.05 + 0.3 * (1 - w)).addScaledVector(front, 0.05); show(tailer, w); name(4, tailer.position, 0.3, w > 0.5);
+      guide.at(0, hand); name(5, hand, 0.24, t > 15.0 && t < 17.3);
+      w = ramp(16.2, 16.9, t) * (1 - ramp(20.2, 20.9, t)); stripper.position.copy(P.at).addScaledVector(P.out, 0.33).addScaledVector(right, 0.15).addScaledVector(front, 0.1); show(stripper, w); name(6, stripper.position, -0.12, w > 0.5);
+    }
+
     var focus = V(0, 0, 0), head = 0;
     return {
       next: { id: 'rer', text: 'Continue to the ER' }, steps: STEPS, long: LONG, objects: objects, fixed: fixed, view: { p: at(0, -0.78, 0.5), r: 2.05, turn: Math.atan2(front.x, front.z), tilt: Math.acos(front.y) },
@@ -128,10 +149,10 @@
         var size = ramp(0, 0.7, t) * (1 - ramp(LONG - 0.7, LONG, t)), on = ramp(3.5, 4.4, t) * (1 - ramp(10.9, 12, t)), x = -1.15 + 2.2 * Math.max(0, Math.min(1, (t - 4.5) / 6.4));
         fibre(x, 0, 0, time, polAt); dna(t, time, size, x, ramp(4.1, 4.7, t) * (1 - ramp(10.8, 11.3, t)));
         pol.position.copy(polAt).addScaledVector(up, 0.75 * (1 - on)).addScaledVector(right, t > 8 ? 0.4 * (1 - on) : -0.3 * (1 - on)); pol.quaternion.copy(face).multiply(spin.setFromAxisAngle(Z, 0.08 * Math.sin(time * 2.1))); pol.scale.setScalar(Math.max(1e-3, on));
-        head = message(t, time, size);
+        head = message(t, time, size); enzymes(t);
         if (t < STEPS[1].at) at(0, 0.38, 0, focus); else if (t < STEPS[2].at) focus.copy(polAt); else if (t < STEPS[3].at) focus.copy(node[t < 11.4 ? first[1] - 1 : first[2] - 1]); else focus.copy(P.at);
       },
-      focus: focus, top: at(0, 1.0, 0), side: at(1.75, 0, 0),
+      names: names, focus: focus, top: at(0, 1.0, 0), side: at(1.75, 0, 0),
       /* for the tests */
       state: function () { return { size: rna.mesh.count, inside: node[0].distanceTo(A.NUCLEUS), gate: Math.min.apply(null, node.map(function (n) { return n.distanceTo(P.at); })), end: node[NRNA - 1].distanceTo(A.NUCLEUS), bad: node.some(function (n) { return !isFinite(n.x + n.y + n.z); }) }; }
     };

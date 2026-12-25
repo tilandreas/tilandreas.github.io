@@ -18,6 +18,7 @@
       a[k + 12] = (p.x + q.x) / 2; a[k + 13] = (p.y + q.y) / 2; a[k + 14] = (p.z + q.z) / 2;
     };
     this.ball = function (i, p, r) { var k = i * 16; r = Math.max(r, 1e-4); a[k] = a[k + 5] = a[k + 10] = r; a[k + 1] = a[k + 2] = a[k + 4] = a[k + 6] = a[k + 8] = a[k + 9] = 0; a[k + 12] = p.x; a[k + 13] = p.y; a[k + 14] = p.z; };
+    this.at = function (i, out) { var k = i * 16; return out.set(a[k + 12], a[k + 13], a[k + 14]); };
     this.done = function () { m.instanceMatrix.needsUpdate = true; };
   }
 

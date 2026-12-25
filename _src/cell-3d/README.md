@@ -13,6 +13,8 @@ the nucleus, the rough ER, the Golgi and the plasma membrane have one. `ROUTE` i
 everything else in the cell cannot be tapped, and the list shows only the route. An arrow points at the next part, and `next` in a film names
 the part that its bubble leads to. The texts of the other parts wait in `words.js` until they get films.
 
+Small names can follow the molecules while they work: `names` in a film, each with a place, a text and `on` (see `enzymes` in `nucleus.js`).
+
 In a film there is no title in the bubble (`quiet`), and only what matters in a step is bright: `lit` in the step says how bright, by the name given with `st.part()` or by the id of an element.
 
 ## Files
@@ -74,5 +76,5 @@ The tests need Python with Playwright and a Chrome; `CHROME` can name the progra
   the page is linked for students. The one-sentence texts of the parts are general textbook knowledge.
 - The films are simplified; the notes at the top of `nucleus.js`, `rer.js`, `golgi.js` and `surface.js` say how.
 - Shapes, colours, numbers and places are illustrative, and small things are drawn far too large.
-- About 1.5 million triangles on a computer and 1 million on a phone. A slow device gets a plainer picture by itself, and at last a
+- About 1.8 million triangles on a computer and 1.2 million on a phone. A slow device gets a plainer picture by itself, and at last a
   still one. Not yet tried on a real phone or a real graphics card, only in headless Chrome.

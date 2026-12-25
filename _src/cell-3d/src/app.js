@@ -81,11 +81,11 @@
     s.hidden = !p; if (!p) return; if (s.textContent !== text) s.textContent = text; s.setAttribute('aria-label', text + ': ' + WORDS[id].name); s.dataset.id = id;
     s.style.transform = 'translate(' + (p.x - s.offsetWidth / 2).toFixed(1) + 'px,' + Math.max(48, p.y - p.r * 0.62 - s.offsetHeight - 10).toFixed(1) + 'px)';
   }
-  /* small names on the stage, for a step that has them */
+  /* small names on the stage: marks belong to a step, names follow the molecules while they are at work */
   var marks = [];
   function mark() {
-    var want = film && step >= 0 && view.playing() >= 0 && film.steps[step].marks || [];
-    want.forEach(function (m, i) { var e = marks[i], p = view.screen(m.p); if (!e) { e = marks[i] = el('span', '', 'mark'); $('labels').appendChild(e); } if (e.textContent !== m.text) e.textContent = m.text; e.hidden = !p; if (p) e.style.transform = 'translate(' + (p.x - e.offsetWidth / 2).toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)'; });
+    var want = film && step >= 0 && view.playing() >= 0 ? (film.steps[step].marks || []).concat((film.names || []).filter(function (n) { return n.on; })) : [];
+    want.forEach(function (m, i) { var e = marks[i], p = view.screen(m.p); if (!e) { e = marks[i] = el('span', '', 'mark'); $('labels').appendChild(e); } if (e.textContent !== m.text) e.textContent = m.text; e.classList.toggle('name', m.on === true); e.hidden = !p; if (p) e.style.transform = 'translate(' + (p.x - e.offsetWidth / 2).toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)'; });
     for (var i = want.length; i < marks.length; i++) marks[i].hidden = true;
   }
   function tall() { return window.innerWidth < 700; }
