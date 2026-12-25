@@ -911,7 +911,12 @@ h1::after { content: none; }
      everything is bright unless lit says less; in the rest of the cell everything is dim unless lit says more. */
   /* a small folded protein, as it leaves the ER: the same one in the films after that */
   function globe(col) { var g = new S.Builder(), j, z, q, n = 40; for (j = 0; j < n; j++) { z = 1 - 2 * (j + 0.5) / n; q = Math.sqrt(1 - z * z); g.ball(V(0.068 * q * Math.cos(j * 0.6), 0.07 * z, 0.064 * q * Math.sin(j * 0.6)), 0.025, col[Math.floor(j / 5) % 2], 0, 8); } return g.geometry(); }
-  root.Film = { globe: globe, V: V, ramp: ramp, stage: stage }; root.Stories = {};
+  /* names that follow the molecules: list them once, then say for every picture where each one is and whether it shows */
+  function names(up, list) {
+    var all = list.map(function (n) { return { text: n, p: V(0, 0, 0), on: false }; });
+    return { all: all, set: function (i, from, lift, on) { all[i].p.copy(from).addScaledVector(up, lift); all[i].on = !!on; } };
+  }
+  root.Film = { names: names, globe: globe, V: V, ramp: ramp, stage: stage }; root.Stories = {};
 })(typeof self !== 'undefined' ? self : this);
 
 </script>
@@ -1046,8 +1051,7 @@ h1::after { content: none; }
     /* ---------------------------------------------------------------- the other enzymes, and the names that follow them all */
     st.part('enzyme');
     var remodeller = st.blob(rgb(0xe07a4a), [[-0.12, 0.1, 0, 0.14], [0.11, 0.12, 0, 0.13], [0.17, -0.05, 0.02, 0.11], [-0.18, -0.06, 0.02, 0.11]], 0.7, 41), capper = st.blob(rgb(0x4aa8e0), [[-0.05, 0.03, 0, 0.085], [0.06, 0, 0, 0.08]], 0.7, 42), tailer = st.blob(rgb(0xe0c04a), [[-0.07, 0.03, 0, 0.1], [0.07, 0.04, 0, 0.09], [0, -0.07, 0, 0.09]], 0.7, 43), stripper = st.blob(rgb(0xe0604a), [[-0.06, 0, 0, 0.09], [0.07, 0.02, 0, 0.085]], 0.7, 44), hand = V(0, 0, 0);
-    var names = ['SWI/SNF', 'RNA polymerase II', 'Capping enzyme', 'Spliceosome', 'Poly(A) polymerase', 'NXF1', 'DDX19'].map(function (n) { return { text: n, p: V(0, 0, 0), on: false }; });
-    function name(i, from, drop, on) { names[i].p.copy(from).addScaledVector(up, drop); names[i].on = on; }
+    var names = F.names(up, ['SWI/SNF', 'RNA polymerase II', 'Capping enzyme', 'Spliceosome', 'Poly(A) polymerase', 'NXF1', 'DDX19']), name = names.set;
     function enzymes(t) {
       function show(m, s) { m.quaternion.copy(face); m.scale.setScalar(Math.max(1e-3, s)); }
       var w = ramp(0.3, 0.9, t) * (1 - ramp(3.0, 3.7, t)); hand.lerpVectors(hub[2].p, hub[3].p, ramp(1.3, 2.0, t)); remodeller.position.copy(hand).addScaledVector(up, 0.03 + 0.35 * (1 - w)).addScaledVector(front, 0.08); show(remodeller, w * 0.95); name(0, remodeller.position, 0.44, w > 0.5);
@@ -1070,7 +1074,7 @@ h1::after { content: none; }
         head = message(t, time, size); enzymes(t);
         if (t < STEPS[1].at) at(0, 0.38, 0, focus); else if (t < STEPS[2].at) focus.copy(polAt); else if (t < STEPS[3].at) focus.copy(node[t < 11.4 ? first[1] - 1 : first[2] - 1]); else focus.copy(P.at);
       },
-      names: names, focus: focus, top: at(0, 1.0, 0), side: at(1.75, 0, 0),
+      names: names.all, focus: focus, top: at(0, 1.0, 0), side: at(1.75, 0, 0),
       /* for the tests */
       state: function () { return { size: rna.mesh.count, inside: node[0].distanceTo(A.NUCLEUS), gate: Math.min.apply(null, node.map(function (n) { return n.distanceTo(P.at); })), end: node[NRNA - 1].distanceTo(A.NUCLEUS), bad: node.some(function (n) { return !isFinite(n.x + n.y + n.z); }) }; }
     };
@@ -1105,9 +1109,9 @@ h1::after { content: none; }
     { at: 5.2, still: 8.9, text: 'The first piece of the new protein is a signal: go to the ER.', lit: { sac: 0.3, channel: 0.2, message: 0.5 }, more: {
       text: ['Many proteins that will be sent out or placed in membranes begin with such a signal. A particle called SRP, drawn in purple, recognises it and slows or pauses the ribosome on the way to the ER.', 'There are other ways too. Some proteins reach the ER without SRP, and some ribosomes are at the ER even before the signal appears.'], from: ['kellogg', 'lakkaraju', 'aviram', 'jan', 'child'] } },
     { at: 9.5, still: 12.2, text: 'The ribosome docks on a channel in the membrane.', lit: { message: 0.5 }, more: {
-      text: ['At the membrane, SRP finds its receptor, hands the ribosome over to the channel and lets go, to be used again. The channel is called Sec61.', 'The signal, drawn in red, settles in the wall of the channel with its front end towards the cytosol. The chain behind it loops into the ER. The signal is usually cut off while the protein is still being made.'], from: ['hsieh', 'liaci', 'voorhees', 'gemmer'] } },
+      text: ['At the membrane, SRP finds its receptor, hands the ribosome over to the channel and lets go, to be used again. The channel is called Sec61.', 'The signal, drawn in red, settles in the wall of the channel with its front end towards the cytosol. The chain behind it loops into the ER. An enzyme, signal peptidase, usually cuts the signal off while the protein is still being made.'], from: ['hsieh', 'liaci', 'voorhees', 'gemmer', 'spc'] } },
     { at: 12.7, still: 18.6, tag: 'One possible path', text: 'A part can fold while the rest is still being made: cotranslational.', lit: { message: 0.3, second: 0.15, third: 0.1 }, near: [0.55, -0.12, 1.02], more: {
-      text: ['Most proteins begin to fold while they are still being made. The newest 30 to 40 links are still hidden in the tunnel of the ribosome, so a part can fold only when it has come out.', 'In the ER, the first part of an antibody light chain closes its disulfide bond as soon as it has come through the membrane. Helper proteins, the chaperones, can already bind the growing chain.'], from: ['mitsikosta', 'liutkute', 'bergman', 'chen'] } },
+      text: ['Most proteins begin to fold while they are still being made. The newest 30 to 40 links are still hidden in the tunnel of the ribosome, so a part can fold only when it has come out.', 'In the ER, the first part of an antibody light chain closes its disulfide bond as soon as it has come through the membrane. Helper proteins, the chaperones, can already bind the growing chain. BiP is one of them.'], from: ['mitsikosta', 'liutkute', 'bergman', 'chen', 'wangbip'] } },
     { at: 19.6, still: 23.6, text: 'More ribosomes follow on the same RNA: a polysome.', more: {
       text: ['Several ribosomes read the same messenger RNA, one behind the other. Each makes its own copy of the protein, so one RNA gives many.', 'Polysomes have been seen directly on the ER membrane, with their ribosomes sitting on the channels.'], from: ['warner', 'gemmer'] } },
     { at: 25.2, still: 30.5, tag: 'One possible path', text: 'Some proteins pair up on one RNA: a disome in cis.', lit: { third: 0.12 }, near: [0.35, -0.10, 1.08], more: {
@@ -1152,6 +1156,8 @@ h1::after { content: none; }
       o.beads = st.balls(NP, col, 2, 0.04); o.thread = st.rods(NP - 1, col, 0.5); for (i = 0; i < NP; i++) o.pos.push(V(0, 0, 0)); return o;
     });
     st.part('srp'); var srp = st.blob(COL.srp, [[-0.06, 0, 0, 0.1], [0.07, 0.03, 0, 0.09], [0.01, -0.08, 0.01, 0.08]], 0.9, 7); st.part('help'); var help = st.blob(COL.help, [[-0.12, 0.05, 0, 0.17], [0.1, 0.09, 0, 0.15], [0, -0.12, 0, 0.16]], 0.6, 8);
+    st.part('peptidase'); var peptidase = st.blob(rgb(0x3fb8a0), [[-0.05, 0.02, 0, 0.085], [0.05, 0.03, 0, 0.08], [0, -0.07, 0, 0.07]], 0.75, 9);
+    var names = F.names(up, ['SRP', 'Sec61', 'Signal peptidase', 'BiP', 'Leading ribosome', 'Lagging ribosome']);
     var NM = 84, DM = 0.06, knot = [], tmp = V(0, 0, 0), focus = V(0, 0, 0), x2 = [0, 0, 0], h0 = [0, 0, 0], h1 = [0, 0, 0], trans = false, mixed = false;
     /* the messages: one in cis, two of the same kind in trans, and three different ones in the last scene */
     var message = [0, 1, 2].map(function () { st.part('message'); var o = { rna: st.rods(NM - 1, function (i) { return i > NM - 13 ? COL.tail : COL.message; }, 0.7), cap: st.balls(1, COL.cap, 2, 0.05), node: [] }, i; for (i = 0; i < NM; i++) o.node.push(V(0, 0, 0)); return o; });
@@ -1244,10 +1250,14 @@ h1::after { content: none; }
       w = ramp(7.3, 8.4, t) * (1 - ramp(11.7, 12.7, t)); srp.position.copy(R.pos[4]).addScaledVector(right, -0.05 - 0.6 * (1 - w)).addScaledVector(up, 0.25 * (1 - w)).addScaledVector(front, 0.05).lerp(at(-0.5, 0.62, 0.35, tmp), ramp(10.3, 11.5, t)); srp.quaternion.copy(st.face); srp.scale.setScalar(Math.max(1e-3, w * show * 1.15));
       /* a chaperone holds the growing chain for a while */
       w = trans ? 0 : ramp(22, 26, m) * (1 - ramp(33, 36, m)); put(help, PLACE[0] + 0.27 + 0.4 * (1 - w), -0.62, 0.1, show * Math.max(0.001, w) * 0.8);
+      names.set(0, srp.position, 0.26, srp.scale.x > 0.5); names.set(1, at(PLACE[0] + 0.2, TOP - 0.02, 0.1, tmp), 0, t > 11.6 && t < 14.6); names.set(3, help.position, -0.2, help.scale.x > 0.5);
+      /* the enzyme that cuts off the signal works on the inner side of the membrane */
+      w = trans ? 0 : ramp(22.5, 24.5, m) * (1 - ramp(29, 31, m)); put(peptidase, PLACE[0] - 0.24 - 0.12 * (1 - w), TOP - 0.21, 0.1, show * w); names.set(2, peptidase.position, -0.14, w > 0.5 && !trans);
+      w = !trans && t > 25.3 && t < 30.6; names.set(4, at(PLACE[0], DOCK, 0.1, tmp), 0.44, w); names.set(5, at(PLACE[1], DOCK, 0.1, tmp), 0.44, w);
       if (t < STEPS[1].at) at(R.a, R.b, R.c, focus); else if (t < STEPS[2].at) focus.copy(R.pos[3]); else if (t < STEPS[3].at) at(R.a, R.b - 0.2, 0, focus); else if (t < STEPS[4].at) focus.copy(R.hub[0]); else if (t < STEPS[5].at) at(0, DOCK, 0, focus); else at(middle, -0.55, 0, focus);
     }
     STEPS.forEach(function (s) { if (s.near) s.view = { p: at(s.near[0], s.near[1], 0), r: s.near[2] }; if (s.marks) s.marks = s.marks.map(function (m) { return { p: at(m[0], -1.17, 0.1), text: m[1] }; }); });
-    return { next: { id: 'golgi', text: 'Continue to the Golgi' }, steps: STEPS, long: LONG, objects: st.objects, fixed: [], view: { p: at(0, 0.12, 0), r: 1.62, turn: turn, tilt: tilt }, set: set, focus: focus, top: at(0, 1.52, 0), side: at(1.78, 0, 0),
+    return { names: names.all, next: { id: 'golgi', text: 'Continue to the Golgi' }, steps: STEPS, long: LONG, objects: st.objects, fixed: [], view: { p: at(0, 0.12, 0), r: 1.62, turn: turn, tilt: tilt }, set: set, focus: focus, top: at(0, 1.52, 0), side: at(1.78, 0, 0),
       /* for the tests: heights on the stage, compared with the two faces of the upper membrane */
       state: function () {
         function h(p) { return p.clone().sub(st.mid).dot(up); } function wide(l) { var m = l[Math.floor(l.length / 2)]; return Math.max.apply(null, l.map(function (p) { return p.distanceTo(m); })); }
@@ -1311,14 +1321,17 @@ h1::after { content: none; }
       { at: 0, still: 2.4, text: 'A vesicle brings the protein from the ER.', lit: { stack: 0.35, back: 0.1, surface: 0, lysosome: 0, other: 0.4 }, more: {
         text: ['Proteins leave the ER in membrane carriers. Here they are two round vesicles. In human cells they are often a network of tubes, and they pass a station between the ER and the Golgi.'], from: ['weigel', 'appenzeller'] } },
       { at: 5.2, still: 7.0, text: 'The protein moves up through the stack.', lit: { back: 0.3, surface: 0, lysosome: 0, other: 0.4 }, more: {
-        text: ['Here each sac moves up with its proteins, while small vesicles bring the enzymes back down. In yeast this has been filmed, and in animal cells large collagen molecules cross the Golgi without leaving the sacs.', 'The question is not settled. Small proteins may also travel in vesicles, between sacs that stay where they are.'], from: ['losev', 'bonfanti', 'liucopi', 'glick', 'pellett'] } },
+        text: ['Here each sac moves up with its proteins, while small vesicles with a coat called COPI bring some of the enzymes back down. In yeast this has been filmed, and in animal cells large collagen molecules cross the Golgi without leaving the sacs.', 'The question is not settled. Small proteins may also travel in vesicles, between sacs that stay where they are.'], from: ['losev', 'bonfanti', 'liucopi', 'glick', 'pellett'] } },
       { at: 9.4, still: 14.8, text: 'On the way, its sugars are trimmed and rebuilt.', lit: { stack: 0.3, back: 0, surface: 0, lysosome: 0, other: 0.1 }, more: {
-        text: ['The sugar tree is trimmed first and then rebuilt. Blue is N-acetylglucosamine, green is mannose, yellow is galactose and purple is sialic acid.', 'Not every protein gets the full tree; some keep a simpler one. The sugars can protect a protein from being cut, keep it in solution, and help other molecules to recognise it.'], from: ['moremen', 'varki'] }, view: { p: at(0.0, 0.02, 0), r: 0.92 } },
+        text: ['The sugar tree is trimmed first and then rebuilt. Blue is N-acetylglucosamine, green is mannose, yellow is galactose and purple is sialic acid. Enzymes in the wall of the sacs do the work, one after the other, and trimming and adding overlap.', 'Not every protein gets the full tree; some keep a simpler one. The sugars can protect a protein from being cut, keep it in solution, and help other molecules to recognise it.'], from: ['moremen', 'chengnt', 'khoder', 'welch', 'varki'] }, view: { p: at(0.0, 0.02, 0), r: 0.92 } },
       { at: 16, still: 18.6, text: 'At the top, proteins are sorted into vesicles.', lit: { back: 0, surface: 0, lysosome: 0 }, more: {
-        text: ['On this side, proteins are packed into different carriers for different addresses. Most enzymes for the lysosome carry a label, mannose 6-phosphate, which a receptor recognises.', 'Not all proteins go on. Proteins that belong in the ER, but came along, are sent back.'], from: ['guo', 'braulke', 'brauer'] } },
+        text: ['On this side, proteins are packed into different carriers for different addresses. Most enzymes for the lysosome carry a label, mannose 6-phosphate. A receptor in the membrane, the M6P receptor, holds on to it.', 'Not all proteins go on. Proteins that belong in the ER, but came along, are sent back.'], from: ['guo', 'braulke', 'leborgne', 'brauer'] } },
       { at: 20.2, still: 23.6, text: 'Each vesicle goes to its own address.', lit: { stack: 0.2, back: 0 }, more: {
         text: ['The green proteins leave the cell. The purple ones are enzymes for the lysosome. They come to an endosome first, drawn in blue, and reach the lysosome from there. The receptor that brought them returns to the Golgi.'], from: ['braulke', 'canuel'] } }
     ];
+    /* the enzymes that work on the sugar tree sit in the wall of the sac, one after the other */
+    st.part('enzyme'); var TEAM = [['Mannosidase', 0x3aa35a, 9.9, 11.9], ['GlcNAc transferase', 0x3f86e0, 11.7, 12.9], ['Galactosyltransferase', 0xe0b92a, 12.7, 13.9], ['Sialyltransferase', 0xa94fc0, 13.7, 15.2]], tools = TEAM.map(function (e, n) { return st.blob(rgb(e[1]), [[-0.045, 0, 0, 0.062], [0.045, 0.01, 0, 0.058]], 0.75, 50 + n); });
+    st.part('receptor'); var holder = [0, 1].map(function (n) { return st.blob(rgb(0xf08a3a), [[0, 0, 0, 0.045], [-0.05, 0.01, 0, 0.032]], 0.95, 60 + n); }), names = F.names(st.up, TEAM.map(function (e) { return e[0]; }).concat(['COPI vesicles', 'M6P receptor']));
     var up1 = 0, sac0 = 0, open = 0, freed = 0;
     function set(t, time) {
       var show = ramp(0, 0.8, t) * (1 - ramp(LONG - 0.8, LONG, t)), lift = -0.6 + 0.6 * ramp(3, 4.7, t) + ramp(5.6, 8.2, t) + ramp(9.8, 12, t) + ramp(12.9, 15.4, t), y0, j, s, w, a, y, c, z, d, g;
@@ -1346,6 +1359,11 @@ h1::after { content: none; }
           if (!n) for (k = 0; k < TREE.length; k++) { g = TREE[k]; s = ramp(g[3], g[3] + 0.4, t) * (1 - ramp(g[4], g[4] + 0.5, t)); z = ramp(g[4], g[4] + 0.5, t); sugar.ball(j * TREE.length + k, at(a + g[0] + 0.07 * z, y + g[1] + 0.05 * z * (g[1] < 0 ? -1 : 1), c + 0.03 + 0.05 * z, tmp), 0.0205 * show * s); }
         });
       }); sugar.done();
+      tools.forEach(function (m, n) {
+        w = ramp(TEAM[n][2], TEAM[n][2] + 0.35, t) * (1 - ramp(TEAM[n][3] - 0.35, TEAM[n][3], t)); m.position.copy(ours[1].position).addScaledVector(st.right, [0.27, 0.27, 0.31, 0.35][n]).addScaledVector(st.up, 0.085).addScaledVector(front, 0.06 + 0.15 * (1 - w)); m.quaternion.copy(st.face); m.scale.setScalar(Math.max(1e-3, show * w)); names.set(n, m.position, 0.16, w > 0.5);
+      });
+      holder.forEach(function (m, n) { w = ramp(16.8, 18, t) * (1 - ramp(22.4, 23.2, t)); m.position.copy(others[n].position).addScaledVector(st.right, -0.105).addScaledVector(front, 0.02); m.quaternion.copy(st.face); m.scale.setScalar(Math.max(1e-3, show * w)); });
+      names.set(5, holder[0].position, -0.2, t > 17.6 && t < 20.1); names.set(4, at(1.32, 0.0, 0, tmp), 0, t > 5.6 && t < 9.2);
 
       /* the membrane opens where the vesicle joins it */
       for (i = 0; i < NA; i++) for (j = 0; j < NC; j++) {
@@ -1360,7 +1378,7 @@ h1::after { content: none; }
     }
     function mixTo(c, f) { var m = mix(COL.near, COL.far, f); c.setRGB(m[0], m[1], m[2]); }
 
-    return { next: { id: 'membrane', text: 'Continue to the cell surface' }, steps: STEPS, long: LONG, objects: st.objects, fixed: [], view: { p: at(0, 0.2, 0), r: 1.72, turn: turn, tilt: tilt }, set: set, focus: focus, top: at(0, 1.72, 0), side: at(1.75, 0, 0),
+    return { names: names.all, next: { id: 'membrane', text: 'Continue to the cell surface' }, steps: STEPS, long: LONG, objects: st.objects, fixed: [], view: { p: at(0, 0.2, 0), r: 1.72, turn: turn, tilt: tilt }, set: set, focus: focus, top: at(0, 1.72, 0), side: at(1.75, 0, 0),
       /* for the tests: heights on the stage */
       state: function () { return { bad: ours.concat(others).some(function (m) { return !isFinite(m.position.x + m.position.y + m.position.z); }), protein: ours[0].userData.h, other: others[0].position.distanceTo(lyso.position), sac: sac0, high: H, slot: up1, surface: MB + GAP, open: open, freed: freed }; } };
   };
@@ -1406,7 +1424,7 @@ h1::after { content: none; }
     st.part('stays'); var stays = body(function (g) { g.ball(V(0, 0.2, 0), 0.085, COL.stay, 0.2, 18); g.ball(V(0.05, 0.31, 0), 0.07, COL.stay, 0.2, 16); g.tube([V(0, 0.16, 0), V(0, 0, 0), V(0, -0.16, 0)], 0.03, 6, 10, COL.stay); g.ball(V(0, -0.2, 0), 0.065, mix(COL.stay, [0.4, 0.2, 0.1], 0.3), 0.2, 16); });
     st.part('protein'); var globes = [0, 1, 2].map(function () { return st.add(new T.Mesh(F.globe([rgb(0x7fd08a), rgb(0x4fb57f)]), st.skin({ wet: 0.6 }))); }); st.part('sugar');
     var tree = F.TREE.filter(function (g) { return g[4] === 99; }), sugar = st.balls(tree.length * 3, function (i) { return tree[i % tree.length][2]; }, 2, 0);
-    function globe(j, a, y, c, s, spin) { put(globes[j], a, y, c, s, spin); tree.forEach(function (g, k) { var x = g[0] * s, z = g[1] * s, cs = Math.cos(spin), sn = Math.sin(spin); sugar.ball(j * tree.length + k, at(a + x * cs - z * sn, y + x * sn + z * cs, c + 0.03 * s, tmp), s > 0.02 ? 0.0205 * s : 0); }); }
+    function globe(j, a, y, c, s, spin, bare) { put(globes[j], a, y, c, s, spin); tree.forEach(function (g, k) { var x = g[0] * s, z = g[1] * s, cs = Math.cos(spin), sn = Math.sin(spin); sugar.ball(j * tree.length + k, at(a + x * cs - z * sn, y + x * sn + z * cs, c + 0.03 * s, tmp), s > 0.02 && !bare ? 0.0205 * s : 0); }); }
 
     /* ---------------------------------------------------------------- scene 2: a growth factor and its receptors */
     st.part('receptor'); var halves = [-1, 1].map(function (s) { return body(function (g) { var c = COL.receptor[s < 0 ? 0 : 1]; g.ball(V(0, 0.25, 0), 0.105, c, 0.2, 20); g.ball(V(s * 0.03, 0.47, 0), 0.115, c, 0.2, 20); g.ball(V(s * 0.17, 0.33, -0.02), 0.075, c, 0.2, 16); g.tube([V(0, 0.2, 0), V(0, 0.05, 0), V(0, -0.14, 0)], 0.034, 6, 10, c); g.ball(V(0, -0.24, 0), 0.115, c, 0.22, 20); }); });
@@ -1426,18 +1444,19 @@ h1::after { content: none; }
 
     var STEPS = [
       { at: 0, still: 3.4, text: 'A motor protein pulls the vesicle along a microtubule.', lit: { surface: 0.35, sugar: 0.6 }, more: {
-        text: ['Carriers from the Golgi travel along microtubules, pulled by motor proteins such as kinesins. Many are not small round vesicles, as drawn here, but larger, tube-like pieces of membrane.'], from: ['hirschberg', 'fourriere'] } },
+        text: ['Carriers from the Golgi travel along microtubules, pulled by motor proteins such as kinesins. KIF5B is an important one in human cells. Many are not small round vesicles, as drawn here, but larger, tube-like pieces of membrane.'], from: ['hirschberg', 'fourriere', 'serra'] } },
       { at: 5.6, still: 9.2, text: 'It joins the membrane and lets the proteins out.', lit: { road: 0.15, motor: 0.15 }, more: {
-        text: ['Proteins called SNAREs, drawn as small pins, drive the two membranes to become one.', 'Some proteins are sent out as fast as they are made. Others are stored until a signal comes: insulin, for example, is released when glucose rises. One cell can do both.'], from: ['jahn', 'kelly', 'kuliawat'] } },
+        text: ['Proteins called SNAREs, drawn as small pins, drive the two membranes to become one.', 'Some proteins are sent out as fast as they are made. Others are stored until a signal comes: insulin, for example, is released when glucose rises. One cell can do both.'], from: ['weber', 'jahn', 'kelly', 'kuliawat'] } },
       { at: 12, still: 14.2, text: 'Some proteins stay in the membrane and work there.', lit: { road: 0.1, motor: 0.1, protein: 0.3, sugar: 0.2, surface: 0.6 }, more: {
         text: ['What sits in the membrane of the carrier becomes part of the membrane of the cell. The receptor that takes up LDL reaches the surface in this way.', 'Not every protein goes to the surface. Many enzymes for the lysosome get a label, mannose 6-phosphate, that leads them there. Many other proteins stay inside the cell.'], from: ['schmoranzer', 'staudt', 'uhlen'] } },
       { at: 16.2, still: 22.8, tag: ONE, text: 'Others carry a message: a growth factor finds its receptor.', lit: { surface: 0.6 }, more: {
-        text: ['This scene follows the growth factor EGF. When it binds, the receptor on another cell changes shape and puts out an arm. Two receptors then hold each other by these arms, and the signal goes on inside the cell.', 'Other receptors work in other ways. The insulin receptor, for example, is a pair even before insulin comes.'], from: ['lemmon', 'li'] } },
+        text: ['This scene follows the growth factor EGF, a small protein that is cut out of a much larger one in the membrane. When it binds, the receptor on another cell changes shape and puts out an arm. Two receptors then hold each other by these arms, and the signal goes on inside the cell.', 'Other receptors work in other ways. The insulin receptor, for example, is a pair even before insulin comes.'], from: ['bell', 'lemmon', 'li'] } },
       { at: 24.2, still: 30.2, tag: ONE, text: 'Others defend: antibodies hold on to a virus.', lit: { surface: 0.35 }, more: {
         text: ['Antibodies can keep a virus from attaching to a cell, stop it from getting in, or clump many virus particles together.', 'An antibody has two arms. On some viruses both arms can hold the same particle, as drawn here. On HIV it is probably only one in most cases.'], from: ['reading', 'smith', 'galimidi'] } },
       { at: 32.2, still: 38, tag: ONE, text: 'Others give support: collagen builds fibres between the cells.', lit: { surface: 0.35 }, more: {
         text: ['One collagen molecule is three chains wound around each other: a triple helix. Outside the cell, many of these molecules line up and form long fibrils.'], from: ['shoulders', 'kadler'] } }
     ];
+    var names = F.names(st.up, ['Kinesin', 'SNAREs', 'LDL receptor', 'EGF', 'EGF receptor']);
     var info = {}, turnV = new T.Quaternion(), axis = V(0, 0, 1);
     function set(t, time) {
       var scene = 0, stay = ramp(0, 0.8, t) * (1 - ramp(LONG - 0.8, LONG, t)), show, on, a, y, c, d, w, j, s, r, ang; for (k = 1; k < 4; k++) if (t >= CUTS[k]) scene = k;
@@ -1464,9 +1483,9 @@ h1::after { content: none; }
       halves.forEach(function (m, n) {
         s = n ? 1 : -1; a = s * (0.56 - 0.375 * grip) + 0.02 * Math.sin(time * 0.7 + n * 2) * (1 - grip); ang = -s * 0.24 * (1 - reach); put(m, a, y0 + GAP / 2, 0.06, on[1] * 1.15, ang);
         w = 0.33 * 1.15; put(arms[n], a - Math.sin(ang) * w - s * 0.09, y0 + GAP / 2 + Math.cos(ang) * w, 0.1, on[1] * 1.15 * reach);
-        if (scene === 1) { var ga = a + s * 0.33, gy = y0 + GAP / 2 + 0.55, c1 = come[n]; globe(n, s * 1.35 + (ga - s * 1.35) * c1, 1.2 + (gy - 1.2) * c1 + 0.02 * Math.sin(time * 1.2 + n) * (1 - c1), 0.1, on[1] * 0.95, n ? 0.5 + 0.2 * (1 - c1) : 2.64 - 0.3 * (1 - c1)); }
+        if (scene === 1) { var ga = a + s * 0.33, gy = y0 + GAP / 2 + 0.55, c1 = come[n]; globe(n, s * 1.35 + (ga - s * 1.35) * c1, 1.2 + (gy - 1.2) * c1 + 0.02 * Math.sin(time * 1.2 + n) * (1 - c1), 0.1, on[1] * 0.95, n ? 0.5 + 0.2 * (1 - c1) : 2.64 - 0.3 * (1 - c1), true); }
       });
-      if (scene === 1) globe(2, 0.1 + 0.03 * Math.sin(time), 1.15 + 0.03 * Math.sin(time * 0.8), -0.2, on[1] * 0.95, 1.2);
+      if (scene === 1) globe(2, 0.1 + 0.03 * Math.sin(time), 1.15 + 0.03 * Math.sin(time * 0.8), -0.2, on[1] * 0.95, 1.2, true);
       if (scene > 1) for (j = 0; j < 3; j++) globe(j, 0, 0, 0, 0, 0);
       for (j = 0; j < 22; j++) { d = ((t - 20.8) * 0.42 - j / 22) ; w = d > 0 ? d % 1 : 0; ang = -Math.PI / 2 + (((j * 7) % 22) / 21 - 0.5) * 2.5; r = 0.1 + 0.85 * w; sparks.ball(j, at(Math.cos(ang) * r * 1.35, y0 - 0.22 + Math.sin(ang) * r * 0.62, 0.1, tmp), d > 0 ? 0.03 * on[1] * ramp(0, 0.12, w) * (1 - ramp(0.7, 1, w)) : 0); } sparks.done();
 
@@ -1483,10 +1502,12 @@ h1::after { content: none; }
         }
       } ropes.done(); sugar.done();
 
+      names.set(0, at(fx + nx * 0.12 + 0.3, fy + ny * 0.12 - 0.02, 0, tmp), 0, scene === 0 && t > 0.8 && t < 6.2); names.set(1, at(PORT + 0.5, -0.12, 0, tmp), 0, scene === 0 && t > 6.3 && t < 8.7); names.set(2, stays.position, -0.42, scene === 0 && t > 11.6 && t < 15.7);
+      w = scene === 1 && t > 16.9 && t < 23.7; names.set(3, globes[1].position, 0.2, w); names.set(4, halves[0].position, -0.5, w);
       info.scene = scene; info.inside = globes[0].position.clone().sub(st.mid).dot(st.up); info.open = open; info.grip = grip; info.stays = stays.position.clone().sub(st.mid).dot(st.up);
       if (scene === 0) { if (t < STEPS[1].at) at(vx, vy, 0, focus); else if (t < STEPS[2].at) at(PORT, 0.2, 0, focus); else focus.copy(stays.position); } else at(0, [0, 0.1, 0.2, 0.35][scene], 0, focus);
     }
-    return { steps: STEPS, long: LONG, objects: st.objects, fixed: [], view: { p: at(0, -0.02, 0), r: 1.62, turn: turn, tilt: tilt }, set: set, focus: focus, top: at(0, 1.45, 0), side: at(1.72, 0, 0),
+    return { names: names.all, steps: STEPS, long: LONG, objects: st.objects, fixed: [], view: { p: at(0, -0.02, 0), r: 1.62, turn: turn, tilt: tilt }, set: set, focus: focus, top: at(0, 1.45, 0), side: at(1.72, 0, 0),
       state: function () { return { scene: info.scene, inside: info.inside, stays: info.stays, open: info.open, grip: info.grip, virus: info.virus, held: info.held, spread: info.spread, bad: st.objects.some(function (m) { return !isFinite(m.position.x + m.position.y + m.position.z); }) }; } };
   };
 })(typeof self !== 'undefined' ? self : this);
@@ -1548,6 +1569,15 @@ h1::after { content: none; }
     king: ['King et al., Nucleus 2024', '10.1080/19491034.2024.2319957'],
     spector: ['Spector and Lamond, Cold Spring Harbor Perspectives in Biology 2011', '10.1101/cshperspect.a000646'],
     ashkenazy: ['Ashkenazy-Titelman et al., Biochemical Journal 2020', '10.1042/BCJ20190132'],
+    spc: ['Liaci et al., Molecular Cell 2021', '10.1016/j.molcel.2021.07.031'],
+    wangbip: ['Wang et al., Gene 2017', '10.1016/j.gene.2017.03.005'],
+    chengnt: ['Chen et al., Journal of Biological Chemistry 2009', '10.1074/jbc.M109.023630'],
+    khoder: ['Khoder-Agha et al., Journal of Biological Chemistry 2019', '10.1074/jbc.RA119.009539'],
+    welch: ['Welch and Munro, FEBS Letters 2019', '10.1002/1873-3468.13553'],
+    leborgne: ['Le Borgne and Hoflack, Biochimica et Biophysica Acta 1998', '10.1016/s0167-4889(98)00057-3'],
+    serra: ['Serra-Marques et al., eLife 2020', '10.7554/eLife.61302'],
+    weber: ['Weber et al., Cell 1998', '10.1016/s0092-8674(00)81404-x'],
+    bell: ['Bell et al., Nucleic Acids Research 1986', '10.1093/nar/14.21.8427'],
     luger: ['Luger et al., Nature 1997', '10.1038/38444'],
     cremer: ['Cremer and Cremer, Cold Spring Harbor Perspectives in Biology 2010', '10.1101/cshperspect.a003889'],
     liworkman: ['Li et al., Cell 2007', '10.1016/j.cell.2007.01.015'],

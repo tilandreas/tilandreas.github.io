@@ -36,7 +36,7 @@
     st.part('stays'); var stays = body(function (g) { g.ball(V(0, 0.2, 0), 0.085, COL.stay, 0.2, 18); g.ball(V(0.05, 0.31, 0), 0.07, COL.stay, 0.2, 16); g.tube([V(0, 0.16, 0), V(0, 0, 0), V(0, -0.16, 0)], 0.03, 6, 10, COL.stay); g.ball(V(0, -0.2, 0), 0.065, mix(COL.stay, [0.4, 0.2, 0.1], 0.3), 0.2, 16); });
     st.part('protein'); var globes = [0, 1, 2].map(function () { return st.add(new T.Mesh(F.globe([rgb(0x7fd08a), rgb(0x4fb57f)]), st.skin({ wet: 0.6 }))); }); st.part('sugar');
     var tree = F.TREE.filter(function (g) { return g[4] === 99; }), sugar = st.balls(tree.length * 3, function (i) { return tree[i % tree.length][2]; }, 2, 0);
-    function globe(j, a, y, c, s, spin) { put(globes[j], a, y, c, s, spin); tree.forEach(function (g, k) { var x = g[0] * s, z = g[1] * s, cs = Math.cos(spin), sn = Math.sin(spin); sugar.ball(j * tree.length + k, at(a + x * cs - z * sn, y + x * sn + z * cs, c + 0.03 * s, tmp), s > 0.02 ? 0.0205 * s : 0); }); }
+    function globe(j, a, y, c, s, spin, bare) { put(globes[j], a, y, c, s, spin); tree.forEach(function (g, k) { var x = g[0] * s, z = g[1] * s, cs = Math.cos(spin), sn = Math.sin(spin); sugar.ball(j * tree.length + k, at(a + x * cs - z * sn, y + x * sn + z * cs, c + 0.03 * s, tmp), s > 0.02 && !bare ? 0.0205 * s : 0); }); }
 
     /* ---------------------------------------------------------------- scene 2: a growth factor and its receptors */
     st.part('receptor'); var halves = [-1, 1].map(function (s) { return body(function (g) { var c = COL.receptor[s < 0 ? 0 : 1]; g.ball(V(0, 0.25, 0), 0.105, c, 0.2, 20); g.ball(V(s * 0.03, 0.47, 0), 0.115, c, 0.2, 20); g.ball(V(s * 0.17, 0.33, -0.02), 0.075, c, 0.2, 16); g.tube([V(0, 0.2, 0), V(0, 0.05, 0), V(0, -0.14, 0)], 0.034, 6, 10, c); g.ball(V(0, -0.24, 0), 0.115, c, 0.22, 20); }); });
@@ -56,18 +56,19 @@
 
     var STEPS = [
       { at: 0, still: 3.4, text: 'A motor protein pulls the vesicle along a microtubule.', lit: { surface: 0.35, sugar: 0.6 }, more: {
-        text: ['Carriers from the Golgi travel along microtubules, pulled by motor proteins such as kinesins. Many are not small round vesicles, as drawn here, but larger, tube-like pieces of membrane.'], from: ['hirschberg', 'fourriere'] } },
+        text: ['Carriers from the Golgi travel along microtubules, pulled by motor proteins such as kinesins. KIF5B is an important one in human cells. Many are not small round vesicles, as drawn here, but larger, tube-like pieces of membrane.'], from: ['hirschberg', 'fourriere', 'serra'] } },
       { at: 5.6, still: 9.2, text: 'It joins the membrane and lets the proteins out.', lit: { road: 0.15, motor: 0.15 }, more: {
-        text: ['Proteins called SNAREs, drawn as small pins, drive the two membranes to become one.', 'Some proteins are sent out as fast as they are made. Others are stored until a signal comes: insulin, for example, is released when glucose rises. One cell can do both.'], from: ['jahn', 'kelly', 'kuliawat'] } },
+        text: ['Proteins called SNAREs, drawn as small pins, drive the two membranes to become one.', 'Some proteins are sent out as fast as they are made. Others are stored until a signal comes: insulin, for example, is released when glucose rises. One cell can do both.'], from: ['weber', 'jahn', 'kelly', 'kuliawat'] } },
       { at: 12, still: 14.2, text: 'Some proteins stay in the membrane and work there.', lit: { road: 0.1, motor: 0.1, protein: 0.3, sugar: 0.2, surface: 0.6 }, more: {
         text: ['What sits in the membrane of the carrier becomes part of the membrane of the cell. The receptor that takes up LDL reaches the surface in this way.', 'Not every protein goes to the surface. Many enzymes for the lysosome get a label, mannose 6-phosphate, that leads them there. Many other proteins stay inside the cell.'], from: ['schmoranzer', 'staudt', 'uhlen'] } },
       { at: 16.2, still: 22.8, tag: ONE, text: 'Others carry a message: a growth factor finds its receptor.', lit: { surface: 0.6 }, more: {
-        text: ['This scene follows the growth factor EGF. When it binds, the receptor on another cell changes shape and puts out an arm. Two receptors then hold each other by these arms, and the signal goes on inside the cell.', 'Other receptors work in other ways. The insulin receptor, for example, is a pair even before insulin comes.'], from: ['lemmon', 'li'] } },
+        text: ['This scene follows the growth factor EGF, a small protein that is cut out of a much larger one in the membrane. When it binds, the receptor on another cell changes shape and puts out an arm. Two receptors then hold each other by these arms, and the signal goes on inside the cell.', 'Other receptors work in other ways. The insulin receptor, for example, is a pair even before insulin comes.'], from: ['bell', 'lemmon', 'li'] } },
       { at: 24.2, still: 30.2, tag: ONE, text: 'Others defend: antibodies hold on to a virus.', lit: { surface: 0.35 }, more: {
         text: ['Antibodies can keep a virus from attaching to a cell, stop it from getting in, or clump many virus particles together.', 'An antibody has two arms. On some viruses both arms can hold the same particle, as drawn here. On HIV it is probably only one in most cases.'], from: ['reading', 'smith', 'galimidi'] } },
       { at: 32.2, still: 38, tag: ONE, text: 'Others give support: collagen builds fibres between the cells.', lit: { surface: 0.35 }, more: {
         text: ['One collagen molecule is three chains wound around each other: a triple helix. Outside the cell, many of these molecules line up and form long fibrils.'], from: ['shoulders', 'kadler'] } }
     ];
+    var names = F.names(st.up, ['Kinesin', 'SNAREs', 'LDL receptor', 'EGF', 'EGF receptor']);
     var info = {}, turnV = new T.Quaternion(), axis = V(0, 0, 1);
     function set(t, time) {
       var scene = 0, stay = ramp(0, 0.8, t) * (1 - ramp(LONG - 0.8, LONG, t)), show, on, a, y, c, d, w, j, s, r, ang; for (k = 1; k < 4; k++) if (t >= CUTS[k]) scene = k;
@@ -94,9 +95,9 @@
       halves.forEach(function (m, n) {
         s = n ? 1 : -1; a = s * (0.56 - 0.375 * grip) + 0.02 * Math.sin(time * 0.7 + n * 2) * (1 - grip); ang = -s * 0.24 * (1 - reach); put(m, a, y0 + GAP / 2, 0.06, on[1] * 1.15, ang);
         w = 0.33 * 1.15; put(arms[n], a - Math.sin(ang) * w - s * 0.09, y0 + GAP / 2 + Math.cos(ang) * w, 0.1, on[1] * 1.15 * reach);
-        if (scene === 1) { var ga = a + s * 0.33, gy = y0 + GAP / 2 + 0.55, c1 = come[n]; globe(n, s * 1.35 + (ga - s * 1.35) * c1, 1.2 + (gy - 1.2) * c1 + 0.02 * Math.sin(time * 1.2 + n) * (1 - c1), 0.1, on[1] * 0.95, n ? 0.5 + 0.2 * (1 - c1) : 2.64 - 0.3 * (1 - c1)); }
+        if (scene === 1) { var ga = a + s * 0.33, gy = y0 + GAP / 2 + 0.55, c1 = come[n]; globe(n, s * 1.35 + (ga - s * 1.35) * c1, 1.2 + (gy - 1.2) * c1 + 0.02 * Math.sin(time * 1.2 + n) * (1 - c1), 0.1, on[1] * 0.95, n ? 0.5 + 0.2 * (1 - c1) : 2.64 - 0.3 * (1 - c1), true); }
       });
-      if (scene === 1) globe(2, 0.1 + 0.03 * Math.sin(time), 1.15 + 0.03 * Math.sin(time * 0.8), -0.2, on[1] * 0.95, 1.2);
+      if (scene === 1) globe(2, 0.1 + 0.03 * Math.sin(time), 1.15 + 0.03 * Math.sin(time * 0.8), -0.2, on[1] * 0.95, 1.2, true);
       if (scene > 1) for (j = 0; j < 3; j++) globe(j, 0, 0, 0, 0, 0);
       for (j = 0; j < 22; j++) { d = ((t - 20.8) * 0.42 - j / 22) ; w = d > 0 ? d % 1 : 0; ang = -Math.PI / 2 + (((j * 7) % 22) / 21 - 0.5) * 2.5; r = 0.1 + 0.85 * w; sparks.ball(j, at(Math.cos(ang) * r * 1.35, y0 - 0.22 + Math.sin(ang) * r * 0.62, 0.1, tmp), d > 0 ? 0.03 * on[1] * ramp(0, 0.12, w) * (1 - ramp(0.7, 1, w)) : 0); } sparks.done();
 
@@ -113,10 +114,12 @@
         }
       } ropes.done(); sugar.done();
 
+      names.set(0, at(fx + nx * 0.12 + 0.3, fy + ny * 0.12 - 0.02, 0, tmp), 0, scene === 0 && t > 0.8 && t < 6.2); names.set(1, at(PORT + 0.5, -0.12, 0, tmp), 0, scene === 0 && t > 6.3 && t < 8.7); names.set(2, stays.position, -0.42, scene === 0 && t > 11.6 && t < 15.7);
+      w = scene === 1 && t > 16.9 && t < 23.7; names.set(3, globes[1].position, 0.2, w); names.set(4, halves[0].position, -0.5, w);
       info.scene = scene; info.inside = globes[0].position.clone().sub(st.mid).dot(st.up); info.open = open; info.grip = grip; info.stays = stays.position.clone().sub(st.mid).dot(st.up);
       if (scene === 0) { if (t < STEPS[1].at) at(vx, vy, 0, focus); else if (t < STEPS[2].at) at(PORT, 0.2, 0, focus); else focus.copy(stays.position); } else at(0, [0, 0.1, 0.2, 0.35][scene], 0, focus);
     }
-    return { steps: STEPS, long: LONG, objects: st.objects, fixed: [], view: { p: at(0, -0.02, 0), r: 1.62, turn: turn, tilt: tilt }, set: set, focus: focus, top: at(0, 1.45, 0), side: at(1.72, 0, 0),
+    return { names: names.all, steps: STEPS, long: LONG, objects: st.objects, fixed: [], view: { p: at(0, -0.02, 0), r: 1.62, turn: turn, tilt: tilt }, set: set, focus: focus, top: at(0, 1.45, 0), side: at(1.72, 0, 0),
       state: function () { return { scene: info.scene, inside: info.inside, stays: info.stays, open: info.open, grip: info.grip, virus: info.virus, held: info.held, spread: info.spread, bad: st.objects.some(function (m) { return !isFinite(m.position.x + m.position.y + m.position.z); }) }; } };
   };
 })(typeof self !== 'undefined' ? self : this);

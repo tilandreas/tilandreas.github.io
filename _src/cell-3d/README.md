@@ -13,7 +13,8 @@ the nucleus, the rough ER, the Golgi and the plasma membrane have one. `ROUTE` i
 everything else in the cell cannot be tapped, and the list shows only the route. An arrow points at the next part, and `next` in a film names
 the part that its bubble leads to. The texts of the other parts wait in `words.js` until they get films.
 
-Small names can follow the molecules while they work: `names` in a film, each with a place, a text and `on` (see `enzymes` in `nucleus.js`).
+Small names can follow the molecules while they work: `names` in a film, each with a place, a text and `on` (`F.names` in `film.js`). All four films have them. EGF is drawn without a sugar tree:
+its precursor carries one, but no paper was found that settles it for the finished protein.
 
 In a film there is no title in the bubble (`quiet`), and only what matters in a step is bright: `lit` in the step says how bright, by the name given with `st.part()` or by the id of an element.
 

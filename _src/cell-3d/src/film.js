@@ -42,5 +42,10 @@
      everything is bright unless lit says less; in the rest of the cell everything is dim unless lit says more. */
   /* a small folded protein, as it leaves the ER: the same one in the films after that */
   function globe(col) { var g = new S.Builder(), j, z, q, n = 40; for (j = 0; j < n; j++) { z = 1 - 2 * (j + 0.5) / n; q = Math.sqrt(1 - z * z); g.ball(V(0.068 * q * Math.cos(j * 0.6), 0.07 * z, 0.064 * q * Math.sin(j * 0.6)), 0.025, col[Math.floor(j / 5) % 2], 0, 8); } return g.geometry(); }
-  root.Film = { globe: globe, V: V, ramp: ramp, stage: stage }; root.Stories = {};
+  /* names that follow the molecules: list them once, then say for every picture where each one is and whether it shows */
+  function names(up, list) {
+    var all = list.map(function (n) { return { text: n, p: V(0, 0, 0), on: false }; });
+    return { all: all, set: function (i, from, lift, on) { all[i].p.copy(from).addScaledVector(up, lift); all[i].on = !!on; } };
+  }
+  root.Film = { names: names, globe: globe, V: V, ramp: ramp, stage: stage }; root.Stories = {};
 })(typeof self !== 'undefined' ? self : this);

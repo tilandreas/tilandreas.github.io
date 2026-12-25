@@ -128,8 +128,7 @@
     /* ---------------------------------------------------------------- the other enzymes, and the names that follow them all */
     st.part('enzyme');
     var remodeller = st.blob(rgb(0xe07a4a), [[-0.12, 0.1, 0, 0.14], [0.11, 0.12, 0, 0.13], [0.17, -0.05, 0.02, 0.11], [-0.18, -0.06, 0.02, 0.11]], 0.7, 41), capper = st.blob(rgb(0x4aa8e0), [[-0.05, 0.03, 0, 0.085], [0.06, 0, 0, 0.08]], 0.7, 42), tailer = st.blob(rgb(0xe0c04a), [[-0.07, 0.03, 0, 0.1], [0.07, 0.04, 0, 0.09], [0, -0.07, 0, 0.09]], 0.7, 43), stripper = st.blob(rgb(0xe0604a), [[-0.06, 0, 0, 0.09], [0.07, 0.02, 0, 0.085]], 0.7, 44), hand = V(0, 0, 0);
-    var names = ['SWI/SNF', 'RNA polymerase II', 'Capping enzyme', 'Spliceosome', 'Poly(A) polymerase', 'NXF1', 'DDX19'].map(function (n) { return { text: n, p: V(0, 0, 0), on: false }; });
-    function name(i, from, drop, on) { names[i].p.copy(from).addScaledVector(up, drop); names[i].on = on; }
+    var names = F.names(up, ['SWI/SNF', 'RNA polymerase II', 'Capping enzyme', 'Spliceosome', 'Poly(A) polymerase', 'NXF1', 'DDX19']), name = names.set;
     function enzymes(t) {
       function show(m, s) { m.quaternion.copy(face); m.scale.setScalar(Math.max(1e-3, s)); }
       var w = ramp(0.3, 0.9, t) * (1 - ramp(3.0, 3.7, t)); hand.lerpVectors(hub[2].p, hub[3].p, ramp(1.3, 2.0, t)); remodeller.position.copy(hand).addScaledVector(up, 0.03 + 0.35 * (1 - w)).addScaledVector(front, 0.08); show(remodeller, w * 0.95); name(0, remodeller.position, 0.44, w > 0.5);
@@ -152,7 +151,7 @@
         head = message(t, time, size); enzymes(t);
         if (t < STEPS[1].at) at(0, 0.38, 0, focus); else if (t < STEPS[2].at) focus.copy(polAt); else if (t < STEPS[3].at) focus.copy(node[t < 11.4 ? first[1] - 1 : first[2] - 1]); else focus.copy(P.at);
       },
-      names: names, focus: focus, top: at(0, 1.0, 0), side: at(1.75, 0, 0),
+      names: names.all, focus: focus, top: at(0, 1.0, 0), side: at(1.75, 0, 0),
       /* for the tests */
       state: function () { return { size: rna.mesh.count, inside: node[0].distanceTo(A.NUCLEUS), gate: Math.min.apply(null, node.map(function (n) { return n.distanceTo(P.at); })), end: node[NRNA - 1].distanceTo(A.NUCLEUS), bad: node.some(function (n) { return !isFinite(n.x + n.y + n.z); }) }; }
     };

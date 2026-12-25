@@ -23,9 +23,9 @@
     { at: 5.2, still: 8.9, text: 'The first piece of the new protein is a signal: go to the ER.', lit: { sac: 0.3, channel: 0.2, message: 0.5 }, more: {
       text: ['Many proteins that will be sent out or placed in membranes begin with such a signal. A particle called SRP, drawn in purple, recognises it and slows or pauses the ribosome on the way to the ER.', 'There are other ways too. Some proteins reach the ER without SRP, and some ribosomes are at the ER even before the signal appears.'], from: ['kellogg', 'lakkaraju', 'aviram', 'jan', 'child'] } },
     { at: 9.5, still: 12.2, text: 'The ribosome docks on a channel in the membrane.', lit: { message: 0.5 }, more: {
-      text: ['At the membrane, SRP finds its receptor, hands the ribosome over to the channel and lets go, to be used again. The channel is called Sec61.', 'The signal, drawn in red, settles in the wall of the channel with its front end towards the cytosol. The chain behind it loops into the ER. The signal is usually cut off while the protein is still being made.'], from: ['hsieh', 'liaci', 'voorhees', 'gemmer'] } },
+      text: ['At the membrane, SRP finds its receptor, hands the ribosome over to the channel and lets go, to be used again. The channel is called Sec61.', 'The signal, drawn in red, settles in the wall of the channel with its front end towards the cytosol. The chain behind it loops into the ER. An enzyme, signal peptidase, usually cuts the signal off while the protein is still being made.'], from: ['hsieh', 'liaci', 'voorhees', 'gemmer', 'spc'] } },
     { at: 12.7, still: 18.6, tag: 'One possible path', text: 'A part can fold while the rest is still being made: cotranslational.', lit: { message: 0.3, second: 0.15, third: 0.1 }, near: [0.55, -0.12, 1.02], more: {
-      text: ['Most proteins begin to fold while they are still being made. The newest 30 to 40 links are still hidden in the tunnel of the ribosome, so a part can fold only when it has come out.', 'In the ER, the first part of an antibody light chain closes its disulfide bond as soon as it has come through the membrane. Helper proteins, the chaperones, can already bind the growing chain.'], from: ['mitsikosta', 'liutkute', 'bergman', 'chen'] } },
+      text: ['Most proteins begin to fold while they are still being made. The newest 30 to 40 links are still hidden in the tunnel of the ribosome, so a part can fold only when it has come out.', 'In the ER, the first part of an antibody light chain closes its disulfide bond as soon as it has come through the membrane. Helper proteins, the chaperones, can already bind the growing chain. BiP is one of them.'], from: ['mitsikosta', 'liutkute', 'bergman', 'chen', 'wangbip'] } },
     { at: 19.6, still: 23.6, text: 'More ribosomes follow on the same RNA: a polysome.', more: {
       text: ['Several ribosomes read the same messenger RNA, one behind the other. Each makes its own copy of the protein, so one RNA gives many.', 'Polysomes have been seen directly on the ER membrane, with their ribosomes sitting on the channels.'], from: ['warner', 'gemmer'] } },
     { at: 25.2, still: 30.5, tag: 'One possible path', text: 'Some proteins pair up on one RNA: a disome in cis.', lit: { third: 0.12 }, near: [0.35, -0.10, 1.08], more: {
@@ -70,6 +70,8 @@
       o.beads = st.balls(NP, col, 2, 0.04); o.thread = st.rods(NP - 1, col, 0.5); for (i = 0; i < NP; i++) o.pos.push(V(0, 0, 0)); return o;
     });
     st.part('srp'); var srp = st.blob(COL.srp, [[-0.06, 0, 0, 0.1], [0.07, 0.03, 0, 0.09], [0.01, -0.08, 0.01, 0.08]], 0.9, 7); st.part('help'); var help = st.blob(COL.help, [[-0.12, 0.05, 0, 0.17], [0.1, 0.09, 0, 0.15], [0, -0.12, 0, 0.16]], 0.6, 8);
+    st.part('peptidase'); var peptidase = st.blob(rgb(0x3fb8a0), [[-0.05, 0.02, 0, 0.085], [0.05, 0.03, 0, 0.08], [0, -0.07, 0, 0.07]], 0.75, 9);
+    var names = F.names(up, ['SRP', 'Sec61', 'Signal peptidase', 'BiP', 'Leading ribosome', 'Lagging ribosome']);
     var NM = 84, DM = 0.06, knot = [], tmp = V(0, 0, 0), focus = V(0, 0, 0), x2 = [0, 0, 0], h0 = [0, 0, 0], h1 = [0, 0, 0], trans = false, mixed = false;
     /* the messages: one in cis, two of the same kind in trans, and three different ones in the last scene */
     var message = [0, 1, 2].map(function () { st.part('message'); var o = { rna: st.rods(NM - 1, function (i) { return i > NM - 13 ? COL.tail : COL.message; }, 0.7), cap: st.balls(1, COL.cap, 2, 0.05), node: [] }, i; for (i = 0; i < NM; i++) o.node.push(V(0, 0, 0)); return o; });
@@ -162,10 +164,14 @@
       w = ramp(7.3, 8.4, t) * (1 - ramp(11.7, 12.7, t)); srp.position.copy(R.pos[4]).addScaledVector(right, -0.05 - 0.6 * (1 - w)).addScaledVector(up, 0.25 * (1 - w)).addScaledVector(front, 0.05).lerp(at(-0.5, 0.62, 0.35, tmp), ramp(10.3, 11.5, t)); srp.quaternion.copy(st.face); srp.scale.setScalar(Math.max(1e-3, w * show * 1.15));
       /* a chaperone holds the growing chain for a while */
       w = trans ? 0 : ramp(22, 26, m) * (1 - ramp(33, 36, m)); put(help, PLACE[0] + 0.27 + 0.4 * (1 - w), -0.62, 0.1, show * Math.max(0.001, w) * 0.8);
+      names.set(0, srp.position, 0.26, srp.scale.x > 0.5); names.set(1, at(PLACE[0] + 0.2, TOP - 0.02, 0.1, tmp), 0, t > 11.6 && t < 14.6); names.set(3, help.position, -0.2, help.scale.x > 0.5);
+      /* the enzyme that cuts off the signal works on the inner side of the membrane */
+      w = trans ? 0 : ramp(22.5, 24.5, m) * (1 - ramp(29, 31, m)); put(peptidase, PLACE[0] - 0.24 - 0.12 * (1 - w), TOP - 0.21, 0.1, show * w); names.set(2, peptidase.position, -0.14, w > 0.5 && !trans);
+      w = !trans && t > 25.3 && t < 30.6; names.set(4, at(PLACE[0], DOCK, 0.1, tmp), 0.44, w); names.set(5, at(PLACE[1], DOCK, 0.1, tmp), 0.44, w);
       if (t < STEPS[1].at) at(R.a, R.b, R.c, focus); else if (t < STEPS[2].at) focus.copy(R.pos[3]); else if (t < STEPS[3].at) at(R.a, R.b - 0.2, 0, focus); else if (t < STEPS[4].at) focus.copy(R.hub[0]); else if (t < STEPS[5].at) at(0, DOCK, 0, focus); else at(middle, -0.55, 0, focus);
     }
     STEPS.forEach(function (s) { if (s.near) s.view = { p: at(s.near[0], s.near[1], 0), r: s.near[2] }; if (s.marks) s.marks = s.marks.map(function (m) { return { p: at(m[0], -1.17, 0.1), text: m[1] }; }); });
-    return { next: { id: 'golgi', text: 'Continue to the Golgi' }, steps: STEPS, long: LONG, objects: st.objects, fixed: [], view: { p: at(0, 0.12, 0), r: 1.62, turn: turn, tilt: tilt }, set: set, focus: focus, top: at(0, 1.52, 0), side: at(1.78, 0, 0),
+    return { names: names.all, next: { id: 'golgi', text: 'Continue to the Golgi' }, steps: STEPS, long: LONG, objects: st.objects, fixed: [], view: { p: at(0, 0.12, 0), r: 1.62, turn: turn, tilt: tilt }, set: set, focus: focus, top: at(0, 1.52, 0), side: at(1.78, 0, 0),
       /* for the tests: heights on the stage, compared with the two faces of the upper membrane */
       state: function () {
         function h(p) { return p.clone().sub(st.mid).dot(up); } function wide(l) { var m = l[Math.floor(l.length / 2)]; return Math.max.apply(null, l.map(function (p) { return p.distanceTo(m); })); }

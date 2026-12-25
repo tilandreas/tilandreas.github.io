@@ -49,14 +49,17 @@
       { at: 0, still: 2.4, text: 'A vesicle brings the protein from the ER.', lit: { stack: 0.35, back: 0.1, surface: 0, lysosome: 0, other: 0.4 }, more: {
         text: ['Proteins leave the ER in membrane carriers. Here they are two round vesicles. In human cells they are often a network of tubes, and they pass a station between the ER and the Golgi.'], from: ['weigel', 'appenzeller'] } },
       { at: 5.2, still: 7.0, text: 'The protein moves up through the stack.', lit: { back: 0.3, surface: 0, lysosome: 0, other: 0.4 }, more: {
-        text: ['Here each sac moves up with its proteins, while small vesicles bring the enzymes back down. In yeast this has been filmed, and in animal cells large collagen molecules cross the Golgi without leaving the sacs.', 'The question is not settled. Small proteins may also travel in vesicles, between sacs that stay where they are.'], from: ['losev', 'bonfanti', 'liucopi', 'glick', 'pellett'] } },
+        text: ['Here each sac moves up with its proteins, while small vesicles with a coat called COPI bring some of the enzymes back down. In yeast this has been filmed, and in animal cells large collagen molecules cross the Golgi without leaving the sacs.', 'The question is not settled. Small proteins may also travel in vesicles, between sacs that stay where they are.'], from: ['losev', 'bonfanti', 'liucopi', 'glick', 'pellett'] } },
       { at: 9.4, still: 14.8, text: 'On the way, its sugars are trimmed and rebuilt.', lit: { stack: 0.3, back: 0, surface: 0, lysosome: 0, other: 0.1 }, more: {
-        text: ['The sugar tree is trimmed first and then rebuilt. Blue is N-acetylglucosamine, green is mannose, yellow is galactose and purple is sialic acid.', 'Not every protein gets the full tree; some keep a simpler one. The sugars can protect a protein from being cut, keep it in solution, and help other molecules to recognise it.'], from: ['moremen', 'varki'] }, view: { p: at(0.0, 0.02, 0), r: 0.92 } },
+        text: ['The sugar tree is trimmed first and then rebuilt. Blue is N-acetylglucosamine, green is mannose, yellow is galactose and purple is sialic acid. Enzymes in the wall of the sacs do the work, one after the other, and trimming and adding overlap.', 'Not every protein gets the full tree; some keep a simpler one. The sugars can protect a protein from being cut, keep it in solution, and help other molecules to recognise it.'], from: ['moremen', 'chengnt', 'khoder', 'welch', 'varki'] }, view: { p: at(0.0, 0.02, 0), r: 0.92 } },
       { at: 16, still: 18.6, text: 'At the top, proteins are sorted into vesicles.', lit: { back: 0, surface: 0, lysosome: 0 }, more: {
-        text: ['On this side, proteins are packed into different carriers for different addresses. Most enzymes for the lysosome carry a label, mannose 6-phosphate, which a receptor recognises.', 'Not all proteins go on. Proteins that belong in the ER, but came along, are sent back.'], from: ['guo', 'braulke', 'brauer'] } },
+        text: ['On this side, proteins are packed into different carriers for different addresses. Most enzymes for the lysosome carry a label, mannose 6-phosphate. A receptor in the membrane, the M6P receptor, holds on to it.', 'Not all proteins go on. Proteins that belong in the ER, but came along, are sent back.'], from: ['guo', 'braulke', 'leborgne', 'brauer'] } },
       { at: 20.2, still: 23.6, text: 'Each vesicle goes to its own address.', lit: { stack: 0.2, back: 0 }, more: {
         text: ['The green proteins leave the cell. The purple ones are enzymes for the lysosome. They come to an endosome first, drawn in blue, and reach the lysosome from there. The receptor that brought them returns to the Golgi.'], from: ['braulke', 'canuel'] } }
     ];
+    /* the enzymes that work on the sugar tree sit in the wall of the sac, one after the other */
+    st.part('enzyme'); var TEAM = [['Mannosidase', 0x3aa35a, 9.9, 11.9], ['GlcNAc transferase', 0x3f86e0, 11.7, 12.9], ['Galactosyltransferase', 0xe0b92a, 12.7, 13.9], ['Sialyltransferase', 0xa94fc0, 13.7, 15.2]], tools = TEAM.map(function (e, n) { return st.blob(rgb(e[1]), [[-0.045, 0, 0, 0.062], [0.045, 0.01, 0, 0.058]], 0.75, 50 + n); });
+    st.part('receptor'); var holder = [0, 1].map(function (n) { return st.blob(rgb(0xf08a3a), [[0, 0, 0, 0.045], [-0.05, 0.01, 0, 0.032]], 0.95, 60 + n); }), names = F.names(st.up, TEAM.map(function (e) { return e[0]; }).concat(['COPI vesicles', 'M6P receptor']));
     var up1 = 0, sac0 = 0, open = 0, freed = 0;
     function set(t, time) {
       var show = ramp(0, 0.8, t) * (1 - ramp(LONG - 0.8, LONG, t)), lift = -0.6 + 0.6 * ramp(3, 4.7, t) + ramp(5.6, 8.2, t) + ramp(9.8, 12, t) + ramp(12.9, 15.4, t), y0, j, s, w, a, y, c, z, d, g;
@@ -84,6 +87,11 @@
           if (!n) for (k = 0; k < TREE.length; k++) { g = TREE[k]; s = ramp(g[3], g[3] + 0.4, t) * (1 - ramp(g[4], g[4] + 0.5, t)); z = ramp(g[4], g[4] + 0.5, t); sugar.ball(j * TREE.length + k, at(a + g[0] + 0.07 * z, y + g[1] + 0.05 * z * (g[1] < 0 ? -1 : 1), c + 0.03 + 0.05 * z, tmp), 0.0205 * show * s); }
         });
       }); sugar.done();
+      tools.forEach(function (m, n) {
+        w = ramp(TEAM[n][2], TEAM[n][2] + 0.35, t) * (1 - ramp(TEAM[n][3] - 0.35, TEAM[n][3], t)); m.position.copy(ours[1].position).addScaledVector(st.right, [0.27, 0.27, 0.31, 0.35][n]).addScaledVector(st.up, 0.085).addScaledVector(front, 0.06 + 0.15 * (1 - w)); m.quaternion.copy(st.face); m.scale.setScalar(Math.max(1e-3, show * w)); names.set(n, m.position, 0.16, w > 0.5);
+      });
+      holder.forEach(function (m, n) { w = ramp(16.8, 18, t) * (1 - ramp(22.4, 23.2, t)); m.position.copy(others[n].position).addScaledVector(st.right, -0.105).addScaledVector(front, 0.02); m.quaternion.copy(st.face); m.scale.setScalar(Math.max(1e-3, show * w)); });
+      names.set(5, holder[0].position, -0.2, t > 17.6 && t < 20.1); names.set(4, at(1.32, 0.0, 0, tmp), 0, t > 5.6 && t < 9.2);
 
       /* the membrane opens where the vesicle joins it */
       for (i = 0; i < NA; i++) for (j = 0; j < NC; j++) {
@@ -98,7 +106,7 @@
     }
     function mixTo(c, f) { var m = mix(COL.near, COL.far, f); c.setRGB(m[0], m[1], m[2]); }
 
-    return { next: { id: 'membrane', text: 'Continue to the cell surface' }, steps: STEPS, long: LONG, objects: st.objects, fixed: [], view: { p: at(0, 0.2, 0), r: 1.72, turn: turn, tilt: tilt }, set: set, focus: focus, top: at(0, 1.72, 0), side: at(1.75, 0, 0),
+    return { names: names.all, next: { id: 'membrane', text: 'Continue to the cell surface' }, steps: STEPS, long: LONG, objects: st.objects, fixed: [], view: { p: at(0, 0.2, 0), r: 1.72, turn: turn, tilt: tilt }, set: set, focus: focus, top: at(0, 1.72, 0), side: at(1.75, 0, 0),
       /* for the tests: heights on the stage */
       state: function () { return { bad: ours.concat(others).some(function (m) { return !isFinite(m.position.x + m.position.y + m.position.z); }), protein: ours[0].userData.h, other: others[0].position.distanceTo(lyso.position), sac: sac0, high: H, slot: up1, surface: MB + GAP, open: open, freed: freed }; } };
   };

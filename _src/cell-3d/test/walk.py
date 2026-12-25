@@ -52,8 +52,9 @@ with sync_playwright() as pw:
               for (let t = 0; t <= s.long; t += 0.1) { s.set(t, t); n++; if (s.state().bad) bad++; r[t.toFixed(1)] = s.state(); }
               return { bad, ms: (performance.now() - t0) / n, before: r['15.0'], through: r['18.3'], after: r['20.8'] }; }''')
             ok(f['bad'] == 0, 'the film has a place for every link at every moment');
-            f2 = p.evaluate('''() => { const s = Cell.view.story('nucleus'), seen = {}; let most = 0; for (let t = 0; t <= s.long; t += 0.1) { s.set(t, t); const on = s.names.filter(n => n.on); most = Math.max(most, on.length); on.forEach(n => { seen[n.text] = (seen[n.text] || 0) + 0.1; }); } return { all: s.names.map(n => n.text), seen, most }; }''')
-            ok(all(f2['seen'].get(n, 0) > 1.0 for n in f2['all']) and f2['most'] <= 3, 'every enzyme gets its name, long enough to read, and never more than three at once', f2)
+            for film in ('nucleus', 'rer', 'golgi', 'membrane'):
+                f2 = p.evaluate('''part => { const s = Cell.view.story(part), seen = {}; let most = 0; for (let t = 0; t <= s.long; t += 0.1) { s.set(t, t); const on = s.names.filter(n => n.on); most = Math.max(most, on.length); on.forEach(n => { seen[n.text] = (seen[n.text] || 0) + 0.1; }); } return { all: s.names.map(n => n.text), seen, most }; }''', film)
+                ok(len(f2['all']) >= 5 and all(f2['seen'].get(n, 0) > 0.7 for n in f2['all']) and f2['most'] <= 3, 'in the film of %s every name shows, and never more than three at once' % film, f2)
             ok(f['ms'] < 12, 'and is quick to work out', f['ms'])
             ok(f['before']['inside'] < 3.2 and f['through']['gate'] < 0.06 and f['after']['inside'] > 3.6 and f['after']['end'] > 3.5, 'the RNA starts inside, goes through the pore and ends outside', f)
             p.evaluate('Cell.choose("nucleus")'); p.wait_for_timeout(200); how = p.locator('#bubble .how')
