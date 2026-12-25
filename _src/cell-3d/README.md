@@ -34,7 +34,7 @@ In a film there is no title in the bubble (`quiet`), and only what matters in a 
 
 A film for another part: add a maker under the part's id in `root.Stories`, with the same fields as the nucleus. The view and the
 bubble then play it. The visitor
-starts it with “See how it works”; it plays once and goes back to the part. Without motion the dots in the bubble show a still picture of each step.
+starts it with “See how it works” and can leave it with “Skip film”, which counts as seen; it plays once and goes back to the part. Without motion the dots in the bubble show a still picture of each step.
 
 An element needs the same id in `IDS` in `anatomy.js`, in `WORDS` in `words.js`, and an `anchor`. The tests check it.
 

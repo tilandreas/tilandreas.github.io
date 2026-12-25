@@ -152,6 +152,7 @@ $('view').classList.toggle('hit', !!(tapped(id, at) && view.playing() < 0 && tap
     $('tList').onclick = function () { showList($('list').hidden); };
     document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (!$('list').hidden) showList(false); else if (sel) back(); });
     $('view').addEventListener('pointerdown', function () { showList(false); });
+    $('skip').onclick = function () { view.ended(); $('bubble').querySelector('h2').focus({ preventScroll: true }); wantFocus = true; };    // a skipped film counts as seen
     $('start').onclick = function () { choose(this.dataset.id, true); };
     $('tHome').onclick = function () { choose(null); }; $('tOpen').onclick = function () { setOpen(!open); };
     $('tNames').onclick = function () { names = !names; press('tNames', names); if (!names) tag(); label(); };
@@ -162,7 +163,7 @@ $('view').classList.toggle('hit', !!(tapped(id, at) && view.playing() < 0 && tap
     (function loop(now) {
       requestAnimationFrame(loop);                                      // first, so that one failed picture does not stop the next
       var dt = was ? Math.max(0, Math.min(0.1, (now - was) / 1000)) : 0; was = now;   // the first time can lie before the start
-      if (view.frame(now, dt)) { label(); advance(); follow(dt); guide(); mark(); }
+      if (view.frame(now, dt)) { label(); advance(); follow(dt); guide(); mark(); $('skip').hidden = view.playing() < 0 || view.held; }
     })(performance.now());
     window.Cell = { view: view, choose: choose, state: function () { return { sel: sel, open: open, names: names, moving: moving }; } };
   }
