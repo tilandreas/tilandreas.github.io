@@ -30,6 +30,7 @@ if artifact:
         '<!--HEAD-->': '<title>The cell in 3D</title>\n<meta name="claude:search" content="%s">\n'
                        '<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600&display=swap" rel="stylesheet">' % SEARCH,
         '<!--BRAND-->': '<span class="brand">Sørensen lab</span>',
+        '<!--WHERE-->': '',
         '<!--THREE-->': '<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/build/three.min.js" integrity="%s" crossorigin="anonymous"></script>' % sri,
     }
     out = root / 'dist'
@@ -38,6 +39,7 @@ else:
         '<!--HEAD-->': '<title>The cell in 3D – Sørensen lab</title>\n<meta name="description" content="%s">\n'
                        '<link rel="icon" href="../../assets/images/favicon.svg" type="image/svg+xml">\n<link rel="stylesheet" href="../../assets/css/site.css">' % ABOUT,
         '<!--BRAND-->': '<a class="brand" href="../../index.html">Sørensen lab</a>',
+        '<!--WHERE-->': '<a class="where" href="../../virtual-lab.html">Virtual lab</a>',
         '<!--THREE-->': '<script src="../fplc-3d/three.min.js"></script>',
     }
     out = repo / 'virtual-lab' / 'cell-3d'

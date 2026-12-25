@@ -11,6 +11,7 @@ index.html            landing page: the lab's name and one picture; a click open
 research.html
 virtual-lab.html
 about.html            people
+404.html              what a wrong address shows
 _config.yml           site title and copyright year
 _data/navigation.yml  the menu, on the landing page and on top of the other pages
 _data/contact.yml     the contact details on About us

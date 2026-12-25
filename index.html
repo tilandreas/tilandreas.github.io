@@ -16,4 +16,5 @@ description: "We aim to understand the atomic machinery of life and use those bl
 <noscript><img class="still" src="assets/images/landing-still.webp" alt="">
 <style>.landing { cursor: default; } .landing h1 { top: 26px; bottom: auto; } .landing .name { margin-left: 0; font-size: 24px; } .landing nav { visibility: visible; } .landing nav a { opacity: 1; transform: none; }</style></noscript>
 </main>
-<script src="assets/js/landing.js?v={{ site.time | date: "%s" }}" defer></script>
+<!-- if the script does not arrive, the menu opens by itself: without it there would be no way on -->
+<script src="assets/js/landing.js?v={{ site.time | date: "%s" }}" defer onerror="document.querySelector('.landing').classList.add('is-open')"></script>
