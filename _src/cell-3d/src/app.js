@@ -23,24 +23,25 @@
 
   /* ------------------------------------------------------------------ the speech bubble */
   var lastY = null, wantFocus = false, box = [0, 0], tail = null;
-  function bubble() {
+  function bubble(on) {                                                   // on: the film of the part is playing
     var b = $('bubble'), w = WORDS[sel]; b.textContent = ''; b.hidden = true; if (!w) return;
     tail = el('i'); b.appendChild(tail); b.appendChild(el('h2', w.name)).tabIndex = -1; b.appendChild(el('p', w.text));
-    var x = el('button', '×', '', function () { choose(null); $('view').focus({ preventScroll: true }); }); x.setAttribute('aria-label', 'Close'); b.appendChild(x);
-    film = view && view.story(sel); step = -1; wait = 0; dots = [];
-    if (film) {
+    var x = el('button', '×', 'x', back); x.setAttribute('aria-label', on ? 'Stop the film' : 'Close'); b.appendChild(x);
+    film = view && view.story(sel); step = -1; dots = [];
+    if (film && on) {
       var row = el('div', '', 'dots'); film.steps.forEach(function (s, i) { var d = el('button', '', '', function () { playFrom(i); }); d.setAttribute('aria-label', 'Step ' + (i + 1) + ': ' + s.text); row.appendChild(d); dots.push(d); }); b.appendChild(row);
-    }
+    } else if (film) b.appendChild(el('button', seen[sel] ? 'See it again' : 'See how it works', 'how', function () { wantFocus = true; playFrom(0); bubble(true); }));
     b.hidden = false; box = [b.offsetWidth, b.offsetHeight]; b.hidden = !!view;
     if (!view) b.style.transform = 'translate(' + (window.innerWidth - box[0]) / 2 + 'px,160px)';
   }
-  /* A part with a film: first its sentence, then the film, with one short line for each step. When nothing may move, the dots show
-     a still picture of each step. */
-  var film = null, step = -1, wait = 0, dots = [];
+  /* A part with a film offers it in its bubble. The film plays once, with one short line for each step, and then the part is back.
+     When nothing may move, the dots show a still picture of each step. */
+  var film = null, step = -1, dots = [], seen = {};
+  function leave() { view.play(null); wantFocus = $('bubble').contains(document.activeElement); bubble(); view.go(sel, calm ? 0 : 1300); }
+  function back() { if (view && view.playing() >= 0) leave(); else { choose(null); $('view').focus({ preventScroll: true }); } }
   function playFrom(i) { var s = film.steps[i]; view.play(sel, moving ? s.at : s.still, calm ? 0 : 1600); }
-  function advance(dt) {
-    if (!film) return; var t = view.playing(), i, n = -1;
-    if (t < 0) { if (!view.busy() && moving) { wait += dt; if (wait > 2.6) playFrom(0); } return; }
+  function advance() {
+    if (!film) return; var t = view.playing(), i, n = -1; if (t < 0) return;
     for (i = 0; i < film.steps.length; i++) if (t >= film.steps[i].at) n = i;
     if (n === step) return; step = n; $('bubble').querySelector('p').textContent = film.steps[n].text;
     dots.forEach(function (d, k) { if (k === n) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current'); });
@@ -99,11 +100,12 @@ $('view').classList.toggle('hit', !!(id || (at && named(at))));
     });
     if (!view.ok) { view = null; return fail(); }
     $('load').hidden = true; view.setFree(area()); view.home(0); view.move(moving); press('tMove', moving);
+    view.ended = function () { seen[sel] = true; leave(); };
     view.still = function () { moving = false; press('tMove', false); };
     if (calm) view.open(true, true); else if (sel) { view.open(true, true); } else { view.home(0, 1.25); setTimeout(function () { view.open(true); view.home(2400); }, 700); }
     if (sel) { view.pick(sel); view.go(sel, 0); }
     $('tList').onclick = function () { showList($('list').hidden); };
-    document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (!$('list').hidden) showList(false); else if (sel) choose(null); });
+    document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (!$('list').hidden) showList(false); else if (sel) back(); });
     $('view').addEventListener('pointerdown', function () { showList(false); });
     $('tHome').onclick = function () { choose(null); }; $('tOpen').onclick = function () { setOpen(!open); };
     $('tNames').onclick = function () { names = !names; press('tNames', names); if (!names) tag(); label(); };
@@ -111,7 +113,7 @@ $('view').classList.toggle('hit', !!(id || (at && named(at))));
     $('tIn').onclick = function () { view.zoom(0.7); }; $('tOut').onclick = function () { view.zoom(1.4); };
     var was = 0, sizeT = null;
     window.addEventListener('resize', function () { clearTimeout(sizeT); sizeT = setTimeout(function () { view.setFree(area()); view.resize(); if (sel) view.go(sel, 0); else view.home(0); }, 80); });
-    (function loop(now) { var dt = was ? Math.min(0.1, (now - was) / 1000) : 0; was = now; if (view.frame(now, dt)) { label(); advance(dt); follow(); } requestAnimationFrame(loop); })(performance.now());
+    (function loop(now) { var dt = was ? Math.min(0.1, (now - was) / 1000) : 0; was = now; if (view.frame(now, dt)) { label(); advance(); follow(); } requestAnimationFrame(loop); })(performance.now());
     window.Cell = { view: view, choose: choose, state: function () { return { sel: sel, open: open, names: names, moving: moving }; } };
   }
 

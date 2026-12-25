@@ -237,7 +237,8 @@
       var op = shared.uOpen.value; if (op !== openGoal) { shared.uOpen.value = moving ? Math.max(0, Math.min(1, op + (openGoal > op ? 1 : -1) * dt / 1.9)) : openGoal; dirty = true; }
       if (me.hover && !goal && now - hoverAt > 110 && !list().length) { hoverAt = now; var h = me.hover; if (me.last !== h) { me.last = h; hoverCb(me.at(h.x, h.y, 2), h); dirty = true; } }
       if (moving) { time += dt; shared.uTime.value = time; cell.place(time); dirty = true; }
-      if (story) { if (moving) playing = (playing + dt) % story.long; if (moving || dirty) story.set(playing, time); }
+      if (story && moving) { playing += dt; if (playing >= story.long) { if (me.ended) me.ended(); else me.play(null); } dirty = true; }
+      if (story && dirty) story.set(playing, time);
       if (!dirty) return false;
       cell.objects.forEach(function (o) { if (o.userData.lid) o.visible = shared.uOpen.value < 1; if (o.userData.ghost || o.userData.rim) o.visible = shared.uOpen.value > 0; });
       place(); dirty = false;

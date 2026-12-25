@@ -23,7 +23,8 @@ the nucleus has one, as the first try of the style. The others follow when the l
 - `src/app.js` and `src/page.html`: the speech bubble, the list, the names, the tools, markup and styles.
 
 A film for another part: add a maker under the part's id in `root.Stories`, with the same fields as the nucleus. The view and the
-bubble then play it. Without motion the film does not start, and the dots in the bubble show a still picture of each step.
+bubble then play it. The visitor
+starts it with “See how it works”; it plays once and goes back to the part. Without motion the dots in the bubble show a still picture of each step.
 
 An element needs the same id in `IDS` in `anatomy.js`, in `WORDS` in `words.js`, and an `anchor`. The tests check it.
 

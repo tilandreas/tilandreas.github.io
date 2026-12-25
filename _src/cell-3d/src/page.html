@@ -31,9 +31,11 @@ h1::after { content: none; }
 #bubble p { margin: 0; font-size: 16px; line-height: 1.4; color: #2b434a; max-width: none; }
 #bubble i { position: absolute; width: 20px; height: 20px; margin: -10px; background: #f7fbfb; border-radius: 3px; transform: rotate(45deg); }
 #bubble > * { position: relative; } #bubble > i { position: absolute; z-index: -1; } #bubble { isolation: isolate; }
-#bubble button { position: absolute; right: 4px; top: 4px; width: 40px; height: 40px; border-radius: 20px; font-size: 22px; line-height: 1; color: #51606b; }
-#bubble button:hover { color: #10262c; background: #e3ecee; }
-#bubble .dots { display: flex; margin: 6px 0 -10px -11px; } #bubble .dots button { position: static; width: 32px; height: 36px; display: grid; place-content: center; }
+#bubble .x { position: absolute; right: 4px; top: 4px; width: 40px; height: 40px; border-radius: 20px; font-size: 22px; line-height: 1; color: #51606b; }
+#bubble .x:hover { color: #10262c; background: #e3ecee; }
+#bubble .how { display: block; min-height: 42px; margin: 11px 0 3px; padding: 8px 16px; border-radius: 21px; background: #0b5a6e; color: #fff; font-size: 16px; font-weight: 500; }
+#bubble .how:hover { background: #0c2f38; }
+#bubble .dots { display: flex; margin: 6px 0 -10px -11px; } #bubble .dots button { width: 32px; height: 36px; display: grid; place-content: center; }
 #bubble .dots button::before { content: ''; width: 9px; height: 9px; border-radius: 5px; background: #b4c5ca; } #bubble .dots button[aria-current]::before { width: 20px; background: #0b7485; }
 #bubble.pop { animation: pop .28s cubic-bezier(.3, 1.5, .6, 1); }
 @keyframes pop { from { opacity: 0; scale: .82; } }
