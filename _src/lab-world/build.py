@@ -84,7 +84,7 @@ def standalone():
     put('<link rel="stylesheet" href="../../assets/css/site.css?v=2">', '<style>' + re.sub(r'url\(\.\./fonts/([^)]+)\)', font, css) + '</style>')
     put('<link rel="icon" href="../../assets/images/favicon.svg" type="image/svg+xml">\n', '')
     global page
-    page = page.replace('../../index.html', 'https://soerensenlab.com/').replace('../../virtual-lab.html', 'https://soerensenlab.com/virtual-lab.html').replace('../fplc-3d/', 'https://soerensenlab.com/virtual-lab/fplc-3d/')
+    page = page.replace('../../index.html', 'https://soerensenlab.com/').replace('../../virtual-lab.html', 'https://soerensenlab.com/virtual-lab.html').replace('../fplc-3d/', 'https://soerensenlab.com/virtual-lab/fplc-3d/').replace('../cryo-em/', 'https://soerensenlab.com/virtual-lab/cryo-em/')
     assert '"../' not in page
 
 

@@ -49,7 +49,7 @@ page under `virtual-lab/`, with its sources under `_src/`. The menu's Virtual la
 in the root, which is separate from that folder. It lists the tools: one `<article class="bench">`
 per tool, with a picture (4:3, 1440 by 1080), a link and a short description. The cell in 3D also stands in the menu of
 the landing page, as "3D cell": take a new picture of it (`assets/images/tool-cell-3d.webp`) when its look changes. It has a
-look of its own, dark teal with gold and the font Outfit, which stays in `site.css` and `assets/fonts/` only for that page.
+look of its own, dark teal with gold and the font Outfit, which stays in `site.css` only for that page; the cryo-EM walk-through uses the same font files.
 
 ## Lab world
 
@@ -85,15 +85,18 @@ look of its own, dark teal with gold and the font Outfit, which stays in `site.c
 - `virtual-lab.html` links to it and names the stations that are open; update that text when one opens. Not yet
   tried on a real phone.
 
-## Cryo-EM game (sample, not on the site)
+## Cryo-EM: from grid to model
 
-- Sources: `_src/cryo-em/`; read its `README.md`. A first-person 3D walk-through, so far
-  plunge-freezing (Leica GP2) and screening (clipping, autoloader, Glacios), data collection, 2D classification, the 3D map and model building,
-  steered from a simplified EPU, which the lab uses,
-  and a made-up processing program. It guides students through a standard protocol with good and bad examples; they choose nothing,
-  but can jump between the scenes from the menu.
-  A robot explains it in short speech bubbles, and nothing may scroll on a phone. It is built to `dist/` and kept as a private artifact titled "Cryo-EM: from grid to model" until the lab approves it.
-- It replaces the plan in `_src/lab-world/PLAN.md` for a pixel-art cryo-EM bench that stops at the grid.
+- Page: `virtual-lab/cryo-em/`, written by the build. Sources: `_src/cryo-em/`; read its `README.md`. Listed in `virtual-lab.html`,
+  and the cryo-EM station of the lab world leads to it.
+- A first-person 3D walk-through in seven scenes: freezing (Leica GP2), clipping and loading, screening and data collection on a
+  Glacios with a simplified EPU, 2D classification, the 3D map and model building. Students choose nothing: a robot guides them
+  through a standard protocol in short speech bubbles, with good and bad examples. Nothing may scroll on a phone.
+- Its look is its own, like the cell in 3D: dark teal with gold and the font Outfit. It takes only the font files and the favicon
+  from the site, not `site.css`, and shares `three.min.js` with the FPLC trainer.
+- Commands, from `_src/cryo-em/`: `python3 build.py`, `node test/model.test.js`, `node test/fit.js`, `node test/play.js` with `phone`, `desktop`, `calm`
+  and `no3d` (in halves with `TO=70` and `FROM=70`). Never edit the built page by hand. `python3 build.py --artifact` makes the private
+  artifact titled "Cryo-EM: from grid to model", where the lab tries a change first.
 
 ## FPLC 3D trainer
 

@@ -1,8 +1,9 @@
 # Cryo-EM: from grid to model
 
-A first-person 3D walk-through of cryo-EM for students who are new to it. This is a sample with seven
-scenes: freezing, clipping and loading, screening, data collection, 2D classification, the 3D map, model building. **It is not on the site.** The lab tries it as a private artifact first; `build.py` writes only to
-`dist/`, which Git ignores.
+A first-person 3D walk-through of cryo-EM for students who are new to it. It has seven
+scenes: freezing, clipping and loading, screening, data collection, 2D classification, the 3D map, model building. The page is
+`virtual-lab/cryo-em/index.html`, written by the build. The lab tries a change first as a private artifact, `dist/index.html`,
+which Git ignores.
 
 ## What was agreed with the lab (25 December 2026)
 
@@ -17,7 +18,6 @@ scenes: freezing, clipping and loading, screening, data collection, 2D classific
   characters. `test/fit.js` fails when anything is cut off or needs scrolling.
 - Many good and bad examples, always marked as simulated or real.
 - All scenes are built. A further one needs a line in `SCENES` and its steps in `TOUR` with the next number as `ch`.
-  Still to do if the lab wants it on the site: the door from the EM suite of the lab world, and a build into `virtual-lab/`.
 
 ## Files
 
@@ -34,12 +34,15 @@ scenes: freezing, clipping and loading, screening, data collection, 2D classific
 
 ## Commands
 
-    (cd ../fplc-3d && npm install)      # once: three.js
-    python3 build.py
+    python3 build.py                    # the page on the site
+    python3 build.py --artifact         # the private artifact, one file
     node test/model.test.js
     node test/play.js desktop           # also phone, calm, no3d; add "shots" for pictures in shots/
     node test/fit.js                    # every beat at ten screen sizes, fast
     node test/spots.js                  # one picture per place to stand
+
+The tests open the page as the site serves it, and fail when it asks another server for anything. `ONE=1` tests the artifact.
+The picture on the Virtual lab page is `assets/images/tool-cryo-em.webp`: the second place to stand, without the words.
 
 ## Sources and open points
 

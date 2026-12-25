@@ -2,24 +2,18 @@
    The whole tour takes about two minutes without a graphics chip: FROM=60 starts at beat 60, TO=60 stops there. */
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), assert = require('assert');
 const mode = process.argv[2] || 'desktop', shots = process.argv.includes('shots'), root = path.join(__dirname, '..');
-const three = fs.readFileSync(path.join(root, '../fplc-3d/node_modules/three/build/three.min.js'));
+const site = require('./site.js');
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--enable-webgl', '--ignore-gpu-blocklist'] });
   const size = mode === 'phone' ? { width: 390, height: 664 } : { width: 1280, height: 780 };
   const p = await b.newPage({ viewport: size, hasTouch: mode === 'phone', reducedMotion: mode === 'calm' || mode === 'no3d' ? 'reduce' : 'no-preference' });
   const errors = []; p.on('pageerror', e => errors.push(e.stack)); p.on('console', m => { if (m.type() === 'error' && !/ERR_FAILED|WebGL/.test(m.text())) errors.push(m.text()); });
-  const font = fs.readFileSync(path.join(root, '../../assets/fonts/outfit-latin.woff2'));
-  await p.route('**/*', r => { const u = r.request().url();
-    if (u.startsWith('http://local.test')) return r.fulfill({ contentType: 'text/html', body: fs.readFileSync(path.join(root, 'dist/index.html')) });
-    if (u.includes('three.min.js')) return r.fulfill({ contentType: 'application/javascript', headers: { 'access-control-allow-origin': '*' }, body: three });
-    if (u.includes('googleapis')) return r.fulfill({ contentType: 'text/css', body: '@font-face{font-family:Outfit;font-weight:100 900;src:url(https://f.test/o.woff2)}' });
-    if (u.includes('f.test')) return r.fulfill({ contentType: 'font/woff2', headers: { 'access-control-allow-origin': '*' }, body: font });
-    return r.abort(); });
+  await site.serve(p);
   if (mode === 'no3d') await p.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t) { return /webgl/.test(t) ? null : g.apply(this, arguments); }; });
   let n = 0; fs.mkdirSync(path.join(root, 'shots', process.env.DIR || ''), { recursive: true });
   const snap = async name => { if (shots) await p.screenshot({ path: path.join(root, 'shots', process.env.DIR || '', `${mode}-${String(++n).padStart(2, '0')}-${name}.png`) }); };
   const still = async () => { if (mode !== 'no3d') await p.waitForFunction(() => game.room.paused || !game.room.busy(), null, { timeout: 60000 }); await p.waitForFunction(() => !game.dive.busy(), null, { timeout: 15000 }).catch(async () => { throw new Error('the zoom never came to rest: ' + await p.evaluate(() => JSON.stringify(game.dive.look())) + errors.join('\n')); }); };
-  await p.goto('http://local.test/'); await p.waitForSelector('body.ready', { timeout: 60000 });
+  await p.goto(site.url); await p.waitForSelector('body.ready', { timeout: 60000 });
   await p.evaluate(s => { if (game.room.ok) { game.room.speed = s ? 5 : 15; game.dive.speed = s ? 2 : 6; if (!s) { game.room.lighter(0.25); } } }, shots);
   await p.waitForTimeout(800); 
   const total = await p.evaluate(() => game.beats.length), press = s => p.locator(s).evaluate(e => { if (!e.offsetWidth) throw new Error('hidden: ' + e.id); e.click(); });

@@ -201,7 +201,7 @@ percentage or voltage is written.
 ### 5. Cryo-EM — EM suite
 
 *(Changed at the lab's request on 25 December 2026: this becomes a first-person 3D game on its own page, from freezing
-to model building. A sample of the freezing step is in `_src/cryo-em/`; its README has what was agreed. The text below
+to model building, at `virtual-lab/cryo-em/`, with its sources in `_src/cryo-em/`. The station leads to it. The text below
 is the earlier plan.)*
 
 Teaches: how a purified protein becomes a grid, and why the grid is where most projects fail.
@@ -291,7 +291,7 @@ from any published game, and `virtual-lab.html` links to it.
 | 4 | The supplied sprite style, and the cloning bench | merged, live |
 | 5 | Protein expression station | merged, live |
 | 6 | SDS-PAGE station | to do |
-| 7 | Cryo-EM station | to do |
+| 7 | Cryo-EM station: leads to a 3D walk-through of its own, `virtual-lab/cryo-em/` | built, waits for the lab's go-ahead |
 
 One station per session, so each can be read against its sources on its own. Nothing merges to `main`
 without the lab's say-so.
@@ -302,8 +302,7 @@ without the lab's say-so.
    specifications and a glow discharger's manual. The expression sources are settled; the pET manual and a
    published yeast protocol are no longer needed, because the lab's own protocol document and the primary
    papers cover that station.
-2. **How far cryo-EM goes.** Grid preparation only, as planned here, or also screening and a word on data
-   collection.
+2. **How far cryo-EM goes.** Settled: from the grid to the finished model, on a page of its own.
 3. **The room layout** follows a generic institute floor. Photographs of the lab would let the rooms match
    the real one.
 4. **Not yet tried on a real phone** — the same open point as the FPLC trainer.

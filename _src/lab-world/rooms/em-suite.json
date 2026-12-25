@@ -38,7 +38,7 @@
       "sprite": "glass",
       "name": "Microscope, behind glass",
       "text": [
-        "The electron microscope stands in its own room, away from people and vibration. You can look at it, but it is not part of this lab yet."
+        "The electron microscope stands in its own room, away from people and vibration. The cryo-EM station, at the plunge-freezer, takes you to it."
       ],
       "tile": true
     },

@@ -46,6 +46,7 @@ p, ol, ul, figure, h1, h2 { margin: 0; padding: 0; } button { font: inherit; col
 dialog { width: min(94vw, 560px); padding: 16px; border: 1px solid var(--line); border-radius: 16px; background: var(--panel); color: var(--ink); } dialog::backdrop { background: rgba(2, 10, 13, 0.75); }
 #tabs { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; margin-bottom: 12px; } #tabs button { min-height: 44px; padding: 4px; border: 0; border-radius: 10px; background: #164653; font-size: 14px; line-height: 1.1; } #tabs [aria-pressed="true"] { background: var(--paper); color: var(--text); font-weight: 600; }
 #open { min-height: 44px; padding: 6px 18px; }
+.where { padding: 12px 4px; font-size: 15px; white-space: nowrap; color: var(--soft); text-underline-offset: 0.3em; }
 #menu { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; padding: 10px; background: rgba(4, 16, 21, 0.95); } #menu > div { width: 100%; max-width: 620px; display: grid; gap: 8px; } #menu h2 { font-size: 20px; font-weight: 600; margin-top: 4px; }
 .list { display: grid; grid-template-columns: 1.3fr 1fr 1fr; gap: 7px; margin-top: 4px; } .list .btn { padding: 8px; }
 #scenes { display: grid; gap: 9px; } .scene { display: grid; grid-template-columns: 46px minmax(0, 1fr); align-items: center; gap: 0 12px; padding: 12px 14px; border: 0; border-radius: 14px; background: #164653; text-align: left; line-height: 1.2; } .scene:hover { background: #1f5c6d; }
@@ -64,6 +65,7 @@ dialog section { font-size: 15px; display: grid; gap: 8px; align-content: start;
 @media (max-height: 640px) and (orientation: portrait) { .scene { padding: 5px 10px; grid-template-columns: 38px minmax(0, 1fr); } .scene i { width: 36px; height: 36px; font-size: 18px; } .scene b { grid-row: 1 / span 2; align-self: center; } .scene span { display: none; } #scenes { gap: 6px; } }
 @media (max-height: 500px) and (orientation: portrait) { #menu h2 { font-size: 17px; margin: 0; } .scene { padding: 1px 10px; min-height: 44px; } .scene i { width: 32px; height: 32px; } #scenes { gap: 5px !important; } }
 @media (max-width: 350px) { .scene { padding: 7px 10px; } .scene b { font-size: 18px; } .scene span { font-size: 14px; } #scenes { gap: 6px; } #menu > div { gap: 6px; } .list .btn { font-size: 14.5px; padding: 6px 4px; } #tabs { gap: 3px; } #tabs button { font-size: 12.5px; padding: 2px 0; } .tool { font-size: 12px; padding: 0; } dialog { padding: 12px; } }
+@media (max-width: 350px) { h1 { font-size: 17px; } .where { font-size: 13.5px; padding: 14px 2px; } #open { padding: 6px 13px; } }
 @media (max-width: 340px), (max-height: 540px) and (orientation: portrait) { #bubble { font-size: 16px; padding: 8px 13px; } :root { --side: min(44vw, 22vh); } .card figcaption { font-size: 14px; } }
 @media (max-height: 480px) and (min-width: 540px) {                 /* a phone on its side: pictures left, words right */
   :root { --side: min(24vw, 50vh); } #ui { grid-template-columns: auto minmax(0, 1fr); justify-items: stretch; align-items: end; gap: 8px 12px; } #cards { grid-row: 1 / span 2; width: auto; justify-content: start; } #cards:empty ~ * { grid-column: 1 / -1; justify-self: center; } #cards:not(:empty) ~ * { grid-column: 2; }
@@ -76,7 +78,7 @@ dialog section { font-size: 15px; display: grid; gap: 8px; align-content: start;
 </head>
 <body>
 <div id="view"><canvas id="gl" aria-hidden="true"></canvas><div id="labels"></div><canvas id="dive" aria-hidden="true" hidden></canvas><div id="marks" hidden></div><div id="pc" hidden><div id="pctop"><b id="title">Screening</b><span id="state" aria-live="polite">Ready</span></div><div id="sheet" hidden></div><canvas id="wall" hidden></canvas><p id="strip" hidden aria-label="The sequence; the light letters lie in the picture"></p><div id="tools"></div><svg id="mouse" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 2v18l5-4.500 3 6.500 3.500-1.600-3-6.300 7-.6z" fill="#fff" stroke="#0c2f38" stroke-width="1.600" stroke-linejoin="round"/></svg></div></div>
-<header id="top"><div><h1 id="name">Freeze a grid</h1><button class="btn ghost" id="open" type="button">Menu</button></div><ol id="steps"></ol></header>
+<header id="top"><div><h1 id="name">Freeze a grid</h1><!--WHERE--><button class="btn ghost" id="open" type="button">Menu</button></div><ol id="steps"></ol></header>
 <main id="ui">
 <div id="cards"></div>
 <div id="talk">
@@ -101,7 +103,7 @@ dialog section { font-size: 15px; display: grid; gap: 8px; align-content: start;
 <section><p>Settings, for apoferritin on a Leica GP2: Haynes 2024, <a href="https://doi.org/10.1016/j.jsb.2024.108068">10.1016/j.jsb.2024.108068</a>.</p><p>Handling, ethane, warnings: Passmore &amp; Russo 2016, <a href="https://doi.org/10.1016/bs.mie.2016.04.011">10.1016/bs.mie.2016.04.011</a>.</p><p>Order of the steps, −160 °C: GP2 paper 2022, <a href="https://doi.org/10.1039/d2fd00060a">10.1039/d2fd00060a</a>.</p><p>Ice like glass: Dubochet 1988, <a href="https://doi.org/10.1017/s0033583500004297">10.1017/s0033583500004297</a>.</p></section>
 <section><p>Clipping, NanoCab and docking: Franken 2022, <a href="https://doi.org/10.1016/j.xpro.2022.101696">10.1016/j.xpro.2022.101696</a>.</p><p>EPU, its tasks and their order: Thompson 2019, <a href="https://doi.org/10.1038/s41596-018-0084-8">10.1038/s41596-018-0084-8</a>.</p><p>Screening on a Glacios, all numbers: Sawh-Gopal 2023, <a href="https://doi.org/10.3791/66007">10.3791/66007</a>. The 6 hours are with automatic screening.</p><p>How the Glacios loads by itself: Hamdi 2020, see Data. Judging ice: see Freeze.</p></section>
 <section><p>All settings and numbers, the 2.7 Å map and the steps of model building, on a Glacios with a Falcon 3EC camera: Hamdi 2020, <a href="https://doi.org/10.1371/journal.pone.0232540">10.1371/journal.pone.0232540</a>.</p><p>2D classification in cryoSPARC, 750 000 in, 694 000 out: Fromm 2026, <a href="https://doi.org/10.1107/S2059798326006327">10.1107/S2059798326006327</a>.</p><p>Beam, regular checks, lining up frames: Passmore &amp; Russo 2016, <a href="https://doi.org/10.1016/bs.mie.2016.04.011">10.1016/bs.mie.2016.04.011</a>.</p></section>
-<section><p>EPU is shown in a simple form: its tasks and their order, not its real screens. The processing program and the speeds of blotting and cooling are made up.</p><p>All pictures of ice are simulated. None is a real micrograph.</p><p>Real: mouse apoferritin, PDB 7A4M. Its shapes, maps, atoms and per cent are calculated from it, and the 1000 boxes are really added up. The sorting is acted out.</p></section>
+<section><p>EPU is shown in a simple form: its tasks and their order, not its real screens. The processing program and the speeds of blotting and cooling are made up.</p><p>All pictures of ice are simulated. None is a real micrograph.</p><p>Real: mouse apoferritin. Structure by Nakane 2020, <a href="https://doi.org/10.1038/s41586-020-2829-0">10.1038/s41586-020-2829-0</a>, PDB 7A4M. Shapes, maps, atoms and per cent are calculated from it. The 1000 boxes are really added up; the sorting is acted out.</p></section>
 <section><p>The machines and tools are simplified drawings, not exact copies. The C-ring is blue so that you can see it. How grids must sit in the cassette is common practice, not from a manual.</p><p>Which side of the grid the paper touches, and where the grid box stands, have not been checked against a manual.</p><p>Magnifications depend on the camera. Get training before you do this yourself.</p></section>
 <button class="btn" id="shut" type="button">Close</button>
 </dialog>
@@ -110,6 +112,7 @@ dialog section { font-size: 15px; display: grid; gap: 8px; align-content: start;
 <script type="text/plain" id="maps"><!--MAPS--></script>
 <script type="application/json" id="model"><!--MODEL--></script>
 <script type="application/json" id="turns"><!--TURNS--></script>
+<noscript><p style="position: fixed; inset: 0; z-index: 99; padding: 24px; background: #07191f">This page needs JavaScript. The other tools are on the <a href="https://soerensenlab.com/virtual-lab.html">Virtual lab page</a>.</p></noscript>
 <!--THREE-->
 <script>/*MODEL*/</script>
 <script>/*ICE*/</script>

@@ -1,8 +1,8 @@
 /* Nothing may need scrolling or be cut off: every beat, every ice picture and every sources page, at the sizes of
    small and large phones, a phone on its side, a tablet and a desktop.   node test/fit.js   (build first; no 3D needed) */
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
-const three = fs.readFileSync(path.join(root, '../fplc-3d/node_modules/three/build/three.min.js')), font = fs.readFileSync(path.join(root, '../../assets/fonts/outfit-latin.woff2'));
-const SIZES = [[320, 480], [360, 560], [375, 553], [390, 664], [430, 800], [640, 320], [740, 340], [844, 390], [720, 700], [1280, 720]], cors = { 'access-control-allow-origin': '*' };
+const site = require('./site.js');
+const SIZES = [[320, 480], [360, 560], [375, 553], [390, 664], [430, 800], [640, 320], [740, 340], [844, 390], [720, 700], [1280, 720]];
 (async () => {
   const b = await chromium.launch(); let bad = 0;
   const todo = SIZES.slice();
@@ -10,8 +10,8 @@ const SIZES = [[320, 480], [360, 560], [375, 553], [390, 664], [430, 800], [640,
     const [width, height] = size;
     const p = await b.newPage({ viewport: { width, height }, reducedMotion: 'reduce' }); p.on('pageerror', e => { bad++; console.log(e.stack); });
     await p.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t) { return /webgl/.test(t) ? null : g.apply(this, arguments); }; });
-    await p.route('**/*', r => { const u = r.request().url(); if (u.startsWith('http://local')) return r.fulfill({ contentType: 'text/html', body: fs.readFileSync(root + '/dist/index.html') }); if (u.includes('three.min')) return r.fulfill({ contentType: 'text/javascript', headers: cors, body: three }); if (u.includes('googleapis')) return r.fulfill({ contentType: 'text/css', body: '@font-face{font-family:Outfit;font-weight:100 900;src:url(https://f.test/o.woff2)}' }); if (u.includes('f.test')) return r.fulfill({ contentType: 'font/woff2', headers: cors, body: font }); return r.abort(); });
-    await p.goto('http://local.test/'); await p.waitForSelector('body.ready'); await p.evaluate(() => document.fonts.ready);
+    await site.serve(p);
+    await p.goto(site.url); await p.waitForSelector('body.ready'); await p.evaluate(() => document.fonts.ready);
     const out = await p.evaluate(async () => {
       const wrong = [], $ = id => document.getElementById(id), W = innerWidth, H = innerHeight;
       function look(where, scope) {
