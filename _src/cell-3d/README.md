@@ -49,7 +49,7 @@ Read as abstracts: the others; of Warner 1963 only the title. Keep these limits 
 - Pairing of growing chains in the ER is proposed, not shown. For lamin the evidence for cis is indirect; for trans in a homodimer it is PheA in
   E. coli, a preprint. No rule for cis or trans is known.
 - The lab wants it to be plain that these are different paths, not one recipe, and that a protein can mix them: hence `tag` in the steps and the
-  last scene with three proteins and their `marks`.
+  last scene with three proteins and their `marks`. They end in different shapes (`final` in `rer.js`), because the path can affect the shape.
 - What decides between folding during and after synthesis is only partly known, and many proteins do both.
 - In the nucleus film the first intron is cut out while the RNA is still being made, the intron leaves as a loop with a tail, and the export proteins
   sit near the cap. In the Golgi film the purple protein goes to an endosome, never straight to a lysosome. Papers read as abstracts, except

@@ -1035,7 +1035,7 @@ h1::after { content: none; }
    ribosomes follow on the same message (a polysome). Two ribosomes whose growing chains pair up are a disome: in cis on one message,
    and in a second scene in trans on two messages. After release the last part of the protein folds too. These are
    possible paths, not one recipe: a third scene shows three different proteins side by side, one that folds during synthesis, one that
-   folds after release, and one that does both.
+   folds after release, and one that does both. They end in three different shapes, because the path can affect the shape.
    The stage is a piece of the ER, enlarged and cut open, over the real one. Everything follows from the time t alone.
 
    In each scene one clock drives all ribosomes: m, the number of links that the first one has made. The ribosomes stand still on their
@@ -1066,9 +1066,9 @@ h1::after { content: none; }
       text: ['Here two RNAs of the same kind lie close together, and the chains meet across them. This has been seen by electron microscopy for the bacterial enzyme PheA, in a study that is not yet peer reviewed. In yeast and in human cells, growing chains of two different proteins have been found to meet as well.', 'What decides between cis and trans is not known. Many ribosomes on one RNA may favour cis. RNAs that lie close together, and chains that pair early, may favour trans.'], from: ['koubek', 'panasenko', 'wu', 'bertolini'] } },
     { at: 39.2, still: 45.4, tag: 'One possible path', text: 'Some parts fold only after release: posttranslational.', lit: { message: 0.2, ribosome: 0.3, second: 0.3, channel: 0.4 }, near: [-0.05, -0.16, 1.04], more: {
       text: ['What decides when a part folds? Only some of it is known. The firmest rule: two pieces can meet only when both have come out of the ribosome, and in the ER also through the membrane. What needs the end of the chain has to wait for release. The second part of an antibody light chain is an example.', 'The size and shape of the part, the speed of translation, the surface of the ribosome and the chaperones matter as well.', 'Many proteins do both. Influenza hemagglutinin starts to fold on the ribosome and closes its long-range bonds after release. It is still hard to predict from the sequence alone.'], from: ['bergman', 'robinson', 'cassaignau', 'buhr', 'santos', 'zhaov'] } },
-    { at: 48, still: 60.6, tag: 'Often a mix', text: 'Each protein takes its own path, and many combine them.', near: [-0.05, -0.02, 1.52], marks: [[0.75, 'during synthesis'], [-0.05, 'after release'], [-0.85, 'a mix of both']], more: {
-      text: ['There is no fixed order that all proteins follow. The scenes before this one were examples.', 'Each part of a protein can fold during its synthesis or after release. A protein can stay alone or find a partner. That partner can be growing on the same RNA, growing on another RNA, or be finished already.', 'One protein can combine several of these. An antibody is an example: parts of its chains fold during synthesis, other parts wait for release, and a growing heavy chain can join a finished partner.'], from: ['robinson', 'bertolini', 'shiber', 'bergman'] } }
-  ], LONG = 63.5, CUT = 31.2, CUT2 = 47.8;
+    { at: 48, still: 60.6, tag: 'Often a mix', text: 'Proteins take different paths, and the path can affect their shape.', near: [-0.05, -0.02, 1.52], marks: [[0.75, 'during synthesis'], [-0.05, 'after release'], [-0.85, 'a mix of both']], more: {
+      text: ['There is no fixed order that all proteins follow. The scenes before this one were examples.', 'Each part of a protein can fold during its synthesis or after release. A protein can stay alone or find a partner. That partner can be growing on the same RNA, growing on another RNA, or be finished already.', 'One protein can combine several of these. An antibody is an example: parts of its chains fold during synthesis, other parts wait for release, and a growing heavy chain can join a finished partner.', 'The path can matter for the shape. A protein of the eye lens, gamma-B crystallin, reached different shapes from exactly the same amino acids when it was written with other codons, which changed the speed of translation. The three shapes here are examples.'], from: ['robinson', 'bertolini', 'shiber', 'bergman', 'buhr'] } }
+  ], LONG = 65.5, CUT = 31.2, CUT2 = 47.8;
 
   root.Stories.rer = function (mat) {
     var turn = -0.2, tilt = 0.86, front = V(Math.sin(tilt) * Math.sin(turn), Math.cos(tilt), Math.sin(tilt) * Math.cos(turn)), st = F.stage(mat, 'rer', front, V(-6.7, 3.0, 0.3)), at = st.at, up = st.up, right = st.right;
@@ -1108,6 +1108,13 @@ h1::after { content: none; }
     /* where a link sits in its folded part: links 8 to 25 are the first part, the rest the second */
     for (i = 0; i < NP; i++) { var n0 = i < TWO ? SIG : TWO, len = i < TWO ? TWO - SIG : NP - TWO, f = (i - n0 + 0.5) / len, z = 1 - 2 * f, q = Math.sqrt(Math.max(0, 1 - z * z)), rad = i < TWO ? 0.092 : 0.108; knot.push([rad * q * Math.cos(f * 17), rad * z, rad * q * Math.sin(f * 17)]); }
 
+    /* the last scene: each path ends in a shape of its own. The first keeps two round parts, the second becomes a barrel, and the third a
+       round part with a long helix. Where link k of ribosome r belongs, from the middle of its channel. */
+    function final(r, k) {
+      var n, g; if (r === 1) { n = k - SIG; g = n * PI2 / 11.5; return [0.125 * Math.cos(g), -0.53 + 0.17 * (1 - 2 * n / (NP - SIG - 1)), 0.13 + 0.125 * Math.sin(g)]; }
+      if (r === 2 && k >= TWO) { n = k - TWO; g = n * PI2 / 5.2; return [0.01 + n * 0.0062 + 0.052 * Math.cos(g), -0.55 + n * 0.0115, 0.13 + 0.052 * Math.sin(g)]; }
+      return [knot[k][0], (k < TWO ? -0.66 : -0.42) + knot[k][1], (k < TWO ? 0.16 : 0.13) + knot[k][2]];
+    }
     function put(m, a, y, c, s) { at(a, y, c, m.position); m.quaternion.copy(st.face); m.scale.setScalar(Math.max(1e-3, s)); }
     function part(a, b, t) { return Math.max(0, Math.min(1, (t - a) / (b - a))); }
     /* the way of a chain that has come e past the end of the tunnel: through the membrane, down, and then to one side */
@@ -1175,7 +1182,8 @@ h1::after { content: none; }
           if (k < SIG) {                                                  // the signal stays in the wall of the channel, its front end towards the cytosol, until it is cut off and taken apart
             w = o.r || trans ? ramp(9, 15, o.made) : inn; a += (o.a + side * (0.05 + 0.24 * cut) + 0.022 * Math.sin(k * 1.75) - a) * w; y += (TOP + 0.045 - k * 0.031 - y) * w; c += (0.1 + 0.022 * Math.cos(k * 1.75) - c) * w; s *= 1 - ramp(27.5, 32, o.made);
           }
-          else { w = k < TWO ? (after ? last : ramp(0.2, 0.42, e) * out) : during ? ramp(0.2, 0.42, e) : ramp((NP - k) / (NP - TWO) * 0.5, 0.5 + (NP - k) / (NP - TWO) * 0.5, last); g = k < TWO ? h0 : h1; o.fold[k < TWO ? 0 : 1] += w / (k < TWO ? TWO - SIG : NP - TWO); a += (g[0] + knot[k][0] - a) * w; y += (g[1] + knot[k][1] - y) * w; c += (g[2] + knot[k][2] - c) * w; s += 0.011 * w; }
+          else { w = k < TWO ? (after ? last : ramp(0.2, 0.42, e) * out) : during ? ramp(0.2, 0.42, e) : ramp((NP - k) / (NP - TWO) * 0.5, 0.5 + (NP - k) / (NP - TWO) * 0.5, last); g = k < TWO ? h0 : h1; o.fold[k < TWO ? 0 : 1] += w / (k < TWO ? TWO - SIG : NP - TWO); a += (g[0] + knot[k][0] - a) * w; y += (g[1] + knot[k][1] - y) * w; c += (g[2] + knot[k][2] - c) * w; s += 0.011 * w;
+            if (mixed && last > 0) { g = final(o.r, k); a += (o.a + g[0] - a) * last; y += (g[1] + 0.008 * Math.sin(time * 1.2 + o.r) - y) * last; c += (g[2] - c) * last; } }
           at(a, y, c, o.pos[k]); w = show * Math.max(0, Math.min(1, o.made - k)) * (o.r && !trans ? ramp(0.4, 0.9, o.here) : 1); o.beads.ball(k, o.pos[k], s * w);
           if (k) o.thread.rod(k - 1, o.pos[k - 1], o.pos[k], k === SIG && cut > 0.02 ? 0 : 0.016 * w * (k < SIG ? 1 - ramp(27.5, 32, o.made) : 1));
         }
@@ -1194,7 +1202,7 @@ h1::after { content: none; }
       state: function () {
         function h(p) { return p.clone().sub(st.mid).dot(up); } function wide(l) { var m = l[Math.floor(l.length / 2)]; return Math.max.apply(null, l.map(function (p) { return p.distanceTo(m); })); }
         var A = team[0], B = team[1], all = [], rna = message[0].node.concat(trans ? message[1].node : [], mixed ? message[2].node : []); team.forEach(function (o) { all = all.concat(o.pos.slice(0, Math.floor(o.made))); });
-        return { message: Math.min.apply(null, rna.map(h)), signal: [h(A.pos[0]), h(A.pos[SIG - 1])], messages: mixed ? 3 : trans ? 2 : 1, fold: team.map(function (o) { return o.fold; }), first: h(A.pos[SIG]), above: TOP, below: TOP - THICK, long: NP, made: team.map(function (o) { return o.made; }), here: team.map(function (o) { return o.here * (1 - o.off); }), srp: srp.scale.x > 0.01 ? h(srp.position) : 9,
+        return { message: Math.min.apply(null, rna.map(h)), signal: [h(A.pos[0]), h(A.pos[SIG - 1])], messages: mixed ? 3 : trans ? 2 : 1, tall: team.map(function (o) { var y = o.pos.slice(SIG).map(h); return Math.max.apply(null, y) - Math.min.apply(null, y); }), fold: team.map(function (o) { return o.fold; }), first: h(A.pos[SIG]), above: TOP, below: TOP - THICK, long: NP, made: team.map(function (o) { return o.made; }), here: team.map(function (o) { return o.here * (1 - o.off); }), srp: srp.scale.x > 0.01 ? h(srp.position) : 9,
           size: wide(A.pos.slice(SIG, TWO)), size2: wide(A.pos.slice(TWO)), apart: A.hub[0].distanceTo(B.hub[0]), lowest: all.length ? Math.min.apply(null, all.map(h)) : 0, bad: all.concat(rna).some(function (n) { return !isFinite(n.x + n.y + n.z); }) };
       } };
   };
