@@ -1,0 +1,41 @@
+"""A visit in headless Chrome: python3 test/walk.py phone, desktop, or nowebgl."""
+import sys
+from playwright.sync_api import sync_playwright
+from common import serve, chrome, PAGE
+mode = sys.argv[1] if len(sys.argv) > 1 else 'desktop'; fails = []; n = [0]
+def ok(c, name, extra=''):
+    n[0] += 1
+    if not c: fails.append(name); print('FAIL', name, extra)
+with sync_playwright() as pw:
+    b = chrome(pw); p = b.new_context(viewport={'width': 390, 'height': 844} if mode == 'phone' else {'width': 1000, 'height': 640}, reduced_motion='reduce').new_page(); errs = []
+    p.on('console', lambda m: m.type == 'error' and errs.append(m.text)); p.on('pageerror', lambda e: errs.append('uncaught: ' + str(e)))
+    p.route('**/*', serve); p.set_default_timeout(60000)
+    if mode == 'nowebgl': p.add_init_script("HTMLCanvasElement.prototype.getContext = () => null;")
+    p.goto(PAGE); ids = p.evaluate('Object.keys(Words.WORDS)')
+    ok(ids and set(ids) == set(p.evaluate('Anatomy.IDS')), 'every element has a text, and every text an element')
+    ok(p.evaluate('Object.values(Words.WORDS).every(w => w.name && w.text && w.see && w.group)'), 'no text is empty')
+    if mode == 'nowebgl':
+        p.wait_for_selector('#fail:not([hidden])'); p.get_by_role('button', name='Golgi apparatus').click()
+        ok('sorting office' in p.locator('#card').inner_text(), 'the texts can be read without the 3D view'); errs = [e for e in errs if 'WebGL' not in e]
+    else:
+        p.wait_for_function('window.Cell'); p.evaluate('Cell.view.lock(3)'); p.wait_for_timeout(500)
+        ok(set(p.evaluate('Object.keys(Cell.view.anchors)')) == set(ids), 'every element has a place for the camera')
+        ok(p.locator('#labels span:visible').count() >= 4, 'names stand on the model')
+        near = p.evaluate("Cell.view.nearest('microtubule')"); ok(near > 3.4, 'no microtubule runs through the nucleus', near)
+        for i in ids:
+            p.evaluate('Cell.choose("%s")' % i); p.wait_for_timeout(60)
+            seen = p.evaluate('Cell.view.census()'); ok(seen.get(i, 0) >= 60, 'the camera shows ' + i, seen)
+            ok(p.locator('#card h2').inner_text() == p.evaluate('Words.WORDS["%s"].name' % i), 'the card tells about ' + i)
+        ok(p.evaluate('location.hash') == '#' + ids[-1], 'the address follows')
+        p.locator('#tHome').click(); p.wait_for_timeout(200); q = p.evaluate("Cell.view.screen('nucleus')")
+        p.mouse.click(q['x'], q['y']); p.wait_for_timeout(200); ok(p.evaluate('Cell.state().sel') in ('nucleus', 'chromatin', 'nucleolus', 'pore'), 'a tap on the nucleus opens its card', p.evaluate('Cell.state().sel'))
+        p.locator('#tHome').click(); t = p.evaluate('Cell.view.cam.turn'); p.mouse.move(150, 200); p.mouse.down(); p.mouse.move(230, 210, steps=4); p.mouse.up(); ok(abs(p.evaluate('Cell.view.cam.turn') - t) > 0.2, 'a drag turns the cell'); ok(p.evaluate('Cell.state().sel') is None, 'and chooses nothing')
+        r = p.evaluate("(() => { const b = [...document.querySelectorAll('#labels span')].find(s => !s.hidden && s.textContent === 'Mitochondria').getBoundingClientRect(); return [b.x + b.width / 2, b.y + 8]; })()")
+        p.mouse.click(*r); p.wait_for_timeout(200); ok(p.evaluate('Cell.state().sel') == 'mito', 'a tap on a name chooses its part'); p.locator('#tHome').click(); p.wait_for_timeout(200)
+        d = p.evaluate('Cell.view.cam.d'); p.mouse.move(150, 200); p.mouse.wheel(0, -100); p.wait_for_timeout(200); ok(p.evaluate('Cell.view.cam.d') < d, 'the wheel zooms in')
+        p.locator('#tOpen').click(); p.wait_for_timeout(300); ok(p.evaluate("Cell.view.at(Cell.view.screen('nucleus').x, Cell.view.screen('nucleus').y)") == 'membrane', 'the closed cell hides the nucleus'); ok(p.locator('#labels span:visible').count() == 0, 'and the names')
+        p.get_by_role('button', name='Plasma membrane').click(); ok(p.evaluate('Cell.state().open'), 'choosing a part opens the cell again')
+        ok(p.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'nothing is wider than the screen')
+        small = p.evaluate("[...document.querySelectorAll('#card button, #tools button')].filter(b => b.offsetHeight && b.offsetHeight < 36).length"); ok(small == 0, 'buttons are at least 36 px high')
+    ok(not errs, 'no errors in the console', errs[:3]); b.close()
+print('FAILED: ' + ', '.join(fails) if fails else 'walk %s: all %d checks passed' % (mode, n[0])); sys.exit(1 if fails else 0)
