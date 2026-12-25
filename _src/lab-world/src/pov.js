@@ -322,7 +322,7 @@
       path.forEach(function (d) { x += DIRS[d][0]; y += DIRS[d][1]; all.push([x + 0.5, y + 0.5]); });
       if (q && path.length) { var end = aim(q, x + 0.5, y + 0.5); if (end) all[all.length - 1] = [end.x, end.z]; }   // to where one sees it well
       while (i < all.length - 1) { for (j = all.length - 1; j > i + 1 && !clear(all[i], all[j]); j--); out.push(all[j]); i = j; }
-      rest(); walk = { to: out, then: then || null, all: all };
+      rest(); walk = { to: out, then: then || null, all: all, q: q };
       if (o.calm()) { all.some(function (p) { if (refused(p[0], p[1])) return walk = null, o.blocked(), true; me.x = p[0]; me.z = p[1]; return false; }); o.moved(); if (walk) arrive(); }
       wake();
     }
@@ -356,12 +356,14 @@
     }
     function eye() { return [me.x + Math.sin(me.yaw) * back, me.z + Math.cos(me.yaw) * back]; }
     function step(dt) {
-      var calm = o.calm(), go = 0, side = 0, turn = 0, moved = 0;
+      var calm = o.calm(), go = 0, side = 0, turn = 0, moved = 0, wall = false;
       if (walk) {
         var to = walk.to[0];
         if (!to) arrive();
         else {
-          var dx = to[0] - me.x, dz = to[1] - me.z, l = Math.hypot(dx, dz), want = Math.atan2(-dx, -dz), off = round(want - me.yaw), left = l;
+          var dx = to[0] - me.x, dz = to[1] - me.z, l = Math.hypot(dx, dz), want = Math.atan2(-dx, -dz), eyes = walk.q && walk.to.length < 2 && aim(walk.q, me.x, me.z, true);
+          if (eyes && Math.abs(round(want - eyes.yaw)) > 1.2) want = eyes.yaw;   // the last steps lead back from the thing: the eyes stay on it
+          var off = round(want - me.yaw), left = l;
           for (var i = 1; i < walk.to.length; i++) left += Math.hypot(walk.to[i][0] - walk.to[i - 1][0], walk.to[i][1] - walk.to[i - 1][1]);
           if (l > 0.15) me.yaw = round(me.yaw + off * (1 - Math.exp(-7 * dt)));
           var v = Math.min(SPEED + left * 0.12, 5) * Math.max(0.12, 1 - Math.abs(off) * 0.75) * Math.min(1, 0.25 + left), s = Math.min(l, v * dt * pace);
@@ -375,7 +377,7 @@
       }
       if (owed.go) {
         var g = calm ? owed.go : Math.sign(owed.go) * Math.min(Math.abs(owed.go), SPEED * dt); owed.go -= g; moved += move(-Math.sin(me.yaw) * g, -Math.cos(me.yaw) * g);
-        if (!owed.go && owed.at && Math.hypot(me.x - owed.at[0], me.z - owed.at[1]) < 0.15) o.stuck(); if (!owed.go) owed.at = null;
+        if (!owed.go && owed.at && Math.hypot(me.x - owed.at[0], me.z - owed.at[1]) < 0.15) wall = true; if (!owed.go) owed.at = null;
       }
       if (owed.turn) { var r = calm ? owed.turn : Math.sign(owed.turn) * Math.min(Math.abs(owed.turn), TURN * 1.4 * dt); owed.turn -= r; me.yaw = round(me.yaw + r); }
       if (go || side || turn) {
@@ -383,7 +385,7 @@
         me.yaw = round(me.yaw + turn * TURN * pulse * dt); var n = Math.hypot(go, side) > 1 ? Math.hypot(go, side) : 1; go *= SPEED * dt / n; side *= SPEED * dt / n;
         moved += move(-Math.sin(me.yaw) * go + Math.cos(me.yaw) * side, -Math.cos(me.yaw) * go - Math.sin(me.yaw) * side);
         if (go) me.pitch = near(me.pitch, -0.06, 1.5, dt);
-        stuck = go > 0 && moved < go * 0.25 ? stuck + dt : 0; if (stuck > 0.5) { stuck = -1e9; o.stuck(); }   // said once, until the key is lifted
+        stuck = go > 0 && moved < go * 0.25 ? stuck + dt : 0; if (stuck > 0.5) { stuck = -1e9; wall = true; }   // said once, until the key is lifted
       } else { pulse = 0.35; stuck = 0; }
       if (look) {
         look.t += dt; me.yaw = round(me.yaw + round(look.yaw - me.yaw) * (1 - Math.exp(-(look.slow || 9) * dt))); me.pitch = near(me.pitch, look.pitch, look.slow || 9, dt); me.x = near(me.x, look.x, 6, dt); me.z = near(me.z, look.z, 6, dt);
@@ -391,7 +393,8 @@
         if (look && look.t > 1.2) look = null;
       }
       steps += moved;
-      if (me.x !== told.x || me.z !== told.z || me.yaw !== told.yaw) { told = { x: me.x, z: me.z, yaw: me.yaw }; o.moved(); }   // whatever has moved or turned the student, the page has to know
+      if (me.x !== told.x || me.z !== told.z || me.yaw !== told.yaw) { told = { x: me.x, z: me.z, yaw: me.yaw }; o.moved(stuck < 0); }   // whatever has moved or turned the student, the page has to know. stuck < 0: only creeps along the wall it was just told about
+      if (wall) o.stuck();   // after that, or its line would be gone at once
       return moved > 0 || !!(go || side || turn || held.length || walk || look || owed.go || owed.turn);
     }
     function hold(list) {

@@ -41,7 +41,7 @@
         calm: calm, coat: function () { return saved.coat; }, blocked: refuse, veil: veil, state: stateOf,
         stuck: function () { if (!talk && !ahead()) remark('No way through here. Turn left or right.'); },
         reading: function () { return !!(talk || scene || $('panel').open); },
-        moved: function () { unpoint(); var at = pov.at(); me.x = at[0]; me.y = at[1]; me.dir = pov.direction(); status(); },
+        moved: function (creeps) { unpoint(); var at = pov.at(); me.x = at[0]; me.y = at[1]; me.dir = pov.direction(); if (!creeps) status(); },   // creeps: along a wall that has just been named
         lost: lost
       });
     }
@@ -309,7 +309,7 @@
     $('who').textContent = t.who; $('says').textContent = t.text[t.page]; $('says').scrollTop = 0;
     moves.textContent = '';
     if (!end) moves.append(el('button', { type: 'button', className: 'btn primary', textContent: 'Next', onclick: function () { t.page++; show(); } }));
-    if (end && t.link) moves.append(el('a', { className: 'btn primary', href: t.link.href, textContent: t.link.label, onclick: function () { if (t.gone) t.gone(); keepForTheWayBack(); } }));
+    if (end && t.link) moves.append(el('a', { className: 'btn primary', href: t.link.href, textContent: t.link.label, onclick: function () { if (t.gone) t.gone(); keepForTheWayBack(); }, onauxclick: function (e) { if (e.button === 1 && t.gone) t.gone(); } }));   // the middle button opens it in a tab of its own
     moves.append(el('button', { type: 'button', className: 'btn' + (end && !t.link ? ' primary' : ''), textContent: 'Close', onclick: function () { close(); } }));
     if (t.page) moves.append(el('button', { type: 'button', className: 'btn', textContent: 'Back', onclick: function () { t.page--; show(); } }));
     if (t.text.length > 1) moves.append(el('span', { className: 'small', textContent: (t.page + 1) + ' of ' + t.text.length }));
