@@ -137,18 +137,18 @@ body {
 .site .text > h2:first-child { margin-top: 0; }
 
 /* ---------- Landing page: the name, one picture, and the menu after a click ---------- */
-/* Where the virus stands and how large it is, read by landing.js. --x and --y: its middle, in percent of the picture. --wide and --tall: its size, at
+/* Where the virus stands and how large it is, read by landing.js. --virus-x and --virus-y: its middle, in percent of the picture. --virus-wide and --virus-tall: its size, at
    most so many percent of the picture's width and of its height. --angle: the way in which the noise gives way (0 is to the right, 90 is up);
    --reach: how long that way is. The four numbers declared here glide from one value to the next when the menu opens. */
-@property --x { syntax: '<number>'; inherits: true; initial-value: 59; }
-@property --y { syntax: '<number>'; inherits: true; initial-value: 50; }
-@property --wide { syntax: '<number>'; inherits: true; initial-value: 400; }
-@property --tall { syntax: '<number>'; inherits: true; initial-value: 124; }
+@property --virus-x { syntax: '<number>'; inherits: true; initial-value: 59; }
+@property --virus-y { syntax: '<number>'; inherits: true; initial-value: 50; }
+@property --virus-wide { syntax: '<number>'; inherits: true; initial-value: 400; }
+@property --virus-tall { syntax: '<number>'; inherits: true; initial-value: 124; }
 .landing { position: relative; min-height: 100vh; min-height: 100svh; overflow: hidden; background: var(--grey); cursor: pointer; -webkit-tap-highlight-color: transparent; }
 .landing.is-open { cursor: default; }
-.landing canvas { --x: 59; --y: 50; --wide: 400; --tall: 124; --angle: 0; --reach: 78; position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; --glide: 1.5s cubic-bezier(.4, 0, .1, 1); transition: opacity .6s, --x var(--glide), --y var(--glide), --wide var(--glide), --tall var(--glide); }
+.landing canvas { --virus-x: 59; --virus-y: 50; --virus-wide: 400; --virus-tall: 124; --angle: 0; --reach: 78; position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; --glide: 1.5s cubic-bezier(.4, 0, .1, 1); transition: opacity .6s, --virus-x var(--glide), --virus-y var(--glide), --virus-wide var(--glide), --virus-tall var(--glide); }
 .landing canvas.is-drawn { opacity: 1; }
-.landing.is-open canvas { --x: 73; }
+.landing.is-open canvas { --virus-x: 73; }
 /* only without WebGL or without JavaScript */
 .landing .still { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 100% 50%; }
 .landing h1, .landing nav { z-index: 1; }
@@ -170,11 +170,11 @@ body {
 .landing nav a:hover { text-decoration: none; color: var(--accent); }
 .landing.is-open nav a { opacity: 1; transform: none; transition-delay: calc(.55s + var(--n, 0) * .08s); }
 .landing nav a:nth-child(2) { --n: 1; } .landing nav a:nth-child(3) { --n: 2; } .landing nav a:nth-child(4) { --n: 3; }
-@media (max-aspect-ratio: 3/2) { .landing.is-open canvas { --x: 80; --tall: 108; } }
+@media (max-aspect-ratio: 3/2) { .landing.is-open canvas { --virus-x: 80; --virus-tall: 108; } }
 /* upright screens: the virus above, the words below; once open it stands between the name and the menu */
 @media (max-aspect-ratio: 1/1) {
-  .landing canvas { --x: 56; --y: 38; --wide: 138; --tall: 120; --angle: 52; --reach: 74; }
-  .landing.is-open canvas { --x: 60; --y: 40; --tall: 59; }
+  .landing canvas { --virus-x: 56; --virus-y: 38; --virus-wide: 138; --virus-tall: 120; --angle: 52; --reach: 74; }
+  .landing.is-open canvas { --virus-x: 60; --virus-y: 40; --virus-tall: 59; }
   .landing .still { inset: 12% 0 41%; height: 47%; object-position: 50% 50%; }
   .landing h1 { font-size: 11.9vw; }
   .landing nav a { font-size: clamp(34px, min(11vw, 6vh), 92px); }

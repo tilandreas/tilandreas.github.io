@@ -104,7 +104,7 @@
       if (!W || !H) return;
       if (cv.width !== W || cv.height !== H) { cv.width = W; cv.height = H; }
       var css = getComputedStyle(cv), value = function (k) { return parseFloat(css.getPropertyValue(k)); };
-      var x = value('--x') / 100 * w, y = h - value('--y') / 100 * h, wide = Math.min(value('--wide') / 100 * w, value('--tall') / 100 * h);
+      var x = value('--virus-x') / 100 * w, y = h - value('--virus-y') / 100 * h, wide = Math.min(value('--virus-wide') / 100 * w, value('--virus-tall') / 100 * h);
       var place = [2 * x / w - 1, 2 * y / h - 1, wide / 165 / w, wide / 165 / h];
       gl.viewport(0, 0, W, H);
       gl.clearColor(207 / 255, 207 / 255, 204 / 255, 1);
