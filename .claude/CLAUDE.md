@@ -7,15 +7,29 @@ Static site for soerensenlab.com, served by GitHub Pages from the `main` branch 
   root (`index.html`, `research.html`, `virtual-lab.html`, `about.html`) hold only their front matter and
   their own content. Their file names are their web addresses.
 - `_layouts/base.html` is the `<head>` of every page. `_layouts/page.html` adds the header, the title and
-  the footer, and is the default layout; `index.html` uses `base`. The menu is `_data/navigation.yml`, and
-  the contact footer of About us is `_includes/contact.html`.
-- Styles are classes in `assets/css/site.css`, not inline; `assets/css/landing.css` is for `index.html`
-  only. Scripts, fonts, images and the landing video are in the other folders under `assets/`.
-- Look: the colours are CSS variables at the top of `site.css`: `--navy` `#0c2f38`, `--teal` `#0b5a6e`,
-  `--link` `#0b7485`, `--gold` `#e3b341`, `--ink` `#16242e`, `--ink-soft` `#51606b`, `--line` `#cbd5da`,
-  `--footer-text` `#9fb6bc`, and the backgrounds `--bg-white` `#ffffff`, `--bg-pale` `#f4f7f8` and
-  `--bg-mist` `#e7edf0`. Font Outfit, served from this repository. Page titles are uppercase with a short
-  gold rule under them.
+  the footer from `_includes/`, and is the layout of every page but the landing page, which uses `base` alone.
+  The contact block of About us shows what is filled in in `_data/contact.yml`, and nothing while that is empty.
+- The menu is `_data/navigation.yml`. An entry with `landing_only: true` stands on the landing page alone; an entry
+  with `file:` appears by itself once that file is on the site. The 3D cell has both.
+- What the owner wants (25 December 2026): landing page, Research, Virtual lab and About us as separate pages. The
+  landing page shows no text but "Sørensen lab"; a click brings the menu, with the 3D cell in it. Nothing to drag.
+- Styles are classes in `assets/css/site.css`, not inline, one file for every page. Its fonts, colours and base
+  also serve the tools under `virtual-lab/`; the rest is meant for the pages, so a tool must not use its class names.
+- The opening is `assets/js/landing.js`: plain WebGL 2, no library. It draws the virus of `assets/models/capsid.bin`
+  60 times and lays a simulated micrograph over it, which a click clears. Place and size of the virus stand in
+  `site.css` under `.landing canvas`. It must keep working by keyboard, with reduced motion (nothing moves), without
+  WebGL (a still picture) and without JavaScript (the menu is open).
+- Look ("Micrograph", chosen by the owner in December 2026): the colours are CSS variables at the top of
+  `site.css`: `--grey` `#cfcfcc` under every picture, `--paper` `#f1f1ee` for reading, `--black` `#121311`,
+  `--quiet` `#4a4c49` and one accent, `--accent` `#2f4bff`, for the part being studied. The accent is a field,
+  a line or a focus ring; as text only large, in the menu of the landing page. Font Archivo, served from this
+  repository: headlines wide (119%) and in sentence case. No capitals, bars under titles, round pictures, shadows
+  or gradients. Write `text-decoration-thickness` on its own: Safari before 26.2 drops `underline 3px`.
+- The structures are real entries of the Protein Data Bank, drawn by `_src/pictures/`; read its `README.md`
+  before you change or add one. They are other groups' work and stand in for the lab's own: caption each with
+  "Structure by", its paper and its entry, and never word it as if the lab had solved it. Entry 37YC holds only the
+  variable domains of the antibody fragments. The landing page has no caption, so the last caption of the Research
+  page credits its picture and says that the micrograph is simulated: keep that sentence.
 - Files and folders whose names start with `_` or `.` are not published, and `_config.yml` has no
   `include:` that changes this. That is why sources live under `_src/` and these notes under `.claude/`.
 - A file without front matter is copied to the site as it is. The built pages under `virtual-lab/` depend
@@ -28,8 +42,15 @@ Static site for soerensenlab.com, served by GitHub Pages from the `main` branch 
 
 Practice tools that let students try a technique before they stand at the bench. Each tool is one static
 page under `virtual-lab/`, with its sources under `_src/`. The menu's Virtual lab page is `virtual-lab.html`
-in the root, which is separate from that folder. It lists the tools: one `<div class="resource">`
-per tool, with a link and a short description.
+in the root, which is separate from that folder. It lists the tools: one `<article class="bench">`
+per tool, with a picture (4:3), a link and a short description.
+
+The owner is working on a third tool, the cell in 3D (`virtual-lab/cell-3d/`). As soon as that page is on the site,
+its entry shows up by itself in the menu of the landing page and in `virtual-lab.html`; a `#` before its line in
+`_data/navigation.yml` holds both back. What is left to do then: check its text there, take a new picture
+(`assets/images/tool-cell-3d.webp`, 1440 by 1080, shows a first version), and give the page the site's look, Archivo in
+place of Outfit and the accent in place of gold. Outfit stays in `site.css` and `assets/fonts/` only for that page;
+remove both when it has moved.
 
 ## Lab world
 
@@ -89,10 +110,10 @@ request, and look at the page in a browser as well (add `shots` to a `walk.py` c
 Never edit `virtual-lab/fplc-3d/index.html` by hand. Change `_src/fplc-3d/src/`, rebuild, and commit the
 sources and the built files together.
 
-The page brings its own header and styles. From the site it uses `assets/css/site.css` (for the font) and
-`assets/images/favicon.svg`; `build.py` holds both paths, so change them there if those files move. Its own
-colour variables come after `site.css` and win over it: here `--teal` is `#0b7485`, which the site calls
-`--link`, and `--deep` is the site's `--navy`.
+The page brings its own header and styles, with the site's look. From the site it uses `assets/css/site.css` (for the
+font) and `assets/images/favicon.svg`; `build.py` holds both paths, so change them there if those files move. It keeps
+its own small set of colour variables, because the version for a Claude artifact is built without `site.css`: when a
+colour of the site changes, change it in `src/page.html` as well.
 
 ### Rules for this trainer
 

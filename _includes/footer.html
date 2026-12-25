@@ -1,0 +1,12 @@
+<footer class="site-footer">
+{%- if page.contact %}{% include contact.html %}{% endif %}
+<div class="footer-row">
+<a href="index.html" class="site-name">{{ site.title }}</a>
+<nav aria-label="Footer">
+{%- for item in site.data.navigation %}{% unless item.landing_only %}
+<a href="{{ item.url }}">{{ item.title }}</a>
+{%- endunless %}{% endfor %}
+</nav>
+<p class="copyright">© {{ site.copyright_year }} {{ site.title }}</p>
+</div>
+</footer>
