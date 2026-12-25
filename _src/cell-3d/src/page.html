@@ -34,12 +34,20 @@ h1::after { content: none; }
 #bubble .x { position: absolute; right: 4px; top: 4px; width: 40px; height: 40px; border-radius: 20px; font-size: 22px; line-height: 1; color: #51606b; }
 #bubble .x:hover { color: #10262c; background: #e3ecee; }
 #bubble .how { display: block; min-height: 42px; margin: 11px 0 3px; padding: 8px 16px; border-radius: 21px; background: #0b5a6e; color: #fff; font-size: 16px; font-weight: 500; }
-#bubble .how:hover { background: #0c2f38; }
+#bubble .how + .how { background: none; color: #0b5a6e; box-shadow: inset 0 0 0 1.5px #a9c3ca; margin-top: 7px; }
+#bubble .how:hover, #bubble .how + .how:hover { color: #fff; background: #0c2f38; }
 #bubble .dots { display: flex; margin: 6px 0 -10px -11px; } #bubble .dots button { width: 32px; height: 36px; display: grid; place-content: center; }
 #bubble .dots button::before { content: ''; width: 9px; height: 9px; border-radius: 5px; background: #b4c5ca; } #bubble .dots button[aria-current]::before { width: 20px; background: #0b7485; }
 #bubble.pop { animation: pop .28s cubic-bezier(.3, 1.5, .6, 1); }
 @keyframes pop { from { opacity: 0; scale: .82; } }
 @media (prefers-reduced-motion: reduce) { #bubble.pop { animation: none; } }
+/* the arrow that says where to begin */
+#start { position: fixed; left: 0; top: 0; padding: 8px 15px 9px; min-height: 40px; border-radius: 20px; background: var(--gold); color: #182226; font-size: 16px; font-weight: 600; line-height: 1.2; white-space: nowrap; box-shadow: 0 6px 22px rgba(2, 14, 18, .5); }
+#start::after { content: ''; position: absolute; left: 50%; top: calc(100% - 2px); margin-left: -11px; border: 11px solid transparent; border-top: 15px solid var(--gold); border-bottom: 0; }
+#start { animation: nod 1.5s ease-in-out infinite; }
+#start:hover { background: #efc35a; } #start:hover::after { border-top-color: #efc35a; }
+@keyframes nod { 50% { margin-top: -9px; } }
+@media (prefers-reduced-motion: reduce) { #start { animation: none; } }
 #list { position: fixed; left: 18px; bottom: 70px; width: min(430px, calc(100vw - 20px)); max-height: calc(100% - 140px); overflow-y: auto; overscroll-behavior: contain; background: var(--card); border: 1px solid var(--edge); border-radius: 14px; padding: 16px; }
 #list p { margin: 14px 0 0; font-size: 14px; line-height: 1.45; color: var(--soft); max-width: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 7px; }
@@ -80,6 +88,7 @@ h1::after { content: none; }
 <button type="button" id="tOut" aria-label="Zoom out">−</button>
 </div>
 <div id="list" role="group" aria-label="Parts of the cell" hidden></div>
+<button type="button" id="start" hidden>Start here</button>
 <section id="bubble" aria-label="About this part" hidden></section>
 <!--THREE-->
 <script>
@@ -92,7 +101,13 @@ h1::after { content: none; }
 /*VIEW*/
 </script>
 <script>
+/*FILM*/
+</script>
+<script>
 /*NUCLEUS*/
+</script>
+<script>
+/*RER*/
 </script>
 <script>
 /*WORDS*/

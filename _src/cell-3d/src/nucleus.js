@@ -5,9 +5,7 @@
    (in a cell much of that happens during the copying). */
 (function (root) {
   'use strict';
-  var T = root.THREE, S = root.Shapes, A = root.Anatomy, rgb = S.rgb, mix = S.mix, PI2 = 6.283185;
-  function V(x, y, z) { return new T.Vector3(x, y, z); }
-  function ramp(a, b, t) { t = Math.max(0, Math.min(1, (t - a) / (b - a))); return t * t * (3 - 2 * t); }
+  var T = root.THREE, S = root.Shapes, A = root.Anatomy, F = root.Film, V = F.V, ramp = F.ramp, rgb = S.rgb, PI2 = 6.283185;
   var COL = { back: [rgb(0xe9eef7), rgb(0xaec3ea)], base: [0xe0a24f, 0x5fae8c, 0xc9637f, 0x6f8fd6].map(rgb), histone: [rgb(0xd48a6a), rgb(0xe0b06d)], pol: rgb(0x58b3a4), exon: rgb(0xf2b13c), intron: rgb(0x8d97ad),
     tail: rgb(0xf7dfa0), cap: rgb(0xe8574a), splice: rgb(0xb98ae0), guide: rgb(0x7fc46a), pore: rgb(0xb9bfe6) };
 
@@ -18,33 +16,8 @@
     { at: 15.4, still: 18.3, text: 'The messenger RNA leaves through a pore.' }
   ], LONG = 22.5;
 
-  /* many rods or balls whose places change with every picture */
-  function Rods(n, geo, mat, col) {
-    var list = [], i; for (i = 0; i < n; i++) list.push({ p: V(0, 0, 0), s: 1e-4, col: typeof col === 'function' ? col(i) : col });
-    var m = S.copies(geo, mat, list), a = m.instanceMatrix.array; this.mesh = m; m.instanceMatrix.setUsage(T.DynamicDrawUsage);
-    this.rod = function (i, p, q, r) {
-      var dx = q.x - p.x, dy = q.y - p.y, dz = q.z - p.z, l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-5, k = i * 16; r = Math.max(r, 1e-4);
-      var ux = dx / l, uy = dy / l, uz = dz / l, ax, ay, az, n; if (Math.abs(uy) < 0.9) { ax = uz; ay = 0; az = -ux; } else { ax = 0; ay = -uz; az = uy; }
-      n = Math.sqrt(ax * ax + ay * ay + az * az); ax /= n; ay /= n; az /= n; var bx = ay * uz - az * uy, by = az * ux - ax * uz, bz = ax * uy - ay * ux, h = l * 1.18;
-      a[k] = ax * r; a[k + 1] = ay * r; a[k + 2] = az * r; a[k + 4] = dx / l * h; a[k + 5] = dy / l * h; a[k + 6] = dz / l * h; a[k + 8] = bx * r; a[k + 9] = by * r; a[k + 10] = bz * r;
-      a[k + 12] = (p.x + q.x) / 2; a[k + 13] = (p.y + q.y) / 2; a[k + 14] = (p.z + q.z) / 2;
-    };
-    this.ball = function (i, p, r) { var k = i * 16; r = Math.max(r, 1e-4); a[k] = a[k + 5] = a[k + 10] = r; a[k + 1] = a[k + 2] = a[k + 4] = a[k + 6] = a[k + 8] = a[k + 9] = 0; a[k + 12] = p.x; a[k + 13] = p.y; a[k + 14] = p.z; };
-    this.done = function () { m.instanceMatrix.needsUpdate = true; };
-  }
-
   function make(mat) {
-    /* the stage: right, up and towards the visitor */
-    var front = A.LOOK, right = V(0, 1, 0).cross(front).normalize(), up = front.clone().cross(right), mid = A.NUCLEUS.clone().addScaledVector(front, 1.55), objects = [];
-    function at(a, b, c, out) { return (out || V(0, 0, 0)).set(mid.x + right.x * a + up.x * b + front.x * c, mid.y + right.y * a + up.y * b + front.y * c, mid.z + right.z * a + up.z * b + front.z * c); }
-    function add(m, late) { m.frustumCulled = false; m.visible = false; if (late) m.renderOrder = 2; objects.push(m); return m; }
-    function skin(o) { o.show = true; o.bump = 0; return mat('nucleus', o); }
-    function rods(n, col, wet) { var r = new Rods(n, new T.CylinderGeometry(1, 1, 1, 7, 1, true), skin({ copies: true, wet: wet || 0.5 }), col); add(r.mesh); return r; }
-    function balls(n, col, detail, rough) { var r = new Rods(n, S.pebble(detail, rough), skin({ copies: true, wet: 0.6 }), col); add(r.mesh); return r; }
-    function blob(col, lumps, glass, seed) {
-      var b = new S.Builder(), rnd = S.Random(seed); lumps.forEach(function (l) { b.ball(V(l[0], l[1], l[2]), l[3], mix(col, [1, 1, 1], rnd() * 0.18), 0.2, 22); });
-      var m = new T.Mesh(b.geometry(), skin(glass ? { glass: glass, wet: 0.9 } : { wet: 0.6 })); return add(m, !!glass);
-    }
+    var front = A.LOOK, st = F.stage(mat, 'nucleus', front, A.NUCLEUS.clone().addScaledVector(front, 1.55)), right = st.right, up = st.up, mid = st.mid, at = st.at, rods = st.rods, balls = st.balls, blob = st.blob, objects = st.objects;
 
     /* ---------------------------------------------------------------- the pore, cut in half by the opening. It is always there. */
     var P = null; [[V(0, 1, 1), V(1, 0, 0)], [V(1, 0, 1), V(0, 1, 0)], [V(1, 1, 0), V(0, 0, 1)]].forEach(function (e) {
@@ -141,11 +114,11 @@
       knife.forEach(function (m, k) { var b = k ? ramp(12.3, 12.8, t) * (1 - ramp(14.1, 14.7, t)) : ramp(11.2, 11.7, t) * (1 - ramp(13.0, 13.6, t)); m.position.copy(node[first[k + 1] - 1]).addScaledVector(up, 0.02 + 0.3 * (1 - b)); m.quaternion.copy(face); m.scale.setScalar(Math.max(1e-3, b * 0.95)); });
       return h;
     }
-    var face = new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(right, up, front)), spin = new T.Quaternion(), Z = V(0, 0, 1);
+    var face = st.face, spin = new T.Quaternion(), Z = V(0, 0, 1);
 
     var focus = V(0, 0, 0), head = 0;
     return {
-      steps: STEPS, long: LONG, objects: objects, fixed: fixed, view: { p: at(0, -0.78, 0.5), r: 2.05, turn: Math.atan2(front.x, front.z), tilt: Math.acos(front.y) },
+      next: { id: 'rer', text: 'Continue to the ER' }, steps: STEPS, long: LONG, objects: objects, fixed: fixed, view: { p: at(0, -0.78, 0.5), r: 2.05, turn: Math.atan2(front.x, front.z), tilt: Math.acos(front.y) },
       /* the picture at the time t; time only makes loose things sway */
       set: function (t, time) {
         var size = ramp(0, 0.7, t) * (1 - ramp(LONG - 0.7, LONG, t)), on = ramp(3.5, 4.4, t) * (1 - ramp(10.9, 12, t)), x = -1.15 + 2.2 * Math.max(0, Math.min(1, (t - 4.5) / 6.4));
@@ -159,5 +132,5 @@
       state: function () { return { size: rna.mesh.count, inside: node[0].distanceTo(A.NUCLEUS), gate: Math.min.apply(null, node.map(function (n) { return n.distanceTo(P.at); })), end: node[NRNA - 1].distanceTo(A.NUCLEUS), bad: node.some(function (n) { return !isFinite(n.x + n.y + n.z); }) }; }
     };
   }
-  root.Stories = { nucleus: make };
+  root.Stories.nucleus = make;
 })(typeof self !== 'undefined' ? self : this);

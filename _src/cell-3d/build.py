@@ -17,7 +17,7 @@ SEARCH = 'A 3D model of an animal cell, cut open. Turn and zoom the cell, and ta
 ABOUT = 'A 3D model of an animal cell: turn it, zoom in and tap a part to see what it does.'
 
 page = (root / 'src' / 'page.html').read_text(encoding='utf-8')
-for name in ('shapes', 'anatomy', 'view', 'nucleus', 'words', 'app'):
+for name in ('shapes', 'anatomy', 'view', 'film', 'nucleus', 'rer', 'words', 'app'):
     code = (root / 'src' / (name + '.js')).read_text(encoding='utf-8')
     mark = '/*%s*/' % name.upper()
     assert '</script' not in code.lower(), name + ' must not contain a closing script tag'

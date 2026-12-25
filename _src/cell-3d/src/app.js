@@ -30,7 +30,10 @@
     film = view && view.story(sel); step = -1; dots = [];
     if (film && on) {
       var row = el('div', '', 'dots'); film.steps.forEach(function (s, i) { var d = el('button', '', '', function () { playFrom(i); }); d.setAttribute('aria-label', 'Step ' + (i + 1) + ': ' + s.text); row.appendChild(d); dots.push(d); }); b.appendChild(row);
-    } else if (film) b.appendChild(el('button', seen[sel] ? 'See it again' : 'See how it works', 'how', function () { wantFocus = true; playFrom(0); bubble(true); }));
+    } else if (film) {
+      if (seen[sel] && film.next) b.appendChild(el('button', film.next.text, 'how', function () { choose(film.next.id, true); }));
+      b.appendChild(el('button', seen[sel] ? 'See it again' : 'See how it works', 'how', function () { wantFocus = true; playFrom(0); bubble(true); }));
+    }
     b.hidden = false; box = [b.offsetWidth, b.offsetHeight]; b.hidden = !!view;
     if (!view) b.style.transform = 'translate(' + (window.innerWidth - box[0]) / 2 + 'px,160px)';
   }
@@ -46,6 +49,13 @@
     if (n === step) return; step = n; $('bubble').querySelector('p').textContent = film.steps[n].text;
     dots.forEach(function (d, k) { if (k === n) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current'); });
     var b = $('bubble'), h = b.hidden; b.hidden = false; box = [b.offsetWidth, b.offsetHeight]; b.hidden = h;
+  }
+  /* the arrow in the whole cell: it points at the first part of the route whose film has not been seen */
+  var ROUTE = ['nucleus', 'rer'];
+  function guide() {
+    var s = $('start'), id = ROUTE.filter(function (r) { return !seen[r]; })[0], p = !sel && open && id && !view.busy() && view.opened() && view.screen(id), text = id === ROUTE[0] ? 'Start here' : 'Continue here';
+    s.hidden = !p; if (!p) return; if (s.textContent !== text) s.textContent = text; s.setAttribute('aria-label', text + ': ' + WORDS[id].name); s.dataset.id = id;
+    s.style.transform = 'translate(' + (p.x - s.offsetWidth / 2).toFixed(1) + 'px,' + Math.max(48, p.y - p.r * 0.62 - s.offsetHeight - 10).toFixed(1) + 'px)';
   }
   function tall() { return window.innerWidth < 700; }
   /* It stands above the part on a phone and to the right of it on a wide screen, and follows the part when the cell turns. */
@@ -102,18 +112,23 @@ $('view').classList.toggle('hit', !!(id || (at && named(at))));
     $('load').hidden = true; view.setFree(area()); view.home(0); view.move(moving); press('tMove', moving);
     view.ended = function () { seen[sel] = true; leave(); };
     view.still = function () { moving = false; press('tMove', false); };
-    if (calm) view.open(true, true); else if (sel) { view.open(true, true); } else { view.home(0, 1.25); setTimeout(function () { view.open(true); view.home(2400); }, 700); }
+    if (calm) view.open(true, true); else if (sel) { view.open(true, true); } else { view.home(0, 1.25); setTimeout(function () { view.open(true); if (!sel) view.home(2400); }, 700); }
     if (sel) { view.pick(sel); view.go(sel, 0); }
     $('tList').onclick = function () { showList($('list').hidden); };
     document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (!$('list').hidden) showList(false); else if (sel) back(); });
     $('view').addEventListener('pointerdown', function () { showList(false); });
+    $('start').onclick = function () { choose(this.dataset.id, true); };
     $('tHome').onclick = function () { choose(null); }; $('tOpen').onclick = function () { setOpen(!open); };
     $('tNames').onclick = function () { names = !names; press('tNames', names); if (!names) tag(); label(); };
     $('tMove').onclick = function () { moving = !moving; press('tMove', moving); view.move(moving); };
     $('tIn').onclick = function () { view.zoom(0.7); }; $('tOut').onclick = function () { view.zoom(1.4); };
     var was = 0, sizeT = null;
     window.addEventListener('resize', function () { clearTimeout(sizeT); sizeT = setTimeout(function () { view.setFree(area()); view.resize(); if (sel) view.go(sel, 0); else view.home(0); }, 80); });
-    (function loop(now) { var dt = was ? Math.min(0.1, (now - was) / 1000) : 0; was = now; if (view.frame(now, dt)) { label(); advance(); follow(); } requestAnimationFrame(loop); })(performance.now());
+    (function loop(now) {
+      requestAnimationFrame(loop);                                      // first, so that one failed picture does not stop the next
+      var dt = was ? Math.max(0, Math.min(0.1, (now - was) / 1000)) : 0; was = now;   // the first time can lie before the start
+      if (view.frame(now, dt)) { label(); advance(); follow(); guide(); }
+    })(performance.now());
     window.Cell = { view: view, choose: choose, state: function () { return { sel: sel, open: open, names: names, moving: moving }; } };
   }
 

@@ -17,7 +17,7 @@
     'void main(){',
     ' vec4 p = vec4(position, 1.); vec3 n = normal; vec3 col = vec3(1.);',
     ' #ifdef USE_COLOR', ' col = color;', ' #endif',
-    ' #ifdef USE_INSTANCING', ' p = instanceMatrix * p; n = mat3(instanceMatrix) * (n / vec3(dot(instanceMatrix[0],instanceMatrix[0]), dot(instanceMatrix[1],instanceMatrix[1]), dot(instanceMatrix[2],instanceMatrix[2])));', ' #else', ' p = modelMatrix * p; n = mat3(modelMatrix) * n;', ' #endif',
+    ' #ifdef USE_INSTANCING', ' p = modelMatrix * instanceMatrix * p; n = mat3(modelMatrix) * mat3(instanceMatrix) * (n / vec3(dot(instanceMatrix[0],instanceMatrix[0]), dot(instanceMatrix[1],instanceMatrix[1]), dot(instanceMatrix[2],instanceMatrix[2])));', ' #else', ' p = modelMatrix * p; n = mat3(modelMatrix) * n;', ' #endif',
     ' #ifdef USE_INSTANCING_COLOR', ' col = instanceColor;', ' #endif',
     ' vO = p.xyz;',
     /* the whole cell drifts a little, everything together, so that nothing comes apart */
@@ -150,6 +150,7 @@
     }
     this.home = function (ms, d) { fly({ x: 0, y: -0.9, z: 0.2, d: reach(small ? 10 : 11.3, 7.6) * (d || 1), turn: 0.3, tilt: free && free.h > free.w * 1.2 ? 0.66 : 0.9 }, ms); };
     this.go = function (id, ms) { var a = cell.anchors[id]; if (a) fly({ x: a.p.x, y: a.p.y, z: a.p.z, d: reach(a.r, a.r), turn: a.turn, tilt: a.tilt }, ms); };
+    this.opened = function () { return shared.uOpen.value === 1; };
     this.busy = function () { return !!goal && goal.to.turn !== undefined; };
     /* play the film of a part from the time t; without a part, stop it */
     this.play = function (id, t, ms) {

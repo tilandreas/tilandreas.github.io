@@ -132,7 +132,7 @@ container stand.
   the work stands. Not yet listed in `virtual-lab.html`: its texts still need sources.
 - A realistic animal cell, cut open. Every element has an id in `src/anatomy.js`, a text in `src/words.js` and a place for the
   camera. It shares `three.min.js` with the FPLC trainer.
-- Commands, from `_src/cell-3d/`: `python3 build.py`, `python3 test/walk.py` with `phone`, `desktop` and `nowebgl`, and
+- Commands, from `_src/cell-3d/`: `python3 build.py`, `python3 test/walk.py` with `phone`, `desktop`, `nowebgl` and `live`, and
   `python3 test/shots.py` for pictures. Never edit the built page by hand.
 
 # Skerry Flight

@@ -24,6 +24,6 @@
     filament: { name: 'Intermediate filaments', text: 'Make the cell strong against pulling.' },
     cytosol: { name: 'Cytosol', text: 'The crowded fluid between the organelles.' }
   };
-  var NOTE = 'A typical animal cell. Small things are drawn much too large, and colours, shapes and numbers are illustrative. The texts are general textbook knowledge; sources will be added. The films are simplified: in a cell, for example, much of the RNA is processed while it is still being copied.';
+  var NOTE = 'A typical animal cell. Small things are drawn much too large, and colours, shapes and numbers are illustrative. The texts are general textbook knowledge; sources will be added. The films are simplified: in a cell, for example, much of the RNA is processed while it is still being copied, and a protein starts to fold on its way into the ER.';
   root.Words = { WORDS: WORDS, NOTE: NOTE };
 })(typeof self !== 'undefined' ? self : this);

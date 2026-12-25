@@ -1,4 +1,4 @@
-"""A visit in headless Chrome: python3 test/walk.py phone, desktop, or nowebgl."""
+"""A visit in headless Chrome: python3 test/walk.py phone, desktop, nowebgl, or live."""
 import sys
 from playwright.sync_api import sync_playwright
 from common import serve, chrome, PAGE
@@ -7,9 +7,11 @@ def ok(c, name, extra=''):
     n[0] += 1
     if not c: fails.append(name); print('FAIL', name, extra)
 with sync_playwright() as pw:
-    b = chrome(pw); p = b.new_context(viewport={'width': 390, 'height': 844} if mode == 'phone' else {'width': 1000, 'height': 640}, reduced_motion='reduce').new_page(); errs = []
+    b = chrome(pw); p = b.new_context(viewport={'width': 390, 'height': 844} if mode == 'phone' else {'width': 1000, 'height': 640}, reduced_motion='no-preference' if mode == 'live' else 'reduce').new_page(); errs = []
     p.on('console', lambda m: m.type == 'error' and errs.append(m.text)); p.on('pageerror', lambda e: errs.append('uncaught: ' + str(e)))
     p.route('**/*', serve); p.set_default_timeout(60000)
+    # some browsers give the first picture a time from before the page asked for it
+    p.add_init_script('const raf = window.requestAnimationFrame.bind(window); window.requestAnimationFrame = f => raf(t => f(t - 60));')
     if mode == 'nowebgl': p.add_init_script("HTMLCanvasElement.prototype.getContext = () => null;")
     p.goto(PAGE); ids = p.evaluate('Object.keys(Words.WORDS)')
     ok(ids and set(ids) == set(p.evaluate('Anatomy.IDS')), 'every element has a text, and every text an element')
@@ -17,6 +19,10 @@ with sync_playwright() as pw:
     if mode == 'nowebgl':
         p.wait_for_selector('#fail:not([hidden])'); p.locator('.chip', has_text='Golgi').click()
         ok('sorts them' in p.locator('#bubble').inner_text(), 'the texts can be read without the 3D view'); errs = [e for e in errs if 'WebGL' not in e]
+    elif mode == 'live':                                    # as a visitor meets it: with motion, and quick to tap
+        p.wait_for_function('window.Cell'); p.evaluate('Cell.view.lock(3)'); p.evaluate('Cell.choose("nucleus")'); p.locator('#bubble .how').click(); ok(p.evaluate('Cell.state().sel') == 'nucleus', 'an early tap is not undone by the opening')
+        p.evaluate('Cell.view.play("nucleus", 22.4, 0)'); p.locator('#bubble .how').nth(1).wait_for(); ok(True, 'the film ends and the bubble offers two ways on')
+        p.locator('#bubble .x').click(); p.locator('#start').wait_for(); ok(p.locator('#start').inner_text() == 'Continue here', 'the arrow points on')
     else:
         p.wait_for_function('window.Cell'); p.evaluate('Cell.view.lock(3)'); p.wait_for_timeout(500)
         ok(set(p.evaluate('Object.keys(Cell.view.anchors)')) == set(ids), 'every element has a place for the camera')
@@ -31,7 +37,9 @@ with sync_playwright() as pw:
             ok(r['x'] >= 0 and r['y'] >= 40 and r['x'] + r['width'] <= w['width'] and r['y'] + r['height'] <= w['height'] - 50, 'the bubble is on the screen for ' + i, r)
             ok(not (r['x'] < q['x'] < r['x'] + r['width'] and r['y'] < q['y'] < r['y'] + r['height']), 'and does not cover ' + i)
         ok(p.evaluate('location.hash') == '#' + ids[-1], 'the address follows')
-        # the film of the nucleus
+        # the arrow and the film of the nucleus
+        arrow = p.locator('#start'); p.evaluate('Cell.choose(null)'); p.wait_for_timeout(200); ok(arrow.inner_text() == 'Start here', 'the whole cell says where to start'); r = arrow.bounding_box(); q = p.evaluate("Cell.view.screen('nucleus')")
+        ok(r['height'] >= 36 and abs(r['x'] + r['width'] / 2 - q['x']) < 3 and r['y'] + r['height'] < q['y'], 'and points at the nucleus', r); arrow.click(); p.wait_for_timeout(200); ok(p.evaluate('Cell.state().sel') == 'nucleus' and arrow.is_hidden(), 'a tap on it opens the nucleus')
         f = p.evaluate('''() => { const s = Cell.view.story('nucleus'), r = {}; let bad = 0, n = 0; const t0 = performance.now();
           for (let t = 0; t <= s.long; t += 0.1) { s.set(t, t); n++; if (s.state().bad) bad++; r[t.toFixed(1)] = s.state(); }
           return { bad, ms: (performance.now() - t0) / n, before: r['15.0'], through: r['18.3'], after: r['20.8'] }; }''')
@@ -48,8 +56,22 @@ with sync_playwright() as pw:
         p.locator('#bubble .x').click(); p.wait_for_timeout(200); ok(p.evaluate('Cell.view.playing()') == -1 and p.evaluate('Cell.state().sel') == 'nucleus' and how.is_visible(), 'the cross goes back from the film to the nucleus')
         p.locator('#tMove').click(); p.wait_for_timeout(1500); ok(p.evaluate('Cell.view.playing()') == -1, 'the film never starts by itself')
         how.click(); p.wait_for_function('Cell.view.playing() > 0.3'); p.evaluate('Cell.view.play("nucleus", 22.3, 0)'); p.wait_for_function('Cell.view.playing() == -1'); p.wait_for_timeout(300)
-        ok(p.evaluate('Cell.state().sel') == 'nucleus' and how.inner_text() == 'See it again', 'after the film the nucleus is back'); p.locator('#tMove').click()
-        how.click(); p.wait_for_timeout(100); p.locator('#tHome').click(); p.wait_for_timeout(200); ok(p.evaluate('Cell.view.playing()') == -1, 'leaving the nucleus stops the film')
+        ok(p.evaluate('Cell.state().sel') == 'nucleus' and p.locator('#bubble .how').all_inner_texts() == ['Continue to the ER', 'See it again'], 'after the film the nucleus is back and offers the ER'); p.locator('#tMove').click()
+        how.last.click(); p.wait_for_timeout(100); p.locator('#tHome').click(); p.wait_for_timeout(200); ok(p.evaluate('Cell.view.playing()') == -1, 'leaving the nucleus stops the film')
+        ok(arrow.inner_text() == 'Continue here' and arrow.get_attribute('data-id') == 'rer', 'the arrow has moved on to the ER')
+        # the film of the ER
+        f = p.evaluate('''() => { const s = Cell.view.story('rer'), r = {}; let bad = 0, low = 9; const t0 = performance.now(); let n = 0;
+          for (let t = 0; t <= s.long; t += 0.1) { s.set(t, t); n++; const q = s.state(); if (q.bad) bad++; low = Math.min(low, q.message - q.above, q.srp - 0.1 - q.above); r[t.toFixed(1)] = q; }
+          return { bad, low, ms: (performance.now() - t0) / n, before: r['8.9'], inside: r['18.2'], folded: r['23.4'] }; }''')
+        ok(f['bad'] == 0 and f['ms'] < 12, 'the ER film has a place for everything and is quick', f['ms']); ok(f['low'] > 0, 'the messenger RNA and the signal particle never enter the ER', f['low'])
+        ok(f['before']['first'] > f['before']['above'] and f['inside']['first'] < f['inside']['below'] and f['folded']['last'] < f['folded']['below'], 'the protein starts outside and ends inside', f)
+        ok(f['folded']['size'] < 0.4 < f['inside']['size'], 'and folds up', f)
+        ok(p.evaluate('''() => { const s = Cell.view.story('rer'); let m = 9; s.set(5, 5); s.objects.forEach(o => { if (o.isInstancedMesh) return; o.updateMatrixWorld(); const a = o.geometry.attributes.position, v = new THREE.Vector3(); for (let i = 0; i < a.count; i += 7) m = Math.min(m, v.fromBufferAttribute(a, i).applyMatrix4(o.matrixWorld).distanceTo(Anatomy.NUCLEUS)); }); return m; }''') > 3.6, 'the enlarged ER does not cut into the nucleus')
+        p.evaluate('Cell.choose("nucleus")'); p.wait_for_timeout(150); how.first.click(); p.wait_for_timeout(200); ok(p.evaluate('Cell.state().sel') == 'rer' and how.count() == 1, 'the button leads from the nucleus to the ER')
+        how.click(); p.wait_for_timeout(100)
+        for i in range(5):
+            p.locator('#bubble .dots button').nth(i).click(); p.wait_for_timeout(150); ok(p.locator('#bubble p').inner_text() == p.evaluate("Cell.view.story('rer').steps[%d].text" % i), 'ER dot %d shows its step' % (i + 1))
+        p.locator('#tMove').click(); p.evaluate('Cell.view.play("rer", 25.9, 0)'); p.wait_for_function('Cell.view.playing() == -1'); p.locator('#tMove').click(); p.locator('#tHome').click(); p.wait_for_timeout(200); ok(arrow.is_hidden(), 'the arrow is gone when the route has been seen')
         p.evaluate('Cell.choose("golgi")'); ok(how.count() == 0, 'a part without a film offers none')
         p.locator('#tHome').click(); p.wait_for_timeout(200); q = p.evaluate("Cell.view.screen('nucleus')")
         p.mouse.click(q['x'], q['y']); p.wait_for_timeout(200); ok(p.evaluate('Cell.state().sel') in ('nucleus', 'chromatin', 'nucleolus', 'pore'), 'a tap on the nucleus opens its bubble', p.evaluate('Cell.state().sel'))

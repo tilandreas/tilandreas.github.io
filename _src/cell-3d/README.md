@@ -9,7 +9,8 @@ molecular machines, and real structures from the Protein Data Bank. A guided jou
 
 The lab's wishes for the look: little text, the picture and the function first. A part is explained only in a speech bubble, and only
 after a click; names on the model are off until someone turns them on. The function is shown as a short film:
-the nucleus has one, as the first try of the style. The others follow when the lab has approved it.
+the nucleus and the rough ER have one. `ROUTE` in `app.js` is the order in which an arrow in the whole cell points at the films, and `next`
+in a film names the part that its bubble leads to afterwards. The Golgi would be the next one.
 
 ## Files
 
@@ -17,6 +18,9 @@ the nucleus has one, as the first try of the style. The others follow when the l
 - `src/anatomy.js`: what is in the cell, where it sits, its shape and colour, and where the camera stands for each part
   (`anchor`). Each section starts its own random series, so a change in one does not move the others.
 - `src/view.js`: materials, light, shadow, shading in corners, blur in the distance, camera, and finding what was tapped.
+- `src/film.js`: what the films share: a stage, moving rods, balls and lumps, and the list `root.Stories`.
+- `src/rer.js`: the film of the rough ER. The message meets a ribosome, the signal and the signal particle bring it to the ER, the
+  protein is threaded inside and folds. The messenger RNA and the signal particle stay outside; the tests check it.
 - `src/nucleus.js`: the film of the nucleus. A gene opens, is copied, the introns are cut out, and the messenger RNA leaves through a
   pore. `STEPS` holds the times and the short lines. The picture follows from the time alone (`set(t, time)`).
 - `src/words.js`: the texts, one short sentence for each part, and the note at the end of the list.
@@ -32,8 +36,8 @@ An element needs the same id in `IDS` in `anatomy.js`, in `WORDS` in `words.js`,
 
     python3 build.py              # writes virtual-lab/cell-3d/index.html
     python3 build.py --artifact   # dist/index.html: one file for a Claude artifact, three.js from a CDN
-    python3 test/walk.py phone    # also: desktop, nowebgl
-    python3 test/shots.py phone whole golgi closed film8.2   # pictures in shots/
+    python3 test/walk.py phone    # also: desktop, nowebgl, live
+    python3 test/shots.py phone whole golgi closed film8.2 erfilm18.2   # pictures in shots/
 
 three.js 0.128.0 is shared with the FPLC trainer (`virtual-lab/fplc-3d/three.min.js`), so nothing has to be installed.
 The tests need Python with Playwright and a Chrome; `CHROME` can name the program.
@@ -42,7 +46,7 @@ The tests need Python with Playwright and a Chrome; `CHROME` can name the progra
 
 - The texts are general textbook knowledge, without numbers. **Sources still have to be found and listed** before the page is
   linked for students; `NOTE` in `words.js` says so on the page.
-- The film of the nucleus is simplified: sizes, speed, a very short gene, and processing only after copying.
+- The films are simplified; the notes at the top of `nucleus.js` and `rer.js` say how.
 - Shapes, colours, numbers and places are illustrative, and small things are drawn far too large.
 - About 1.5 million triangles on a computer and 1 million on a phone. A slow device gets a plainer picture by itself, and at last a
   still one. Not yet tried on a real phone or a real graphics card, only in headless Chrome.
