@@ -1,7 +1,7 @@
-# Cryo-EM: freeze and screen
+# Cryo-EM: freeze, screen, collect
 
-A first-person 3D walk-through of cryo-EM for students who are new to it. This is a sample with three
-scenes: freezing, clipping and loading, screening. **It is not on the site.** The lab tries it as a private artifact first; `build.py` writes only to
+A first-person 3D walk-through of cryo-EM for students who are new to it. This is a sample with four
+scenes: freezing, clipping and loading, screening, data collection. **It is not on the site.** The lab tries it as a private artifact first; `build.py` writes only to
 `dist/`, which Git ignores.
 
 ## What was agreed with the lab (25 December 2026)
@@ -16,7 +16,7 @@ scenes: freezing, clipping and loading, screening. **It is not on the site.** Th
   speech bubble, labels sit on the things themselves, and pictures come as cards. Keep a bubble under about 90
   characters. `test/fit.js` fails when anything is cut off or needs scrolling.
 - Many good and bad examples, always marked as simulated or real.
-- Still to build, each as a scene: a line in `SCENES` and its steps in `TOUR` with the next number as `ch`, and the menu follows: data collection, 2D classification, a short 3D
+- Still to build, each as a scene: a line in `SCENES` and its steps in `TOUR` with the next number as `ch`, and the menu follows: 2D classification, a short 3D
   reconstruction, model building. Then the door from the EM suite of the lab world.
 
 ## Files
@@ -58,6 +58,10 @@ The page's Sources window says what is published, what is simulated and what is 
   Focus, Image) and what they do follow the Glacios protocol above: height by tilting the stage, automatic hole finding,
   focusing beside the target. A beat uses it with `tool`, `click`, `marks` and `st`. If the lab says which program it
   uses, the names of the tools can follow that program.
+- Data collection: Hamdi and others (10.1371/journal.pone.0232540), apoferritin on a Glacios with a Falcon 3EC: 150 000×,
+  0.96 Å pixels, 28 e/Å², 30 frames, −0.8 to −1.6 µm, 300 movies in under 12 hours, 211 177 proteins picked, 2.7 Å. Beam on
+  the hole and checks every 20 to 30 holes: Passmore & Russo. The lab is finding out which program it uses: then change
+  `SETS` in `src/app.js` (the tools of scenes 3 and 4) and the bubbles that name a tool.
 - If the lab sends its own numbers, change `PROTOCOL` in `src/model.js`, the bubbles in `src/app.js` and the Sources window.
 - Blot time against ice thickness and the amount of protein are illustrative.
 - No real micrographs yet. Not tried on a real phone.

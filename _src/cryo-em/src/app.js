@@ -15,11 +15,20 @@
   function rnd() { return 1 + Math.floor(Math.random() * 99999); }
 
   /* ---------- the pictures ---------- */
-  var LEVELS = { grid: 'Whole grid, 3 mm', square: 'One square, about 60 µm', hole: 'One hole, 1.2 µm', image: 'One image, 400 nm' };
+  var LEVELS = { grid: 'Whole grid, 3 mm', square: 'One square, about 60 µm', hole: 'One hole, 1.2 µm', image: 'One image, 400 nm', fft: 'Power spectrum of an image', beam: 'Beam on a hole' };
   var KINDS = {
     good: { n: 'Good ice', ok: 1, o: { t: 36, wet: 1 }, l: ['image', 'hole', 'square', 'grid'], s: 'Even grey. Every protein stands alone.' },
     fine: { n: 'A little thicker', ok: 1, o: { t: 48, wet: 1 }, l: ['image', 'hole'], s: 'Less contrast, but still easy to see.' },
     thick: { n: 'Too thick', o: { t: 150, wet: 1 }, l: ['image', 'hole', 'square', 'grid'], s: 'Dark and grainy. The proteins are hidden.' },
+    weak: { n: 'Too few electrons', o: { t: 36, wet: 1, weak: 1 }, l: ['image'], s: 'Only noise. The proteins are lost in it.' },
+    burnt: { n: 'Too many electrons', o: { t: 36, wet: 1, burnt: 1 }, l: ['image'], s: 'Bubbles in the ice. The proteins are destroyed.' },
+    smear: { n: 'Smeared', o: { t: 36, wet: 1, smear: 1 }, l: ['image'], s: 'The ice moved, and the frames were not lined up.' },
+    missed: { n: 'Beside the hole', o: { t: 36, wet: 1, missed: 1 }, l: ['image'], s: 'The dark part is foil. Half the picture is wasted.' },
+    oval: { n: 'Oval rings', o: { oval: 1 }, l: ['fft'], s: 'The focus is not the same in all directions.' },
+    cut: { n: 'Rings cut off', o: { cut: 1 }, l: ['fft'], s: 'Rings on two sides only. The picture drifted.' },
+    rings: { n: 'Round rings', ok: 1, o: {}, l: ['fft'], s: 'Round, and many of them. The picture is sharp.' },
+    coarse: { n: 'Big pixels', hide: 1, o: { t: 36, wet: 1, coarse: 1 }, l: ['image'], s: 'No fine detail.' }, low: { n: 'Little defocus', ok: 1, hide: 1, o: { t: 58, wet: 1 }, l: ['image'], s: 'Less contrast, finer detail.' }, high: { n: 'More defocus', ok: 1, hide: 1, o: { t: 26, wet: 1 }, l: ['image'], s: 'More contrast.' },
+    beamok: { n: 'Beam in the middle', ok: 1, hide: 1, o: {}, l: ['beam'], s: 'The same rim of foil on all sides.' }, beamoff: { n: 'Beam off centre', hide: 1, o: { off: 1 }, l: ['beam'], s: 'Part of the hole stays dark.' },
     clipok: { n: 'Clipped well', ok: 1, hide: 1, o: {}, l: ['clip'], s: 'Flat grid, the clip all around.' }, clipbad: { n: 'Clipped badly', hide: 1, o: { bad: 1 }, l: ['clip'], s: 'Bent grid, the clip not in place.' },
     slotok: { n: 'Straight in the cassette', ok: 1, hide: 1, o: {}, l: ['slot'], s: 'All grids in line.' }, slotbad: { n: 'Crooked in the cassette', hide: 1, o: { bad: 1 }, l: ['slot'], s: 'One grid is tilted, one sticks out.' },
     black: { n: 'Far too thick', hide: 1, o: { t: 320, wet: 1 }, l: ['grid'], s: 'Almost every square is dark.' },
@@ -49,12 +58,13 @@
   var THREE = [mark(4, 5, 'Thinner', '', 0.08), mark(7, 7, 'Medium', '', 0.08, true), mark(10, 9, 'Thicker', '', 0.08, true)], ALLHOLES = [];
   for (var h = 0; h < 81; h++) ALLHOLES.push({ at: Dive.holeAt(h % 9, Math.floor(h / 9)), d: 0.078, thin: true });
   var HOLES3 = [{ at: Dive.holeAt(4, 4), d: 0.1, label: '1' }, { at: Dive.holeAt(6, 3), d: 0.1, label: '2' }, { at: Dive.holeAt(3, 6), d: 0.1, label: '3', below: true }];
+  var BEST = [[7, 7], [6, 8], [8, 6], [7, 8], [6, 7], [8, 7], [5, 9], [9, 5], [7, 6]].map(function (p) { return mark(p[0], p[1], '', 'ok', 0.064); });
   function zoom(level, msg) { return function (d) { state(msg || 'Moving the stage …', 1); dive.show(level, {}, d); }; }
   function later(ms, f) { if (calm()) return f(); setTimeout(f, ms / dive.speed); }
   /* the nine movements of clipping and loading, in this order; the room counts them */
   function gear(name) { var f = function (d) { if (room.ok) room.gear[name](d); else d(); }; f.gear = true; return f; }
   /* the scenes of the menu. To add one: a line here, and its steps in TOUR with the same number as ch */
-  var SCENES = [['Freezing', 'From a drop of protein to a frozen grid'], ['Clipping and loading', 'Ring, cassette and autoloader'], ['Screening', 'On the Glacios: is the grid any good?']];
+  var SCENES = [['Freezing', 'From a drop of protein to a frozen grid'], ['Clipping and loading', 'Ring, cassette and autoloader'], ['Screening', 'On the Glacios: is the grid any good?'], ['Data collection', 'Hundreds of movies, overnight']];
   var TOUR = [
     /* ---- scene 1: freezing ---- */
     { name: 'Hello', ch: 1, spot: 'room', beats: [
@@ -133,10 +143,40 @@
       { t: 'And enough of them. Empty pictures cost time.', dive: 'image', pair: [['good', 'image', 'enough'], ['few', 'image', 'too few']] },
       { t: 'Last check: is it really clear ice? Stripes mean crystals.', dive: 'image', pair: [['good', 'image', 'clear'], ['crystal', 'image', 'crystals']] }] },
     { name: 'Decide', ch: 3, spot: 'scope', beats: [
-      { t: 'This grid is good! We mark the best squares in the atlas. Here we collect data.', st: '9 squares marked', dive: 'grid', see: { marks: [[7, 7], [6, 8], [8, 6], [7, 8], [6, 7], [8, 7], [5, 9], [9, 5], [7, 6]].map(function (p) { return mark(p[0], p[1], '', 'ok', 0.064); }) } },
+      { t: 'This grid is good! We mark the best squares in the atlas. Here we collect data.', st: '9 squares marked', dive: 'grid', see: { marks: BEST } },
       { t: 'A bad grid helps too. It tells you what to change next time.', pair: [['thick', 'image', 'Blot longer', 'Too thick'], ['thin', 'hole', 'Blot shorter', 'Too thin']], go: 'Next' },
       { t: 'Not enough protein, or a mound in each square? This helps.', pair: [['few', 'image', 'More protein', 'Too few'], ['uneven', 'square', 'Treat again', 'Uneven']], go: 'Next' },
-      { t: 'The program can check all 12 grids by itself, in about 6 hours. Not all will be good. Well done!', go: 'Good and bad ice', end: true }] }
+      { t: 'The program can check all 12 grids by itself, in about 6 hours. Not all will be good, and that is normal.', go: 'Collect data' }] },
+    /* ---- scene 4: data collection. The numbers are those of Hamdi and others, apoferritin on a Glacios ---- */
+    { name: 'Settings', ch: 4, spot: 'scope', beats: [
+      { t: 'Now we collect the real data. Our best squares are still marked.', dive: 'grid', see: { marks: BEST }, st: '9 squares marked' },
+      { t: 'First the settings. They stay the same for all pictures.', tool: 'Settings', dive: 'grid', see: { marks: BEST }, st: '9 squares marked', act: function (d) { d(); } },
+      { t: 'We go closer than before: 150 000×. One pixel is 0.96 Å, about as small as an atom.', dive: 'grid', sheet: 0 },
+      { t: 'Big pixels cannot show small details.', dive: 'grid', sheet: 0, pair: [['good', 'image', 'small pixels'], ['coarse', 'image', 'big pixels']] }] },
+    { name: 'Dose', ch: 4, spot: 'scope', beats: [
+      { t: 'The dose: 28 electrons for each Å². Enough to see the protein, few enough to spare it.', dive: 'grid', sheet: 1 },
+      { t: 'Too few electrons, and the picture is only noise.', dive: 'grid', sheet: 1, pair: [['good', 'image', 'right dose'], ['weak', 'image', 'too few']] },
+      { t: 'Too many, and the beam destroys the protein.', dive: 'grid', sheet: 1, pair: [['good', 'image', 'right dose'], ['burnt', 'image', 'too many']] }] },
+    { name: 'Movie', ch: 4, spot: 'scope', beats: [
+      { t: 'Each picture is really a short movie of 30 frames. Why?', dive: 'grid', sheet: 2 },
+      { t: 'Because the ice moves a little when the beam hits it. Watch!', go: 'Play the movie', dive: 'image', during: 'It moves most at the beginning.', act: function (d) { var n = 0, mine = run; if (!calm()) (function tick() { if (mine !== run || n > 29) return; state('Frame ' + ++n + ' of 30', 1); later(110, tick); })(); dive.show('image', { drift: true }, d); } },
+      { t: 'Afterwards the computer lines up the frames. If not, everything is smeared.', dive: 'image', pair: [['good', 'image', 'lined up'], ['smear', 'image', 'smeared']] }] },
+    { name: 'Defocus', ch: 4, spot: 'scope', beats: [
+      { t: 'Every movie gets a slightly different defocus, from −0.8 to −1.6 µm.', dive: 'grid', sheet: 3 },
+      { t: 'Each defocus hides some details. Together, the movies show them all.', dive: 'grid', sheet: 3, pair: [['low', 'image', 'finer detail', '−0.8 µm'], ['high', 'image', 'more contrast', '−1.6 µm']] }] },
+    { name: 'Beam', ch: 4, spot: 'scope', beats: [
+      { t: 'Press Beam. We check that it lands right on the hole.', tool: 'Beam', dive: 'hole', during: 'It covers the hole and a rim of foil.', act: function (d) { state('Beam on …', 1); dive.show('hole', { marks: [{ at: [0.5, 0.5], d: 0.97, kind: 'ok', label: 'Beam', inside: true }] }); later(1900, d); } },
+      { t: 'The rim must be equally wide on all sides.', dive: 'hole', st: 'Beam centred', pair: [['beamok', 'beam', 'centred'], ['beamoff', 'beam', 'off centre']] }] },
+    { name: 'Start', ch: 4, spot: 'scope', beats: [
+      { t: 'All set. Press Start!', tool: 'Start', dive: 'hole', st: '300 holes chosen', during: 'Move, focus, movie, next hole. All by itself.', act: collect },
+      { t: '300 movies take less than 12 hours, so it often runs at night.', dive: 'hole', wall: true, st: 'Movie 300 of 300' },
+      { t: 'We still look in now and then: check focus and beam every 20 to 30 holes.', tags: [['Collecting', [30, 86, -128]]] }] },
+    { name: 'Check', ch: 4, spot: 'scope', beats: [
+      { t: 'Press Check. It turns a picture into a pattern of rings, the power spectrum.', tool: 'Check', dive: 'image', act: function (d) { d(); } },
+      { t: 'Round rings, and many of them: the picture is sharp. Oval rings: correct the lenses.', dive: 'image', pair: [['rings', 'fft', 'round'], ['oval', 'fft', 'oval']] },
+      { t: 'Rings on two sides only? The picture drifted. Leave it out.', dive: 'image', pair: [['rings', 'fft', 'all round'], ['cut', 'fft', 'cut off']] },
+      { t: 'And did we hit the hole?', dive: 'image', pair: [['good', 'image', 'in the hole'], ['missed', 'image', 'half on foil']] },
+      { t: 'Done! 300 movies hold about 210 000 proteins. Next, the computer sorts them.', go: 'Good and bad pictures', end: true }] }
   ];
   var BEATS = []; TOUR.forEach(function (s, i) { s.beats.forEach(function (b, k) { b.step = i; b.k = k; b.i = BEATS.length; b.done = s.beats.slice(0, k).some(function (x) { return x.act; }); b.gear = BEATS.filter(function (x) { return x.act && x.act.gear; }).length; BEATS.push(b); }); });
   /* where the camera stands once a movement is over */
@@ -224,16 +264,30 @@
   }
 
   /* ---------- the program: a made-up one, with the tools that every screening program has ---------- */
-  var TOOLS = ['Atlas', 'Height', 'Holes', 'Focus', 'Image'], tools = {};
-  TOOLS.forEach(function (t) { tools[t] = el('button', { type: 'button', className: 'tool', textContent: t, tabIndex: -1 }); $('tools').append(tools[t]); });
+  var SETS = { 3: ['Screening', 'Atlas', 'Height', 'Holes', 'Focus', 'Image'], 4: ['Data collection', 'Squares', 'Settings', 'Beam', 'Start', 'Check'] }, TOOLS = [], tools = {}, shown = 0;
+  function toolset(ch) {
+    if (shown === ch) return; shown = ch; $('title').textContent = SETS[ch][0]; TOOLS = SETS[ch].slice(1); tools = {}; $('tools').textContent = ''; dive.top = ch === 4 ? 150000 : 0;
+    TOOLS.forEach(function (t) { tools[t] = el('button', { type: 'button', className: 'tool', textContent: t, tabIndex: -1 }); $('tools').append(tools[t]); });
+  }
+  [['Magnification', '150 000×'], ['Dose', '28 e⁻/Å²'], ['Movie', '30 frames'], ['Defocus', '−0.8 to −1.6 µm']].forEach(function (x) { $('sheet').append(el('p', {}, [el('span', { textContent: x[0] }), el('b', { textContent: x[1] })])); });
+  /* the movies as they come in: twelve small pictures stand for 300 */
+  function tile(k) { var c = $('wall').getContext('2d'), t = document.createElement('canvas'); Ice.paint(t, 'image', { t: 30 + (k * 7) % 22, wet: 1 }, 40 + k); c.drawImage(t, 90, 60, 220, 220, (k % 4) * 162 + 4, Math.floor(k / 4) * 162 + 4, 154, 154); }
+  function wall(full) { var w = $('wall'); w.width = 652; w.height = 490; w.hidden = false; if (full) for (var k = 0; k < 12; k++) tile(k); }
+  function collect(d) {
+    var mine = run, k = 0; if (calm()) return d(); wall();
+    (function one() { if (mine !== run) return; if (k === 12) return later(500, d); tile(k++); state('Movie ' + k * 25 + ' of 300', 1); later(330, one); })();
+  }
   function state(text, busy) { $('state').textContent = text; $('state').className = busy ? 'busy' : ''; }
   dive.moved = function (p) { var s = $('pc').style; s.left = p.x + 'px'; s.width = p.w + 'px'; s.top = p.y - $('pctop').offsetHeight + 'px'; s.height = p.h + $('pctop').offsetHeight + $('tools').offsetHeight + 'px'; };
   function program(b, press) {                             // b: the beat, or nothing to close the program
-    var on = !!(b && b.dive); document.body.classList.toggle('beside', on && !b.pair); $('pc').hidden = !on; if (!on) return;
+    var on = !!(b && b.dive); if (on) toolset(TOUR[b.step].ch); $('sheet').hidden = !(on && b.sheet >= 0 && !b.pair); $('wall').hidden = true; if (on && b.wall) wall(true);
+    [].forEach.call($('sheet').children, function (p, k) { p.className = k === b.sheet ? 'on' : ''; });
+    document.body.classList.toggle('beside', on && !b.pair); $('pc').hidden = !on; if (!on) return;
     dive.bars = { top: $('pctop').offsetHeight, bottom: $('tools').offsetHeight }; $('pc').classList.toggle('off', !!b.pair); state(b.st || 'Ready');
     TOOLS.forEach(function (t) { var hot = b.tool === t; tools[t].classList.toggle('use', hot); tools[t].disabled = !hot; tools[t].onclick = hot ? press : null; });
     function rest() { var p = $('pc').getBoundingClientRect(); move([p.width * 0.72, p.height * 0.6], 0); }
-    rest(); setTimeout(rest, 120);                         // again once the window has its size $('mouse').style.visibility = b.tool || b.click || b.marks ? '' : 'hidden';
+    rest(); setTimeout(rest, 120);                         // again once the window has its size
+    $('mouse').style.visibility = b.tool || b.click || b.marks ? '' : 'hidden';
   }
   function move(p, sec) { var m = $('mouse').style; m.transitionDuration = sec / dive.speed + 's'; m.transform = 'translate(' + p[0].toFixed(1) + 'px,' + p[1].toFixed(1) + 'px)'; }
   /* move the pointer to a place on the screen, click, then go on */

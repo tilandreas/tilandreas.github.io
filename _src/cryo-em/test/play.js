@@ -29,6 +29,7 @@ const three = fs.readFileSync(path.join(root, '../fplc-3d/node_modules/three/bui
     await still(); if (shots) await p.waitForTimeout(350); await snap(await p.evaluate(i => 'beat-' + game.beats[i].step, i));
     if (mode !== 'no3d') { const g = await p.evaluate(i => [game.beats[i].gear, game.room.gearDone()], i); assert.strictEqual(g[1], g[0], 'clipping and loading out of step at beat ' + i); }
     const want = await p.evaluate(i => ['grid', 'square', 'hole', 'image'].indexOf(game.beats[i].dive), i); assert.strictEqual(await p.evaluate(() => game.dive.depth()), want, 'wrong picture at beat ' + i);
+    if (want >= 0) assert.strictEqual(await p.evaluate(() => document.getElementById('mouse').style.visibility !== 'hidden'), await p.evaluate(i => !!(game.beats[i].tool || game.beats[i].click || game.beats[i].marks), i), 'pointer at beat ' + i);
     // nothing to choose: one way on, one way back
     assert.strictEqual(await p.locator('#nav .btn:visible').count(), 2); assert.strictEqual(await p.locator('input').count(), 0);
     if (i === 8) { await press('#back'); assert.strictEqual(await p.evaluate(() => game.state().at), 7); await press('#next'); await p.waitForFunction(() => game.state().at === 8 && !document.getElementById('next').hidden, null, { timeout: 45000 }); }
@@ -37,14 +38,15 @@ const three = fs.readFileSync(path.join(root, '../fplc-3d/node_modules/three/bui
     if (shots && (act === 6 || act >= 8 && act <= 13)) for (let k = 0; k < 3; k++) { await p.waitForTimeout(350); await snap('moving'); }
   }
   await p.waitForSelector('#book:not([hidden])'); await snap('book'); const seen = new Set();
-  for (let k = 0; k < 13; k++) { seen.add(await p.locator('#what').textContent()); await press('#more'); await press('#fwd'); }
-  assert.strictEqual(seen.size, 13); await press('#leave'); assert.strictEqual(await p.evaluate(() => game.state().at), 0);
+  for (let k = 0; k < 20; k++) { seen.add(await p.locator('#what').textContent()); await press('#more'); await press('#fwd'); }
+  assert.strictEqual(seen.size, 20); await press('#leave'); assert.strictEqual(await p.evaluate(() => game.state().at), 0);
   // skipping, with real taps: from the first bubble, and from the menu to any scene
   const tap = async s => mode === 'phone' ? p.locator(s).tap({ timeout: 20000 }) : p.locator(s).click({ timeout: 20000 }), name = () => p.locator('#name').textContent();
   const scene = async n => { await tap('#scenes button:nth-child(' + n + ')'); await still(); };
-  await tap('#back'); await snap('menu'); assert.strictEqual(await p.locator('#scenes button').count(), 3); await scene(2); assert.strictEqual(await name(), 'Clip');
+  await tap('#back'); await snap('menu'); assert.strictEqual(await p.locator('#scenes button').count(), 4); await scene(2); assert.strictEqual(await name(), 'Clip');
   await tap('#next'); await tap('#next'); await tap('#open'); await scene(3); assert.strictEqual(await name(), 'Glacios');   // also in the middle of a movement
   await tap('#next'); await still(); await tap('#next'); await still(); assert.strictEqual(await p.evaluate(() => game.dive.depth()), 0); await tap('#open'); await scene(1); assert.strictEqual(await name(), 'Hello');
+  await tap('#open'); await scene(4); assert.strictEqual(await name(), 'Settings'); assert.strictEqual(await p.locator('#title').textContent(), 'Data collection'); await tap('#open'); await scene(1);
   await tap('#open'); await tap('#shutMenu'); assert.strictEqual(await name(), 'Hello');
-  assert.deepStrictEqual(errors, []); await b.close(); console.log(mode + ': went through all three scenes, no errors');
+  assert.deepStrictEqual(errors, []); await b.close(); console.log(mode + ': went through all four scenes, no errors');
 })().catch(e => { console.error(e); process.exit(1); });

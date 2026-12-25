@@ -148,6 +148,30 @@
       noise(c, s, r, 70, 1.5); noise(c, s, r, 46 + Math.min(60, t * 0.5), 2.6);
     }
   };
+  /* data collection: the same image with one thing wrong, the power spectrum of an image, and the beam on a hole */
+  var plain = draw.image;
+  draw.image = function (c, s, o, r) {
+    plain(c, s, o, r); var t = document.createElement('canvas'), x, i; t.width = t.height = s; x = t.getContext('2d');
+    if (o.coarse) { x.drawImage(c.canvas, 0, 0, s / 13, s / 13); c.imageSmoothingEnabled = false; c.drawImage(t, 0, 0, s / 13, s / 13, 0, 0, s, s); c.imageSmoothingEnabled = true; }
+    if (o.smear) { x.drawImage(c.canvas, 0, 0); for (i = 1; i < 16; i++) { c.globalAlpha = 1 / (i + 1); c.drawImage(t, i * s * 0.0032, i * s * 0.0017); } c.globalAlpha = 1; noise(c, s, r, 34, 1.5); }
+    if (o.weak) { c.fillStyle = g(128, 0.72); c.fillRect(0, 0, s, s); noise(c, s, r, 235, 1.2); noise(c, s, r, 130, 2.4); }
+    if (o.burnt) { c.fillStyle = g(165, 0.5); c.fillRect(0, 0, s, s); for (i = 0; i < 130; i++) { var bx = r() * s, by = r() * s, R = s * (0.006 + r() * 0.022); disc(c, bx, by, R); c.fillStyle = g(228, 0.6); c.fill(); c.strokeStyle = g(70, 0.55); c.lineWidth = 1.5; c.stroke(); } noise(c, s, r, 50, 1.5); }
+    if (o.missed) { c.save(); c.beginPath(); c.arc(s * 1.05, s * 1.15, s * 0.92, 0, 6.2832); c.rect(s, 0, -s, s); c.clip('evenodd'); c.fillStyle = g(62, 0.93); c.fillRect(0, 0, s, s); c.restore(); disc(c, s * 1.05, s * 1.15, s * 0.92); c.strokeStyle = g(20, 0.8); c.lineWidth = s * 0.012; c.stroke(); noise(c, s, r, 34, 1.5); }
+  };
+  draw.fft = function (c, s, o, r) {
+    var n = 200, t = document.createElement('canvas'), x, d; t.width = t.height = n; x = t.getContext('2d'); d = x.createImageData(n, n);
+    for (var j = 0; j < n; j++) for (var i = 0; i < n; i++) {
+      var u = (i - n / 2) / (n / 2), v = (j - n / 2) / (n / 2), q = o.oval ? (u * 0.8 + v * 0.6) * (u * 0.8 + v * 0.6) * 0.45 + (v * 0.8 - u * 0.6) * (v * 0.8 - u * 0.6) * 1.75 : u * u + v * v, far = Math.exp(-q * 2.3);
+      if (o.cut) { var w = Math.abs(u * 0.85 + v * 0.5) * 9; far *= w < 0.01 ? 1 : Math.max(0, Math.sin(Math.min(w, 3.1416)) / w); }
+      var a = 28 + 190 * Math.pow(Math.sin(q * 26 + 0.5), 2) * far + 90 * Math.exp(-q * 60) + (r() - 0.5) * 62, k = (j * n + i) * 4; d.data[k] = d.data[k + 1] = d.data[k + 2] = a; d.data[k + 3] = 255;
+    }
+    x.putImageData(d, 0, 0); c.imageSmoothingEnabled = true; c.drawImage(t, 0, 0, s, s);
+  };
+  draw.beam = function (c, s, o, r) {
+    c.fillStyle = g(74); c.fillRect(0, 0, s, s); disc(c, s / 2, s / 2, s * 0.27); c.fillStyle = g(120); c.fill(); noise(c, s, r, 34, 2);
+    var bx = s * (o.off ? 0.7 : 0.5), by = s * (o.off ? 0.36 : 0.5); c.save(); disc(c, bx, by, s * 0.385); c.clip(); c.fillStyle = 'rgba(141,240,255,0.42)'; c.fillRect(0, 0, s, s); c.restore();
+    disc(c, bx, by, s * 0.385); c.strokeStyle = '#8df0ff'; c.lineWidth = s * 0.014; c.stroke(); disc(c, s / 2, s / 2, s * 0.27); c.strokeStyle = g(18); c.lineWidth = s * 0.012; c.stroke();
+  };
   /* drawings of the clipped grid and of the cassette, for the good and bad cards */
   draw.clip = function (c, s, o) {
     c.fillStyle = '#0f333d'; c.fillRect(0, 0, s, s); c.save(); c.translate(s / 2, s / 2);
