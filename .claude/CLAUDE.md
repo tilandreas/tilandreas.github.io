@@ -65,6 +65,12 @@ per tool, with a link and a short description.
 - `virtual-lab.html` links to it and names the stations that are open; update that text when one opens. Not yet
   tried on a real phone.
 
+## Cryo-EM game (sample, not on the site)
+
+- Sources: `_src/cryo-em/`; read its `README.md`. A first-person 3D game, so far only plunge-freezing. It is built to
+  `dist/` and kept as a private artifact titled "Cryo-EM: freeze a grid" until the lab approves it.
+- It replaces the plan in `_src/lab-world/PLAN.md` for a pixel-art cryo-EM bench that stops at the grid.
+
 ## FPLC 3D trainer
 
 - Page: `virtual-lab/fplc-3d/` (`index.html` and `three.min.js`, both written by the build).

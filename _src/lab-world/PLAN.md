@@ -200,6 +200,10 @@ percentage or voltage is written.
 
 ### 5. Cryo-EM — EM suite
 
+*(Changed at the lab's request on 25 December 2026: this becomes a first-person 3D game on its own page, from freezing
+to model building. A sample of the freezing step is in `_src/cryo-em/`; its README has what was agreed. The text below
+is the earlier plan.)*
+
 Teaches: how a purified protein becomes a grid, and why the grid is where most projects fail.
 
 Tour: the grid and its holey film; glow discharge to make the surface wettable and why it is done right

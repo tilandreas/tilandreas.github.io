@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<!--HEAD-->
+<style>
+/* One screen: the 3D room fills it and the panel sits beside it, or under it on a phone. An EM room is dark, so the
+   page is too, in the site's own navy and teal with its gold for whatever can be used now. */
+:root { color-scheme: dark; --bg: #07191f; --panel: #0c2f38; --field: #103f4b; --ink: #f1f7f8; --soft: #b3ced5; --line: #2b5f6d; --gold: #e3b341; --good: #7fd6a4; --bad: #ff9d86; }
+* { box-sizing: border-box; min-width: 0; }
+html, body { height: 100%; margin: 0; }
+body { display: grid; grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 400px; background: var(--bg); color: var(--ink); font: 300 17px/1.5 Outfit, system-ui, sans-serif; overflow: hidden; }
+h1, h2, h3, h4, p, ol, figure { margin: 0; padding: 0; }
+h2 { font-weight: 600; font-size: 27px; line-height: 1.12; text-wrap: balance; } h2:focus { outline: none; } h3 { font-weight: 600; font-size: 20px; } h4 { font-weight: 600; font-size: 17px; }
+button { font: inherit; color: inherit; cursor: pointer; } a { color: #9fdcea; }
+:focus-visible { outline: 3px solid var(--gold); outline-offset: 2px; } [hidden] { display: none !important; }
+header { grid-column: 1 / -1; display: flex; align-items: center; gap: 18px; padding: 8px 18px; background: var(--panel); border-bottom: 1px solid var(--line); }
+h1 { font-weight: 600; font-size: 19px; white-space: nowrap; }
+#steps { flex: 1; display: flex; gap: 4px; list-style: none; overflow-x: auto; scrollbar-width: none; position: relative; }
+#steps li { flex: 1 0 auto; padding: 5px 6px 3px; border-top: 4px solid var(--line); font-size: 13.5px; color: var(--soft); white-space: nowrap; }
+#steps .done { border-color: #4fb0c4; } #steps .now { border-color: var(--gold); color: var(--ink); font-weight: 500; }
+header .btn { min-height: 44px; padding: 6px 12px; font-size: 15px; white-space: nowrap; }
+#count { font-weight: 500; font-size: 15px; white-space: nowrap; }
+#view { position: relative; overflow: hidden; }
+#gl { position: absolute; inset: 0; width: 100%; height: 100%; display: block; touch-action: none; cursor: grab; } #gl:active { cursor: grabbing; }
+#labels { position: absolute; inset: 0; pointer-events: none; overflow: hidden; }
+.hot { position: absolute; left: 0; top: 0; pointer-events: auto; min-height: 44px; padding: 8px 16px; border: 0; border-radius: 22px; background: var(--gold); color: #14262c; font-weight: 500; font-size: 16px; white-space: nowrap; box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45); }
+.hot:hover { background: #f3cd6b; }
+.no3d #view::after { content: "The 3D view cannot be shown here. Everything still works from the panel."; position: absolute; inset: 0; display: grid; place-items: center; padding: 24px; text-align: center; color: var(--soft); }
+#panel { overflow-y: auto; padding: 26px 24px 30px; background: var(--panel); border-left: 1px solid var(--line); display: flex; flex-direction: column; gap: 14px; }
+.acts { display: flex; flex-direction: column; gap: 9px; margin-top: 4px; }
+.btn { min-height: 48px; padding: 10px 16px; border: 1px solid #5b95a4; border-radius: 9px; background: var(--field); text-align: left; font-weight: 400; line-height: 1.25; }
+.btn:hover { background: #17566a; } .btn.main { background: var(--gold); border-color: var(--gold); color: #14262c; font-weight: 600; } .btn.main:hover { background: #f3cd6b; }
+.btn:disabled { cursor: default; opacity: 0.62; } .btn.right, .btn.wrong { opacity: 1; border-width: 2px; font-weight: 500; } .btn.right { border-color: var(--good); color: var(--good); } .btn.wrong { border-color: var(--bad); color: var(--bad); }
+.btn[aria-pressed="true"] { background: var(--ink); color: #0c2f38; font-weight: 500; }
+details { border-top: 1px solid var(--line); padding-top: 6px; } summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 500; color: #9fdcea; } summary::after { content: "+"; margin-left: auto; font-size: 22px; } details[open] summary::after { content: "−"; } details p + p { margin-top: 10px; }
+.note { font-size: 15px; color: var(--soft); }
+.slide { display: grid; grid-template-columns: 1fr auto; align-items: baseline; } .slide output { font-weight: 600; font-size: 21px; font-variant-numeric: tabular-nums; } .slide input { grid-column: 1 / -1; width: 100%; height: 44px; margin: 0; accent-color: var(--gold); }
+.temp { font-weight: 600; font-size: 44px; line-height: 1.1; font-variant-numeric: tabular-nums; } .bar { position: relative; height: 12px; margin-top: 10px; border-radius: 6px; background: linear-gradient(90deg, #c9803f, #3f9fb5 62%, #bfeaf4 90%, #fff 92%); } .bar i { position: absolute; top: -6px; width: 6px; height: 24px; margin-left: -3px; border-radius: 3px; background: #fff; box-shadow: 0 0 0 2px var(--panel); }
+.film { width: 100%; border-radius: 8px; background: #06161b; }
+#monitor { position: fixed; inset: 0; z-index: 5; overflow-y: auto; background: var(--bg); } #screen { max-width: 1240px; margin: 0 auto; padding: 28px 20px 60px; display: flex; flex-direction: column; gap: 18px; } #screen > p, .told > p, .cause p { max-width: 68ch; }
+canvas { max-width: 100%; } figure canvas { width: 100%; aspect-ratio: 1; display: block; border-radius: 6px; background: #111; } figcaption { margin-top: 7px; font-size: 15px; color: var(--soft); } figcaption b { font-weight: 500; color: var(--ink); }
+.shots { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
+.opts { display: flex; flex-wrap: wrap; gap: 9px; } .ask { display: grid; gap: 12px; } .told { display: grid; gap: 14px; scroll-margin: 20px; }
+.told .cause { display: grid; gap: 8px; justify-items: start; padding: 16px 18px; border-radius: 9px; background: var(--panel); } #screen .acts { align-items: flex-start; }
+.drill { display: grid; grid-template-columns: minmax(0, 480px) minmax(0, 1fr); gap: 26px; align-items: start; } .judge, .judge > div { display: grid; gap: 12px; justify-items: start; }
+.album { display: grid; grid-template-columns: repeat(auto-fill, minmax(230px, 1fr)); gap: 28px 20px; } .album figcaption { display: grid; gap: 5px; justify-items: start; } .album b { font-size: 18px; } .album small { font-size: 14px; } .album .btn { margin-top: 5px; min-height: 44px; font-size: 15px; }
+dialog { max-width: 640px; max-height: 86%; padding: 26px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--ink); } dialog::backdrop { background: rgba(2, 10, 13, 0.7); } dialog h3 { margin: 16px 0 4px; font-size: 17px; } dialog p, dialog li { font-size: 16px; } dialog ul { margin: 0 0 18px; padding-left: 20px; }
+@media (max-width: 860px) {
+  body { grid-template: auto minmax(0, 46fr) minmax(0, 54fr) / minmax(0, 1fr); } header { flex-wrap: wrap; gap: 4px 10px; padding: 6px 12px; } h1 { flex: 1; font-size: 17px; } #steps { order: 9; flex: 1 0 100%; } header .btn { min-height: 40px; padding: 4px 10px; }
+  #panel { border-left: 0; border-top: 1px solid var(--line); padding: 16px 16px 24px; gap: 11px; } h2 { font-size: 23px; } .shots { grid-template-columns: repeat(2, minmax(0, 1fr)); } .drill { grid-template-columns: minmax(0, 1fr); gap: 16px; }
+}
+@media (max-width: 420px) { #count { display: none; } .album { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 22px 12px; } }
+@media (max-height: 480px) and (min-width: 600px) { body { grid-template: auto minmax(0, 1fr) / minmax(0, 1fr) 320px; } #panel { border-top: 0; } }
+</style>
+</head>
+<body>
+<header><h1>Freeze a grid</h1><span id="count">Grid 1</span><ol id="steps" aria-label="Steps"></ol><button class="btn" id="ice" type="button">Good and bad ice</button><button class="btn" id="about" type="button">Sources</button></header>
+<div id="view"><canvas id="gl" aria-hidden="true"></canvas><div id="labels"></div></div>
+<main id="panel"><h2>Freeze your first grid</h2><p>Setting up the lab …</p></main>
+<div id="monitor" hidden><div id="screen"></div></div>
+<dialog id="sources" aria-label="Sources">
+<h2>What is real here</h2>
+<h3>From published work</h3>
+<ul>
+<li>Glow discharge, ice thickness, evaporation, cooling speed, the ethane temperature, handling grids and signs of poor wetting: Passmore &amp; Russo (2016), <a href="https://doi.org/10.1016/bs.mie.2016.04.011">doi 10.1016/bs.mie.2016.04.011</a>.</li>
+<li>The order of the steps in this kind of machine, 3 to 8 µL of sample, the side port, the foot pedal and staying below −160 °C: the GP2 workflow paper (2022), <a href="https://doi.org/10.1039/d2fd00060a">doi 10.1039/d2fd00060a</a>.</li>
+<li>Vitreous ice: Dubochet and others (1988), <a href="https://doi.org/10.1017/s0033583500004297">doi 10.1017/s0033583500004297</a>.</li>
+<li>The protein shapes: computed from the structure of mouse apoferritin, PDB 7A4M.</li>
+</ul>
+<h3>Made for this game</h3>
+<ul>
+<li>All microscope images are simulated. None is a real micrograph.</li>
+<li>How blot time turns into ice thickness, the limits for thin and thick ice, the sample concentration and the speed of the ethane cooling. Real settings must be tested for each sample.</li>
+<li>The machines are generic, not a copy of a product. Which side of the grid the paper touches, and where the grid box stands, have not been checked against the manual.</li>
+<li>The film from the side is not to scale in width. Things on the bench are simplified, and the drop is in slow motion.</li>
+</ul>
+<h3>Not a protocol</h3>
+<p>This game does not replace training at the instrument.</p>
+<p style="margin-top:16px"><button class="btn main" id="shut" type="button">Close</button></p>
+</dialog>
+<img id="sprites" hidden alt="" src="data:image/png;base64,<!--SPRITES-->">
+<!--THREE-->
+<script>/*MODEL*/</script>
+<script>/*ICE*/</script>
+<script>/*SCENE*/</script>
+<script>/*APP*/</script>
+</body>
+</html>
