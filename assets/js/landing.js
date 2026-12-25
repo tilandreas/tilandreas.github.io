@@ -145,7 +145,8 @@
       if (openAt && !calm) {
         speed += (.11 * Math.min(Math.max((now - openAt - 900) / 1500, 0), 1) - speed) * Math.min(dt * 3, 1);
         turn = times(about(0, speed * dt), turn);
-        if (now - openAt > 2500 && gap > .12 && ++slow > 12) calm = true; // too much for this computer: the virus stands still
+        slow = now - openAt > 2500 && gap > .12 ? slow + 1 : 0;
+        if (slow > 12) calm = true; // too much for this computer: the virus stands still
       }
       // at rest only the grains change, eleven times a second; once the virus turns, every frame counts
       var beat = openAt ? now : Math.floor(now / 90);
@@ -179,6 +180,7 @@
       cv.classList.add('is-drawn');
       new IntersectionObserver(function (e) { seen = e[0].isIntersecting; if (seen) wake(); }).observe(cv);
       new ResizeObserver(function () { draw(performance.now()); }).observe(cv);
+      cv.addEventListener('transitionend', function () { draw(performance.now()); }); // it has reached its place, also when it stands still
       wake();
     }).catch(still);
 
