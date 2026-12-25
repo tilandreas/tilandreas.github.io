@@ -29,6 +29,9 @@ does not publish. `PLAN.md` says what the lab world is, what it is not, and what
 - `src/talks.json`: what the guide, the coat rack and the notebook say.
 - `src/world.js`: what is where, what you can walk on, shortest paths. No page access, so it runs in Node.
 - `src/app.js`: drawing, walking, talking, the station list. `src/page.html`: markup and styles.
+  Colours, font (Archivo) and side margins come from the site's `assets/css/site.css`, which the page loads first:
+  change them there. The accent colour is only for what is live or chosen, and for the focus. `site.css` also styles
+  class names of its own, such as `.left` and `.bench`: do not use those here or in the editor.
 - `build.py`: puts it all in one page. No libraries. `test/`: see below.
 
 ## Build and test

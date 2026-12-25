@@ -1,46 +1,49 @@
 <style>
-.ed { max-width: none; padding: 14px 16px 40px; display: flex; flex-direction: column; gap: 12px; }
-.bar { position: sticky; top: 0; z-index: 60; margin: 0 -16px; padding: 10px 16px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--bg-pale); border-bottom: 1px solid var(--line); }
-.bar h1 { margin: 0 10px 0 0; font-weight: 600; font-size: 21px; line-height: 1.2; }
+.ed { padding: 0 var(--edge); display: flex; flex-direction: column; gap: 12px; }
+/* the title and the buttons stand on the grey of the header, and stay in view */
+.bar { position: sticky; top: 0; z-index: 60; margin: 0 calc(-1 * var(--edge)); padding: 6px var(--edge) 12px; display: flex; flex-wrap: wrap; gap: 8px; align-items: center; background: var(--grey); }
+.bar h1 { margin: 0 10px 0 0; font-weight: 640; font-stretch: 112%; font-size: 21px; letter-spacing: -0.01em; line-height: 1.2; }
 .bar .gap { flex: 1; }
-@media (max-width: 700px) { .bar h1 { font-size: 18px; margin-right: 2px; } .bar .word { display: none; } .bar .gap { display: none; } .bar .btn, .two button { padding: 8px 12px; font-size: 15px; } #count { flex: 1 0 auto; } }
-.two { display: inline-flex; border: 1px solid var(--navy); border-radius: 8px; overflow: hidden; }
-.two button { min-height: 44px; padding: 8px 16px; border: 0; background: var(--bg-white); cursor: pointer; font-weight: 400; }
-.two button[aria-pressed="true"] { background: var(--navy); color: #ffffff; font-weight: 500; }
-.btn:disabled { color: #8b989f; border-color: var(--line); background: var(--bg-pale); cursor: not-allowed; }
-.bench { display: grid; gap: 14px; align-items: start; }
-.bench > * { min-width: 0; }
-@media (min-width: 1000px) { .bench { grid-template-columns: minmax(0, 1fr) 360px; } .tools { position: sticky; top: 78px; max-height: calc(100vh - 90px); overflow: auto; } }
-.scroller { position: relative; overflow: auto; max-height: 78vh; border-radius: 10px; background: #1d1b2e; }
+@media (max-width: 700px) { .bar h1 { font-size: 18px; margin-right: 2px; } .bar .word { display: none; } .bar .gap { display: none; } .bar .btn, .two button { padding: 8px 10px; font-size: 14.5px; } #count { flex: 1 1 0; line-height: 1.25; } }
+.two { display: inline-flex; border: 1px solid var(--black); }
+.two button { min-height: 44px; padding: 8px 16px; border: 0; background: var(--white); cursor: pointer; font-weight: 500; }
+.two button[aria-pressed="true"] { background: var(--black); color: var(--paper); }
+.btn:disabled { color: #73756f; border-color: var(--hairline); background: none; cursor: not-allowed; }
+.desk { display: grid; gap: 14px; align-items: start; padding-bottom: 40px; }
+.desk > * { min-width: 0; }
+@media (min-width: 1000px) { .desk { grid-template-columns: minmax(0, 1fr) 360px; } .tools { position: sticky; top: 78px; max-height: calc(100vh - 90px); overflow: auto; } }
+.scroller { position: relative; overflow: auto; max-height: 78vh; background: #1d1b2e; }
 @media (max-width: 999px) { .scroller { max-height: 52vh; } }
 .sheet { position: relative; margin: 0 auto; }
 .sheet canvas { display: block; image-rendering: pixelated; }
 .sheet.placing { cursor: copy; }
-.it { position: absolute; padding: 0; border: 0; background: none; border-radius: 3px; cursor: grab; touch-action: none; }
-.it:hover { box-shadow: 0 0 0 2px rgba(227, 179, 65, 0.7); }
-.it:focus-visible { outline: none; }
-.it.on { box-shadow: 0 0 0 3px var(--gold); }
+.it { position: absolute; padding: 0; border: 0; background: none; cursor: grab; touch-action: none; }
+.it:hover { box-shadow: 0 0 0 2px var(--accent); }
+.it.on { box-shadow: 0 0 0 3px var(--accent); }
 .it.drag { cursor: grabbing; }
 .placing .it { pointer-events: none; }
-.spot { position: absolute; pointer-events: none; border: 2px solid #ffffff; background: rgba(11, 116, 133, 0.45); z-index: 50; }
+.spot { position: absolute; pointer-events: none; border: 2px solid var(--white); background: rgba(241, 241, 238, 0.45); z-index: 50; }
 .spot.no { background: rgba(168, 31, 32, 0.55); }
 .tools { display: grid; gap: 14px; }
-.tools label { display: flex; flex-direction: column; gap: 4px; font-weight: 500; font-size: 15px; }
-.tools input, .tools textarea, .tools select, #out textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--ink-soft); border-radius: 8px; background: #ffffff; color: var(--ink); font: 400 16px/1.45 'Outfit', system-ui, sans-serif; }
+#checks:empty + .card { margin-top: -14px; }   /* so that the first card starts level with the floor plan */
+.tools label { display: flex; flex-direction: column; gap: 4px; font-weight: 600; font-size: 15px; }
+.tools label .small { font-weight: 420; }
+.tools input, .tools textarea, .tools select, #out textarea { width: 100%; padding: 9px 11px; border: 1px solid var(--black); border-radius: 0; background: var(--white); color: var(--black); font: 420 16px/1.45 'Archivo', system-ui, sans-serif; }
 .tools textarea { min-height: 120px; resize: vertical; }
 .shelf { display: grid; grid-template-columns: repeat(auto-fill, minmax(76px, 1fr)); gap: 8px; }
-.shelf button { height: 84px; padding: 6px; display: grid; place-items: center; border: 1px solid var(--line); border-radius: 8px; background: var(--bg-mist); cursor: pointer; }
-.shelf button[aria-pressed="true"] { border: 3px solid var(--gold); background: #ffffff; }
+.shelf button { height: 84px; padding: 6px; display: grid; place-items: center; border: 1px solid var(--hairline); background: var(--paper); cursor: pointer; }
+.shelf button[aria-pressed="true"] { border: 3px solid var(--accent); background: var(--white); }
 .shelf canvas { image-rendering: pixelated; }
-.note { padding: 10px 12px; border-radius: 8px; background: #fdf3d6; font-size: 15px; }
-.note.bad { background: #fbe3e0; }
-.note ul { margin: 0; padding-left: 18px; }
+.ed .note { border: 1px solid var(--hairline); border-top: 2px solid var(--black); font-size: 15px; }
+.ed .note:not(.bad) { background: var(--white); }
+.ed .note .row { margin-top: 10px; }
+.ed .note ul { padding-left: 18px; }
 #hint { min-height: 24px; font-size: 15px; }
-#out { max-width: 720px; width: calc(100vw - 32px); border: 0; border-radius: 12px; padding: 20px; color: var(--ink); background: var(--bg-white); }
+#out { max-width: 720px; width: calc(100vw - 32px); border: 0; padding: 20px; color: var(--black); background: var(--white); }
 #out[open] { display: flex; flex-direction: column; gap: 12px; }
-#out::backdrop { background: rgba(12, 47, 56, 0.6); }
+#out::backdrop { background: rgba(18, 19, 17, 0.6); }
 #out textarea { height: 34vh; font: 400 13px/1.4 ui-monospace, monospace; }
-#tryhint { padding: 10px 16px; background: #fdf3d6; }
+#tryhint { padding: 10px var(--edge); background: var(--black); color: var(--paper); }
 </style>
 <div class="ed" id="ed">
   <div class="bar">
@@ -53,7 +56,7 @@
     <button type="button" class="btn primary" id="copy">Copy my changes</button>
   </div>
   <div id="old" class="note" hidden><p>The lab has been updated since your last draft, so the draft is not shown here. If you had not sent it yet, copy it and paste it in the chat.</p><div class="row"><button type="button" class="btn" id="oldCopy">Copy the old draft</button><button type="button" class="btn" id="oldDrop">Throw it away</button></div></div>
-  <div class="bench" id="bench">
+  <div class="desk" id="bench">
     <div>
       <div class="scroller" id="scroller"><div class="sheet" id="sheet"><canvas id="plan" aria-hidden="true"></canvas><div class="spot" id="spot" hidden></div></div></div>
       <div class="row" style="margin-top: 8px"><button type="button" class="btn" id="zoomOut" aria-label="Smaller">−</button><button type="button" class="btn" id="zoomIn" aria-label="Larger">+</button><p id="hint" aria-live="polite"></p></div>

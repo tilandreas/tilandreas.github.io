@@ -40,8 +40,8 @@ are generic machines of a type, as in the FPLC trainer.
   the guide. Machines the lab did not supply are drawn to match.
 - Pixel art is kept as text in `_src/lab-world/art/`, palette characters per pixel, so every pixel is reviewable
   in a diff. Up to sixty-two colours, listed in `palette.txt`.
-- Page title and the gold rule under it follow the site. The world sits in a frame on the page, not
-  full-bleed.
+- Header, page title, type and colours around the world follow the site. The world sits in a frame on the
+  page, not full-bleed.
 
 ## Controls
 
@@ -243,8 +243,8 @@ The rules already in `.claude/CLAUDE.md` for the FPLC trainer apply unchanged to
   `include:`, so `_src/` and `.claude/` stay off the published site. And the built page carries no front
   matter, so Jekyll copies it verbatim as a static file rather than wrapping it in the page layout,
   which is what a full-width canvas needs; it links `assets/css/site.css` and
-  `assets/images/favicon.svg` and sets its own header so the site's sticky header does not fight the
-  world.
+  `assets/images/favicon.svg` and sets its own header, lower than the site's and in one row, so that the
+  world stays in view on a phone.
 - Canvas 2D for the world; the dialogue, tour and quiz are DOM. Render on demand — the canvas redraws
   when something moves, not on a loop.
 - The map is data: a tile grid, a collision layer and a list of talkable objects, in one file per room,
@@ -326,6 +326,8 @@ Where things stand on 24 December 2026, at the end of the session that built the
   the **lab world preview** (`325fa3a9-567d-423f-822b-4f810e4b8a4d`, built by `python3 build.py --preview`) and
   the **lab editor** (`c8593b31-2c9d-4de3-b6bc-e6fbf622607d`, built by `python3 build.py --editor`). Update both
   after a change, so the lab can try it before it goes live. Both were updated with the expression station.
+- **The new look of the site** (25 December 2026) is in the page and in the editor: header, title, type, colours,
+  buttons and cards. The texts, the art and what the diagrams show are the same.
 
 ### Starting a session on this
 

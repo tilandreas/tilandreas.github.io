@@ -1,0 +1,8 @@
+<header class="site-header">
+<a href="index.html" class="site-name">{{ site.title }}</a>
+<nav aria-label="Pages">
+{%- for item in site.data.navigation %}{% unless item.landing_only %}
+<a href="{{ item.url }}"{% if item.url == page.name %} aria-current="page"{% endif %}>{{ item.title }}</a>
+{%- endunless %}{% endfor %}
+</nav>
+</header>

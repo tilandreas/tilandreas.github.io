@@ -102,6 +102,7 @@ const station = data.stations.find(s => s.id === 'expression');
 ok(station.ready && station.scene === 'expression' && !station.link, 'the station is open and leads to the bench, not to another page');
 ok(!/still being built/.test(JSON.stringify(station)), 'and no longer says it is being built');
 const page = fs.readFileSync(path.join(__dirname, '../../../virtual-lab.html'), 'utf8');
-ok(/[Ee]xpression/.test(page.match(/<div class="resource">[\s\S]*?lab\/[\s\S]*?<\/div>/)[0]), 'the Virtual lab page names it among the stations that are open');
+const block = page.match(/<article class="bench">(?:(?!<\/article>)[\s\S])*?href="virtual-lab\/lab\/"[\s\S]*?<\/article>/);
+ok(block && /[Ee]xpression/.test(block[0]), 'the Virtual lab page names it among the stations that are open');
 console.log(bad ? bad + ' of ' + n + ' checks failed' : 'all ' + n + ' checks passed');
 process.exit(bad ? 1 : 0);
