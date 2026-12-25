@@ -1,8 +1,8 @@
 /* The cell in 3D: what the nucleus does, as a short film in the opening of the nucleus. A gene opens, RNA polymerase copies it,
    the introns are cut out, and the messenger RNA leaves through a pore.
    Everything is worked out from the time t alone, so the film can be stopped, repeated and entered at any step.
-   Simplified: the sizes, the speed, the few nucleosomes, the short gene, and that the RNA is processed only when it is finished
-   (in a cell much of that happens during the copying). */
+   Simplified: the sizes, the speed, the few nucleosomes and the short gene. The first intron is cut out while the RNA is still being made,
+   as is common in human cells, and the second just after. The export proteins sit near the cap, which goes first. */
 (function (root) {
   'use strict';
   var T = root.THREE, S = root.Shapes, A = root.Anatomy, F = root.Film, V = F.V, ramp = F.ramp, rgb = S.rgb, PI2 = 6.283185;
@@ -10,10 +10,14 @@
     tail: rgb(0xf7dfa0), cap: rgb(0xe8574a), splice: rgb(0xb98ae0), guide: rgb(0x7fc46a), pore: rgb(0xb9bfe6) };
 
   var STEPS = [
-    { at: 0, still: 3.3, text: 'A gene opens up.', lit: { chromatin: 0.6 } },
-    { at: 3.7, still: 8.2, text: 'RNA polymerase copies the gene into RNA.', lit: { histone: 0.3 } },
-    { at: 11.2, still: 13.0, text: 'Pieces that are not needed, the introns, are cut out.', lit: { dna: 0.2, histone: 0.1 } },
-    { at: 15.4, still: 18.3, text: 'The messenger RNA leaves through a pore.', lit: { dna: 0.2, histone: 0.1, pore: 1, nucleus: 0.3 } }
+    { at: 0, still: 3.3, text: 'A gene opens up.', lit: { chromatin: 0.6 }, more: {
+      text: ['DNA is wound around histone proteins, like thread on spools. Each chromosome keeps mostly to a region of its own; here every one has its own colour.', 'To open a gene, the cell can change the histones, move them or take them off. That happens mostly at the start of a gene. Further in, the DNA often comes loose only for a moment and wraps around them again.'], from: ['luger', 'cremer', 'liworkman', 'bai', 'filipovski'] } },
+    { at: 3.7, still: 7.4, text: 'RNA polymerase copies the gene into RNA.', lit: { histone: 0.3 }, more: {
+      text: ['The polymerase opens a short stretch of the double helix and builds the RNA inside itself.', 'The red ball is the cap. The RNA gets it early, while it is still being made. It is needed for splicing, for export and for making protein.'], from: ['bernecky', 'ghosh'] } },
+    { at: 8.0, still: 9.3, text: 'Introns are cut out, often while the RNA is still being made.', lit: { dna: 0.5, histone: 0.1 }, more: {
+      text: ['The spliceosome cuts out each intron as a loop with a tail and joins the pieces on both sides. At the end, the RNA gets a pale tail that makes it more stable.', 'The pieces can be joined in different ways. This happens in more than nine out of ten human genes, so one gene can give several RNAs, and sometimes several proteins.'], from: ['galej', 'tilgner', 'darnell', 'liutail', 'wang', 'tress'] } },
+    { at: 15.4, still: 18.3, text: 'The messenger RNA leaves through a pore.', lit: { dna: 0.2, histone: 0.1, pore: 1, nucleus: 0.3 }, more: {
+      text: ['Export proteins load onto the RNA near its cap. The end with the cap probably goes first: this has been seen in an insect, and in human cells the evidence points the same way.', 'The pore is a ring of about a thousand proteins with eightfold symmetry. Most RNAs get out only when they are finished, but there are exceptions. A real messenger RNA is also packed in proteins on its way.'], from: ['cheng', 'mehlin', 'petrovic', 'demagistris', 'rekosh'] } }
   ], LONG = 22.5;
 
   function make(mat) {
@@ -88,7 +92,7 @@
     }
     var qv = V(0, 0, 0);
     function message(t, time, size) {
-      var made = ramp(4.5, 10.9, t) * 0.35 + 0.65 * Math.max(0, Math.min(1, (t - 4.5) / 6.4)), count = made * MADE, tail = ramp(13.6, 14.9, t) * 13, cut = [0, ramp(11.7, 12.9, t), ramp(12.8, 14.0, t)], i, L = 0, n, l, r, f, h, s, w, z, g;
+      var made = ramp(4.5, 10.9, t) * 0.35 + 0.65 * Math.max(0, Math.min(1, (t - 4.5) / 6.4)), count = made * MADE, tail = ramp(13.6, 14.9, t) * 13, cut = [0, ramp(8.5, 9.8, t), ramp(12.0, 13.2, t)], i, L = 0, n, l, r, f, h, s, w, z, g;
       h = 6.3 * Math.pow(Math.max(0, Math.min(1, (t - 15.3) / 5.6)), 1.25); size *= 1 - ramp(20.9, 21.8, t);
       g = ramp(10.7, 11.9, t); tmp.copy(polAt).addScaledVector(up, -0.2).addScaledVector(front, 0.12); at(0.62, -0.42, 0.45, qv); E.lerpVectors(tmp, qv, g);
       for (i = NRNA - 1; i >= 0; i--) { far[i] = L; n = kind[i]; if (n === 3) L += DS * Math.max(0, Math.min(1, tail - (i - MADE))); else L += DS * Math.max(0, Math.min(1, count - i)) * (n ? 1 - cut[n] : 1); }
@@ -98,20 +102,20 @@
         if (l <= L || !h) hang(l, time, node[i]);
         else { s = Math.min(l - L, WAY); way.getPointAt(s / WAY, node[i]); f = Math.exp(-s * 3); w = 1 - Math.exp(-Math.pow((s - gate) / 0.55, 2)); node[i].addScaledVector(lead, f).addScaledVector(start, -f).addScaledVector(up, w * 0.09 * Math.cos(l * 6.2) * (1 - f)).addScaledVector(front, w * 0.09 * Math.sin(l * 6.2) * (1 - f)); }
         if (n === 1 || n === 2) {                                         // an intron bends into a loop, is cut out, floats away and is taken apart
-          f = (i - first[n]) / 17 * PI2; z = n === 1 ? ramp(12.9, 15.2, t) : ramp(14.0, 16.3, t); r = 0.14 * cut[n]; w = n === 1 ? -1 : 1;
-          node[i].addScaledVector(right, Math.sin(f) * r + w * 0.55 * z).addScaledVector(up, -(1 - Math.cos(f)) * r - 0.35 * z).addScaledVector(front, 0.35 * z);
+          z = n === 1 ? ramp(9.9, 12.4, t) : ramp(13.3, 15.6, t); r = 0.135 * cut[n]; w = n === 1 ? -1 : 1; k = i - first[n]; f = Math.min(1, k / 13) * PI2; k = Math.max(0, k - 13) * 0.042 * z;      // the last links are the tail of the loop
+          node[i].addScaledVector(right, Math.sin(f) * r + w * (0.55 * z + k * 0.8)).addScaledVector(up, -(1 - Math.cos(f)) * r - 0.35 * z + k * 0.7).addScaledVector(front, 0.35 * z);
         }
       }
       for (i = 0; i < NRNA - 1; i++) {
         n = kind[i]; r = (n === 3 ? i - MADE < tail - 1 : i < count - 1) || (i < MADE && t > 11) ? 0.036 : 0; if (i === MADE - 1 && tail < 1) r = 0;
-        if (n === 1 || n === 2) r *= 1 - (n === 1 ? ramp(14.2, 15.3, t) : ramp(15.3, 16.4, t)) ; f = kind[i + 1]; if (n !== f && n !== 3 && f !== 3 && cut[n || f] > 0.995) r = 0;
+        if (n === 1 || n === 2) r *= 1 - (n === 1 ? ramp(11.6, 12.7, t) : ramp(14.9, 16.0, t)) ; f = kind[i + 1]; if (n !== f && n !== 3 && f !== 3 && cut[n || f] > 0.995) r = 0;
         rna.rod(i, node[i], node[i + 1], r * size);
       }
       [1, 2].forEach(function (n) { rna.rod(NRNA + n - 1, node[first[n] - 1], node[first[n] + 18], cut[n] > 0.9 ? 0.036 * size : 0); });
       rna.rod(NRNA - 1, node[0], node[0], 0); rna.done();
       cap.ball(0, node[0], 0.07 * size * ramp(5.2, 5.8, t)); cap.done();
-      [3, 41, 58].forEach(function (i, k) { f = ramp(14.7, 15.5, t); tmp.copy(node[i]).addScaledVector(up, 0.055).addScaledVector(front, 0.03 + 0.4 * (1 - f)); l = far[i] + h - L - gate; guide.ball(k, tmp, 0.075 * size * f * (1 - ramp(0.45, 1.0, l))); }); guide.done();
-      knife.forEach(function (m, k) { var b = k ? ramp(12.3, 12.8, t) * (1 - ramp(14.1, 14.7, t)) : ramp(11.2, 11.7, t) * (1 - ramp(13.0, 13.6, t)); m.position.copy(node[first[k + 1] - 1]).addScaledVector(up, 0.02 + 0.3 * (1 - b)); m.quaternion.copy(face); m.scale.setScalar(Math.max(1e-3, b * 0.95)); });
+      [2, 8, 40].forEach(function (i, k) { f = ramp(14.7, 15.5, t); tmp.copy(node[i]).addScaledVector(up, 0.055).addScaledVector(front, 0.03 + 0.4 * (1 - f)); l = far[i] + h - L - gate; guide.ball(k, tmp, 0.075 * size * f * (1 - ramp(0.45, 1.0, l))); }); guide.done();
+      knife.forEach(function (m, k) { var b = k ? ramp(11.5, 12.0, t) * (1 - ramp(13.3, 13.9, t)) : ramp(8.0, 8.5, t) * (1 - ramp(9.9, 10.5, t)); m.position.copy(node[first[k + 1] - 1]).addScaledVector(up, 0.02 + 0.3 * (1 - b)); m.quaternion.copy(face); m.scale.setScalar(Math.max(1e-3, b * 0.95)); });
       return h;
     }
     var face = st.face, spin = new T.Quaternion(), Z = V(0, 0, 1);
@@ -125,7 +129,7 @@
         fibre(x, 0, 0, time, polAt); dna(t, time, size, x, ramp(4.1, 4.7, t) * (1 - ramp(10.8, 11.3, t)));
         pol.position.copy(polAt).addScaledVector(up, 0.75 * (1 - on)).addScaledVector(right, t > 8 ? 0.4 * (1 - on) : -0.3 * (1 - on)); pol.quaternion.copy(face).multiply(spin.setFromAxisAngle(Z, 0.08 * Math.sin(time * 2.1))); pol.scale.setScalar(Math.max(1e-3, on));
         head = message(t, time, size);
-        if (t < STEPS[1].at) at(0, 0.38, 0, focus); else if (t < STEPS[2].at) focus.copy(polAt); else if (t < STEPS[3].at) focus.copy(node[t < 12.9 ? first[1] - 1 : first[2] - 1]); else focus.copy(P.at);
+        if (t < STEPS[1].at) at(0, 0.38, 0, focus); else if (t < STEPS[2].at) focus.copy(polAt); else if (t < STEPS[3].at) focus.copy(node[t < 11.4 ? first[1] - 1 : first[2] - 1]); else focus.copy(P.at);
       },
       focus: focus, top: at(0, 1.0, 0), side: at(1.75, 0, 0),
       /* for the tests */

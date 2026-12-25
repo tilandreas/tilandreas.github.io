@@ -890,8 +890,8 @@ h1::after { content: none; }
 /* The cell in 3D: what the nucleus does, as a short film in the opening of the nucleus. A gene opens, RNA polymerase copies it,
    the introns are cut out, and the messenger RNA leaves through a pore.
    Everything is worked out from the time t alone, so the film can be stopped, repeated and entered at any step.
-   Simplified: the sizes, the speed, the few nucleosomes, the short gene, and that the RNA is processed only when it is finished
-   (in a cell much of that happens during the copying). */
+   Simplified: the sizes, the speed, the few nucleosomes and the short gene. The first intron is cut out while the RNA is still being made,
+   as is common in human cells, and the second just after. The export proteins sit near the cap, which goes first. */
 (function (root) {
   'use strict';
   var T = root.THREE, S = root.Shapes, A = root.Anatomy, F = root.Film, V = F.V, ramp = F.ramp, rgb = S.rgb, PI2 = 6.283185;
@@ -899,10 +899,14 @@ h1::after { content: none; }
     tail: rgb(0xf7dfa0), cap: rgb(0xe8574a), splice: rgb(0xb98ae0), guide: rgb(0x7fc46a), pore: rgb(0xb9bfe6) };
 
   var STEPS = [
-    { at: 0, still: 3.3, text: 'A gene opens up.', lit: { chromatin: 0.6 } },
-    { at: 3.7, still: 8.2, text: 'RNA polymerase copies the gene into RNA.', lit: { histone: 0.3 } },
-    { at: 11.2, still: 13.0, text: 'Pieces that are not needed, the introns, are cut out.', lit: { dna: 0.2, histone: 0.1 } },
-    { at: 15.4, still: 18.3, text: 'The messenger RNA leaves through a pore.', lit: { dna: 0.2, histone: 0.1, pore: 1, nucleus: 0.3 } }
+    { at: 0, still: 3.3, text: 'A gene opens up.', lit: { chromatin: 0.6 }, more: {
+      text: ['DNA is wound around histone proteins, like thread on spools. Each chromosome keeps mostly to a region of its own; here every one has its own colour.', 'To open a gene, the cell can change the histones, move them or take them off. That happens mostly at the start of a gene. Further in, the DNA often comes loose only for a moment and wraps around them again.'], from: ['luger', 'cremer', 'liworkman', 'bai', 'filipovski'] } },
+    { at: 3.7, still: 7.4, text: 'RNA polymerase copies the gene into RNA.', lit: { histone: 0.3 }, more: {
+      text: ['The polymerase opens a short stretch of the double helix and builds the RNA inside itself.', 'The red ball is the cap. The RNA gets it early, while it is still being made. It is needed for splicing, for export and for making protein.'], from: ['bernecky', 'ghosh'] } },
+    { at: 8.0, still: 9.3, text: 'Introns are cut out, often while the RNA is still being made.', lit: { dna: 0.5, histone: 0.1 }, more: {
+      text: ['The spliceosome cuts out each intron as a loop with a tail and joins the pieces on both sides. At the end, the RNA gets a pale tail that makes it more stable.', 'The pieces can be joined in different ways. This happens in more than nine out of ten human genes, so one gene can give several RNAs, and sometimes several proteins.'], from: ['galej', 'tilgner', 'darnell', 'liutail', 'wang', 'tress'] } },
+    { at: 15.4, still: 18.3, text: 'The messenger RNA leaves through a pore.', lit: { dna: 0.2, histone: 0.1, pore: 1, nucleus: 0.3 }, more: {
+      text: ['Export proteins load onto the RNA near its cap. The end with the cap probably goes first: this has been seen in an insect, and in human cells the evidence points the same way.', 'The pore is a ring of about a thousand proteins with eightfold symmetry. Most RNAs get out only when they are finished, but there are exceptions. A real messenger RNA is also packed in proteins on its way.'], from: ['cheng', 'mehlin', 'petrovic', 'demagistris', 'rekosh'] } }
   ], LONG = 22.5;
 
   function make(mat) {
@@ -977,7 +981,7 @@ h1::after { content: none; }
     }
     var qv = V(0, 0, 0);
     function message(t, time, size) {
-      var made = ramp(4.5, 10.9, t) * 0.35 + 0.65 * Math.max(0, Math.min(1, (t - 4.5) / 6.4)), count = made * MADE, tail = ramp(13.6, 14.9, t) * 13, cut = [0, ramp(11.7, 12.9, t), ramp(12.8, 14.0, t)], i, L = 0, n, l, r, f, h, s, w, z, g;
+      var made = ramp(4.5, 10.9, t) * 0.35 + 0.65 * Math.max(0, Math.min(1, (t - 4.5) / 6.4)), count = made * MADE, tail = ramp(13.6, 14.9, t) * 13, cut = [0, ramp(8.5, 9.8, t), ramp(12.0, 13.2, t)], i, L = 0, n, l, r, f, h, s, w, z, g;
       h = 6.3 * Math.pow(Math.max(0, Math.min(1, (t - 15.3) / 5.6)), 1.25); size *= 1 - ramp(20.9, 21.8, t);
       g = ramp(10.7, 11.9, t); tmp.copy(polAt).addScaledVector(up, -0.2).addScaledVector(front, 0.12); at(0.62, -0.42, 0.45, qv); E.lerpVectors(tmp, qv, g);
       for (i = NRNA - 1; i >= 0; i--) { far[i] = L; n = kind[i]; if (n === 3) L += DS * Math.max(0, Math.min(1, tail - (i - MADE))); else L += DS * Math.max(0, Math.min(1, count - i)) * (n ? 1 - cut[n] : 1); }
@@ -987,20 +991,20 @@ h1::after { content: none; }
         if (l <= L || !h) hang(l, time, node[i]);
         else { s = Math.min(l - L, WAY); way.getPointAt(s / WAY, node[i]); f = Math.exp(-s * 3); w = 1 - Math.exp(-Math.pow((s - gate) / 0.55, 2)); node[i].addScaledVector(lead, f).addScaledVector(start, -f).addScaledVector(up, w * 0.09 * Math.cos(l * 6.2) * (1 - f)).addScaledVector(front, w * 0.09 * Math.sin(l * 6.2) * (1 - f)); }
         if (n === 1 || n === 2) {                                         // an intron bends into a loop, is cut out, floats away and is taken apart
-          f = (i - first[n]) / 17 * PI2; z = n === 1 ? ramp(12.9, 15.2, t) : ramp(14.0, 16.3, t); r = 0.14 * cut[n]; w = n === 1 ? -1 : 1;
-          node[i].addScaledVector(right, Math.sin(f) * r + w * 0.55 * z).addScaledVector(up, -(1 - Math.cos(f)) * r - 0.35 * z).addScaledVector(front, 0.35 * z);
+          z = n === 1 ? ramp(9.9, 12.4, t) : ramp(13.3, 15.6, t); r = 0.135 * cut[n]; w = n === 1 ? -1 : 1; k = i - first[n]; f = Math.min(1, k / 13) * PI2; k = Math.max(0, k - 13) * 0.042 * z;      // the last links are the tail of the loop
+          node[i].addScaledVector(right, Math.sin(f) * r + w * (0.55 * z + k * 0.8)).addScaledVector(up, -(1 - Math.cos(f)) * r - 0.35 * z + k * 0.7).addScaledVector(front, 0.35 * z);
         }
       }
       for (i = 0; i < NRNA - 1; i++) {
         n = kind[i]; r = (n === 3 ? i - MADE < tail - 1 : i < count - 1) || (i < MADE && t > 11) ? 0.036 : 0; if (i === MADE - 1 && tail < 1) r = 0;
-        if (n === 1 || n === 2) r *= 1 - (n === 1 ? ramp(14.2, 15.3, t) : ramp(15.3, 16.4, t)) ; f = kind[i + 1]; if (n !== f && n !== 3 && f !== 3 && cut[n || f] > 0.995) r = 0;
+        if (n === 1 || n === 2) r *= 1 - (n === 1 ? ramp(11.6, 12.7, t) : ramp(14.9, 16.0, t)) ; f = kind[i + 1]; if (n !== f && n !== 3 && f !== 3 && cut[n || f] > 0.995) r = 0;
         rna.rod(i, node[i], node[i + 1], r * size);
       }
       [1, 2].forEach(function (n) { rna.rod(NRNA + n - 1, node[first[n] - 1], node[first[n] + 18], cut[n] > 0.9 ? 0.036 * size : 0); });
       rna.rod(NRNA - 1, node[0], node[0], 0); rna.done();
       cap.ball(0, node[0], 0.07 * size * ramp(5.2, 5.8, t)); cap.done();
-      [3, 41, 58].forEach(function (i, k) { f = ramp(14.7, 15.5, t); tmp.copy(node[i]).addScaledVector(up, 0.055).addScaledVector(front, 0.03 + 0.4 * (1 - f)); l = far[i] + h - L - gate; guide.ball(k, tmp, 0.075 * size * f * (1 - ramp(0.45, 1.0, l))); }); guide.done();
-      knife.forEach(function (m, k) { var b = k ? ramp(12.3, 12.8, t) * (1 - ramp(14.1, 14.7, t)) : ramp(11.2, 11.7, t) * (1 - ramp(13.0, 13.6, t)); m.position.copy(node[first[k + 1] - 1]).addScaledVector(up, 0.02 + 0.3 * (1 - b)); m.quaternion.copy(face); m.scale.setScalar(Math.max(1e-3, b * 0.95)); });
+      [2, 8, 40].forEach(function (i, k) { f = ramp(14.7, 15.5, t); tmp.copy(node[i]).addScaledVector(up, 0.055).addScaledVector(front, 0.03 + 0.4 * (1 - f)); l = far[i] + h - L - gate; guide.ball(k, tmp, 0.075 * size * f * (1 - ramp(0.45, 1.0, l))); }); guide.done();
+      knife.forEach(function (m, k) { var b = k ? ramp(11.5, 12.0, t) * (1 - ramp(13.3, 13.9, t)) : ramp(8.0, 8.5, t) * (1 - ramp(9.9, 10.5, t)); m.position.copy(node[first[k + 1] - 1]).addScaledVector(up, 0.02 + 0.3 * (1 - b)); m.quaternion.copy(face); m.scale.setScalar(Math.max(1e-3, b * 0.95)); });
       return h;
     }
     var face = st.face, spin = new T.Quaternion(), Z = V(0, 0, 1);
@@ -1014,7 +1018,7 @@ h1::after { content: none; }
         fibre(x, 0, 0, time, polAt); dna(t, time, size, x, ramp(4.1, 4.7, t) * (1 - ramp(10.8, 11.3, t)));
         pol.position.copy(polAt).addScaledVector(up, 0.75 * (1 - on)).addScaledVector(right, t > 8 ? 0.4 * (1 - on) : -0.3 * (1 - on)); pol.quaternion.copy(face).multiply(spin.setFromAxisAngle(Z, 0.08 * Math.sin(time * 2.1))); pol.scale.setScalar(Math.max(1e-3, on));
         head = message(t, time, size);
-        if (t < STEPS[1].at) at(0, 0.38, 0, focus); else if (t < STEPS[2].at) focus.copy(polAt); else if (t < STEPS[3].at) focus.copy(node[t < 12.9 ? first[1] - 1 : first[2] - 1]); else focus.copy(P.at);
+        if (t < STEPS[1].at) at(0, 0.38, 0, focus); else if (t < STEPS[2].at) focus.copy(polAt); else if (t < STEPS[3].at) focus.copy(node[t < 11.4 ? first[1] - 1 : first[2] - 1]); else focus.copy(P.at);
       },
       focus: focus, top: at(0, 1.0, 0), side: at(1.75, 0, 0),
       /* for the tests */
@@ -1193,15 +1197,15 @@ h1::after { content: none; }
 </script>
 <script>
 /* The cell in 3D: what the Golgi apparatus does, as a short film. A vesicle brings the protein from the ER, the protein moves up
-   through the stack, its sugars are trimmed and rebuilt, and it is sorted and sent on: out of the cell, or to a lysosome.
+   through the stack, its sugars are trimmed and rebuilt, and it is sorted and sent on: out of the cell, or by way of an endosome to a lysosome.
    The stage is a stack of sacs, enlarged and cut open, over the real one. Everything follows from the time t alone.
-   Simplified: sizes and speed, four sacs, and the cell surface and the lysosome stand close by. The sacs themselves move up here
+   Simplified: sizes and speed, four sacs, and the cell surface and the endosome stand close by. The sacs themselves move up here
    and carry the protein (cisternal maturation, the picture most often used today); vesicles between the sacs also play a part.
    The sugars have the usual colours: blue N-acetylglucosamine, green mannose, yellow galactose, purple sialic acid. */
 (function (root) {
   'use strict';
   var T = root.THREE, S = root.Shapes, F = root.Film, V = F.V, ramp = F.ramp, rgb = S.rgb, mix = S.mix, PI2 = 6.283185;
-  var COL = { near: rgb(0xf0c06a), far: rgb(0xd9695a), er: rgb(0x4fa3bd), protein: [rgb(0x7fd08a), rgb(0x4fb57f)], other: [rgb(0x9b7fe0), rgb(0x7a5fd0)], heads: rgb(0xf0c3a4), tails: rgb(0x9a5a50), lyso: rgb(0xa9c04a), junk: rgb(0x7d8a3a) };
+  var COL = { near: rgb(0xf0c06a), far: rgb(0xd9695a), er: rgb(0x4fa3bd), protein: [rgb(0x7fd08a), rgb(0x4fb57f)], other: [rgb(0x9b7fe0), rgb(0x7a5fd0)], heads: rgb(0xf0c3a4), tails: rgb(0x9a5a50), lyso: rgb(0x7fa6dc), junk: rgb(0x9dbbe2) };
   var BLUE = rgb(0x2f7be0), GREEN = rgb(0x35b04a), YELLOW = rgb(0xffd21f), PURPLE = rgb(0xa437b8);
   /* a sugar tree next to its protein: right, up, colour, and when it comes and goes */
   var TREE = [[0.125, 0, BLUE, -1, 99], [0.165, 0, BLUE, -1, 99], [0.207, 0, GREEN, -1, 99], [0.238, 0.034, GREEN, -1, 99], [0.238, -0.034, GREEN, -1, 99],
@@ -1240,11 +1244,16 @@ h1::after { content: none; }
     var lyso = bubble(COL.lyso, 0.55, 5), junk = st.balls(9, COL.junk, 1, 0.3), p = V(0, 0, 0), q = V(0, 0, 0);
 
     var STEPS = [
-      { at: 0, still: 2.4, text: 'A vesicle brings the protein from the ER.', lit: { stack: 0.35, back: 0.1, surface: 0, lysosome: 0, other: 0.4 } },
-      { at: 5.2, still: 7.0, text: 'The protein moves up through the stack.', lit: { back: 0.3, surface: 0, lysosome: 0, other: 0.4 } },
-      { at: 9.4, still: 14.8, text: 'On the way, its sugars are trimmed and rebuilt.', lit: { stack: 0.3, back: 0, surface: 0, lysosome: 0, other: 0.1 }, view: { p: at(0.0, 0.02, 0), r: 0.92 } },
-      { at: 16, still: 18.6, text: 'At the top, proteins are sorted into vesicles.', lit: { back: 0, surface: 0, lysosome: 0 } },
-      { at: 20.2, still: 23.6, text: 'Each vesicle goes to its own address.', lit: { stack: 0.2, back: 0 } }
+      { at: 0, still: 2.4, text: 'A vesicle brings the protein from the ER.', lit: { stack: 0.35, back: 0.1, surface: 0, lysosome: 0, other: 0.4 }, more: {
+        text: ['Proteins leave the ER in membrane carriers. Here they are two round vesicles. In human cells they are often a network of tubes, and they pass a station between the ER and the Golgi.'], from: ['weigel', 'appenzeller'] } },
+      { at: 5.2, still: 7.0, text: 'The protein moves up through the stack.', lit: { back: 0.3, surface: 0, lysosome: 0, other: 0.4 }, more: {
+        text: ['Here each sac moves up with its proteins, while small vesicles bring the enzymes back down. In yeast this has been filmed, and in animal cells large collagen molecules cross the Golgi without leaving the sacs.', 'The question is not settled. Small proteins may also travel in vesicles, between sacs that stay where they are.'], from: ['losev', 'bonfanti', 'liucopi', 'glick', 'pellett'] } },
+      { at: 9.4, still: 14.8, text: 'On the way, its sugars are trimmed and rebuilt.', lit: { stack: 0.3, back: 0, surface: 0, lysosome: 0, other: 0.1 }, more: {
+        text: ['The sugar tree is trimmed first and then rebuilt. Blue is N-acetylglucosamine, green is mannose, yellow is galactose and purple is sialic acid.', 'Not every protein gets the full tree; some keep a simpler one. The sugars can protect a protein from being cut, keep it in solution, and help other molecules to recognise it.'], from: ['moremen', 'varki'] }, view: { p: at(0.0, 0.02, 0), r: 0.92 } },
+      { at: 16, still: 18.6, text: 'At the top, proteins are sorted into vesicles.', lit: { back: 0, surface: 0, lysosome: 0 }, more: {
+        text: ['On this side, proteins are packed into different carriers for different addresses. Most enzymes for the lysosome carry a label, mannose 6-phosphate, which a receptor recognises.', 'Not all proteins go on. Proteins that belong in the ER, but came along, are sent back.'], from: ['guo', 'braulke', 'brauer'] } },
+      { at: 20.2, still: 23.6, text: 'Each vesicle goes to its own address.', lit: { stack: 0.2, back: 0 }, more: {
+        text: ['The green proteins leave the cell. The purple ones are enzymes for the lysosome. They come to an endosome first, drawn in blue, and reach the lysosome from there. The receptor that brought them returns to the Golgi.'], from: ['braulke', 'canuel'] } }
     ];
     var up1 = 0, sac0 = 0, open = 0, freed = 0;
     function set(t, time) {
@@ -1280,6 +1289,8 @@ h1::after { content: none; }
         at(a, y, c, p); at(a, y + GAP, c, q); heads.ball(k * 2, p, 0.024 * show); heads.ball(k * 2 + 1, q, 0.024 * show); tails.rod(k, p, q, 0.012 * show);
       }
       heads.done(); tails.done();
+      /* an endosome receives them, and in time it turns into a lysosome */
+      w = ramp(24, 26, t); [lyso, junk.mesh].forEach(function (m) { m.material.uniforms.uTint.value.setRGB(1 + 0.35 * w, 1 + 0.18 * w, 1 - 0.6 * w); });
       put(lyso, lx, ly, 0, show * (0.25 + 0.035 * merge)); for (i = 0; i < 9; i++) junk.ball(i, at(lx + 0.13 * Math.cos(i * 2.4 + time * 0.1) * (0.5 + i / 18), ly + 0.13 * Math.sin(i * 2.4 + time * 0.1) * (0.5 + i / 18), -0.06 + 0.05 * Math.sin(i * 5), tmp), 0.042 * show); junk.done();
       if (t >= STEPS[4].at) at(0.3, 1.0, 0, focus); else focus.copy(ours[0].position);
     }
@@ -1444,11 +1455,11 @@ h1::after { content: none; }
     filament: { name: 'Intermediate filaments', text: 'Make the cell strong against pulling.' },
     cytosol: { name: 'Cytosol', text: 'The crowded fluid between the organelles.' }
   };
-  var NOTE = 'A typical animal cell. Small things are drawn much too large, and colours, shapes and numbers are illustrative. The films are simplified: in a cell, for example, much of the RNA is processed while it is still being copied. The texts behind “Read more” name their sources. The other texts are general textbook knowledge; their sources will be added.';
+  var NOTE = 'A typical animal cell. Small things are drawn much too large, and colours, shapes and numbers are illustrative. The films are simplified. “Read more” in each film says how, and names the sources.';
   /* the papers behind "Read more" in the films */
   var SOURCES = {
     hirschberg: ['Hirschberg et al., Journal of Cell Biology 1998', '10.1083/jcb.143.6.1485'],
-    fourriere: ['Fourriere et al., Journal of Cell Science 2020', '10.1242/jcs.237016'],
+    fourriere: ['Fourrière et al., Journal of Cell Science 2020', '10.1242/jcs.237016'],
     jahn: ['Jahn and Scheller, Nature Reviews Molecular Cell Biology 2006', '10.1038/nrm2002'],
     kelly: ['Kelly, Science 1985', '10.1126/science.2994224'],
     kuliawat: ['Kuliawat and Arvan, Journal of Cell Biology 1994', '10.1083/jcb.126.1.77'],
@@ -1462,6 +1473,37 @@ h1::after { content: none; }
     galimidi: ['Galimidi et al., Cell 2015', '10.1016/j.cell.2015.01.016'],
     shoulders: ['Shoulders and Raines, Annual Review of Biochemistry 2009', '10.1146/annurev.biochem.77.032207.120833'],
     kadler: ['Kadler, International Journal of Experimental Pathology 2017', '10.1111/iep.12224'],
+    luger: ['Luger et al., Nature 1997', '10.1038/38444'],
+    cremer: ['Cremer and Cremer, Cold Spring Harbor Perspectives in Biology 2010', '10.1101/cshperspect.a003889'],
+    liworkman: ['Li et al., Cell 2007', '10.1016/j.cell.2007.01.015'],
+    bai: ['Bai and Morozov, Trends in Genetics 2010', '10.1016/j.tig.2010.08.003'],
+    filipovski: ['Filipovski et al., Science 2022', '10.1126/science.abo3851'],
+    bernecky: ['Bernecky et al., Nature Structural & Molecular Biology 2017', '10.1038/nsmb.3465'],
+    ghosh: ['Ghosh and Lima, WIREs RNA 2010', '10.1002/wrna.19'],
+    galej: ['Galej et al., Chemical Reviews 2018', '10.1021/acs.chemrev.7b00499'],
+    tilgner: ['Tilgner et al., Genome Research 2012', '10.1101/gr.134445.111'],
+    darnell: ['Darnell, RNA 2013', '10.1261/rna.038596.113'],
+    liutail: ['Liu et al., International Journal of Molecular Sciences 2022', '10.3390/ijms231910985'],
+    wang: ['Wang et al., Nature 2008', '10.1038/nature07509'],
+    tress: ['Tress et al., Trends in Biochemical Sciences 2017', '10.1016/j.tibs.2016.08.008'],
+    cheng: ['Cheng et al., Cell 2006', '10.1016/j.cell.2006.10.044'],
+    mehlin: ['Mehlin et al., Journal of Cell Biology 1995', '10.1083/jcb.129.5.1205'],
+    petrovic: ['Petrovic et al., Science 2022', '10.1126/science.abm9798'],
+    demagistris: ['De Magistris, International Journal of Molecular Sciences 2021', '10.3390/ijms222111767'],
+    rekosh: ['Rekosh and Hammarskjöld, WIREs RNA 2018', '10.1002/wrna.1470'],
+    weigel: ['Weigel et al., Cell 2021', '10.1016/j.cell.2021.03.035'],
+    appenzeller: ['Appenzeller-Herzog and Hauri, Journal of Cell Science 2006', '10.1242/jcs.03019'],
+    losev: ['Losev et al., Nature 2006', '10.1038/nature04717'],
+    bonfanti: ['Bonfanti et al., Cell 1998', '10.1016/s0092-8674(00)81723-7'],
+    liucopi: ['Liu et al., PNAS 2018', '10.1073/pnas.1810291115'],
+    glick: ['Glick and Luini, Cold Spring Harbor Perspectives in Biology 2011', '10.1101/cshperspect.a005215'],
+    pellett: ['Pellett et al., eLife 2013', '10.7554/eLife.01296'],
+    moremen: ['Moremen et al., Nature Reviews Molecular Cell Biology 2012', '10.1038/nrm3383'],
+    varki: ['Varki, Glycobiology 2017', '10.1093/glycob/cww086'],
+    guo: ['Guo et al., Annual Review of Cell and Developmental Biology 2014', '10.1146/annurev-cellbio-100913-013012'],
+    braulke: ['Braulke and Bonifacino, Biochimica et Biophysica Acta 2009', '10.1016/j.bbamcr.2008.10.016'],
+    brauer: ['Bräuer et al., Science 2019', '10.1126/science.aaw2859'],
+    canuel: ['Canuel et al., Histology and Histopathology 2009', '10.14670/HH-24.481'],
     warner: ['Warner, Knopf and Rich, PNAS 1963', '10.1073/pnas.49.1.122'],
     bergman: ['Bergman and Kuehl, J. Supramol. Struct. 1979', '10.1002/jss.400110103'],
     chen: ['Chen et al., PNAS 1995', '10.1073/pnas.92.14.6229'],

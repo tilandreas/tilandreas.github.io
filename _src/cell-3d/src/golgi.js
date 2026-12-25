@@ -1,13 +1,13 @@
 /* The cell in 3D: what the Golgi apparatus does, as a short film. A vesicle brings the protein from the ER, the protein moves up
-   through the stack, its sugars are trimmed and rebuilt, and it is sorted and sent on: out of the cell, or to a lysosome.
+   through the stack, its sugars are trimmed and rebuilt, and it is sorted and sent on: out of the cell, or by way of an endosome to a lysosome.
    The stage is a stack of sacs, enlarged and cut open, over the real one. Everything follows from the time t alone.
-   Simplified: sizes and speed, four sacs, and the cell surface and the lysosome stand close by. The sacs themselves move up here
+   Simplified: sizes and speed, four sacs, and the cell surface and the endosome stand close by. The sacs themselves move up here
    and carry the protein (cisternal maturation, the picture most often used today); vesicles between the sacs also play a part.
    The sugars have the usual colours: blue N-acetylglucosamine, green mannose, yellow galactose, purple sialic acid. */
 (function (root) {
   'use strict';
   var T = root.THREE, S = root.Shapes, F = root.Film, V = F.V, ramp = F.ramp, rgb = S.rgb, mix = S.mix, PI2 = 6.283185;
-  var COL = { near: rgb(0xf0c06a), far: rgb(0xd9695a), er: rgb(0x4fa3bd), protein: [rgb(0x7fd08a), rgb(0x4fb57f)], other: [rgb(0x9b7fe0), rgb(0x7a5fd0)], heads: rgb(0xf0c3a4), tails: rgb(0x9a5a50), lyso: rgb(0xa9c04a), junk: rgb(0x7d8a3a) };
+  var COL = { near: rgb(0xf0c06a), far: rgb(0xd9695a), er: rgb(0x4fa3bd), protein: [rgb(0x7fd08a), rgb(0x4fb57f)], other: [rgb(0x9b7fe0), rgb(0x7a5fd0)], heads: rgb(0xf0c3a4), tails: rgb(0x9a5a50), lyso: rgb(0x7fa6dc), junk: rgb(0x9dbbe2) };
   var BLUE = rgb(0x2f7be0), GREEN = rgb(0x35b04a), YELLOW = rgb(0xffd21f), PURPLE = rgb(0xa437b8);
   /* a sugar tree next to its protein: right, up, colour, and when it comes and goes */
   var TREE = [[0.125, 0, BLUE, -1, 99], [0.165, 0, BLUE, -1, 99], [0.207, 0, GREEN, -1, 99], [0.238, 0.034, GREEN, -1, 99], [0.238, -0.034, GREEN, -1, 99],
@@ -46,11 +46,16 @@
     var lyso = bubble(COL.lyso, 0.55, 5), junk = st.balls(9, COL.junk, 1, 0.3), p = V(0, 0, 0), q = V(0, 0, 0);
 
     var STEPS = [
-      { at: 0, still: 2.4, text: 'A vesicle brings the protein from the ER.', lit: { stack: 0.35, back: 0.1, surface: 0, lysosome: 0, other: 0.4 } },
-      { at: 5.2, still: 7.0, text: 'The protein moves up through the stack.', lit: { back: 0.3, surface: 0, lysosome: 0, other: 0.4 } },
-      { at: 9.4, still: 14.8, text: 'On the way, its sugars are trimmed and rebuilt.', lit: { stack: 0.3, back: 0, surface: 0, lysosome: 0, other: 0.1 }, view: { p: at(0.0, 0.02, 0), r: 0.92 } },
-      { at: 16, still: 18.6, text: 'At the top, proteins are sorted into vesicles.', lit: { back: 0, surface: 0, lysosome: 0 } },
-      { at: 20.2, still: 23.6, text: 'Each vesicle goes to its own address.', lit: { stack: 0.2, back: 0 } }
+      { at: 0, still: 2.4, text: 'A vesicle brings the protein from the ER.', lit: { stack: 0.35, back: 0.1, surface: 0, lysosome: 0, other: 0.4 }, more: {
+        text: ['Proteins leave the ER in membrane carriers. Here they are two round vesicles. In human cells they are often a network of tubes, and they pass a station between the ER and the Golgi.'], from: ['weigel', 'appenzeller'] } },
+      { at: 5.2, still: 7.0, text: 'The protein moves up through the stack.', lit: { back: 0.3, surface: 0, lysosome: 0, other: 0.4 }, more: {
+        text: ['Here each sac moves up with its proteins, while small vesicles bring the enzymes back down. In yeast this has been filmed, and in animal cells large collagen molecules cross the Golgi without leaving the sacs.', 'The question is not settled. Small proteins may also travel in vesicles, between sacs that stay where they are.'], from: ['losev', 'bonfanti', 'liucopi', 'glick', 'pellett'] } },
+      { at: 9.4, still: 14.8, text: 'On the way, its sugars are trimmed and rebuilt.', lit: { stack: 0.3, back: 0, surface: 0, lysosome: 0, other: 0.1 }, more: {
+        text: ['The sugar tree is trimmed first and then rebuilt. Blue is N-acetylglucosamine, green is mannose, yellow is galactose and purple is sialic acid.', 'Not every protein gets the full tree; some keep a simpler one. The sugars can protect a protein from being cut, keep it in solution, and help other molecules to recognise it.'], from: ['moremen', 'varki'] }, view: { p: at(0.0, 0.02, 0), r: 0.92 } },
+      { at: 16, still: 18.6, text: 'At the top, proteins are sorted into vesicles.', lit: { back: 0, surface: 0, lysosome: 0 }, more: {
+        text: ['On this side, proteins are packed into different carriers for different addresses. Most enzymes for the lysosome carry a label, mannose 6-phosphate, which a receptor recognises.', 'Not all proteins go on. Proteins that belong in the ER, but came along, are sent back.'], from: ['guo', 'braulke', 'brauer'] } },
+      { at: 20.2, still: 23.6, text: 'Each vesicle goes to its own address.', lit: { stack: 0.2, back: 0 }, more: {
+        text: ['The green proteins leave the cell. The purple ones are enzymes for the lysosome. They come to an endosome first, drawn in blue, and reach the lysosome from there. The receptor that brought them returns to the Golgi.'], from: ['braulke', 'canuel'] } }
     ];
     var up1 = 0, sac0 = 0, open = 0, freed = 0;
     function set(t, time) {
@@ -86,6 +91,8 @@
         at(a, y, c, p); at(a, y + GAP, c, q); heads.ball(k * 2, p, 0.024 * show); heads.ball(k * 2 + 1, q, 0.024 * show); tails.rod(k, p, q, 0.012 * show);
       }
       heads.done(); tails.done();
+      /* an endosome receives them, and in time it turns into a lysosome */
+      w = ramp(24, 26, t); [lyso, junk.mesh].forEach(function (m) { m.material.uniforms.uTint.value.setRGB(1 + 0.35 * w, 1 + 0.18 * w, 1 - 0.6 * w); });
       put(lyso, lx, ly, 0, show * (0.25 + 0.035 * merge)); for (i = 0; i < 9; i++) junk.ball(i, at(lx + 0.13 * Math.cos(i * 2.4 + time * 0.1) * (0.5 + i / 18), ly + 0.13 * Math.sin(i * 2.4 + time * 0.1) * (0.5 + i / 18), -0.06 + 0.05 * Math.sin(i * 5), tmp), 0.042 * show); junk.done();
       if (t >= STEPS[4].at) at(0.3, 1.0, 0, focus); else focus.copy(ours[0].position);
     }

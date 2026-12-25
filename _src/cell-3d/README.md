@@ -50,6 +50,9 @@ Read as abstracts: the others; of Warner 1963 only the title. Keep these limits 
 - The lab wants it to be plain that these are different paths, not one recipe, and that a protein can mix them: hence `tag` in the steps and the
   last scene with three proteins and their `marks`.
 - What decides between folding during and after synthesis is only partly known, and many proteins do both.
+- In the nucleus film the first intron is cut out while the RNA is still being made, the intron leaves as a loop with a tail, and the export proteins
+  sit near the cap. In the Golgi film the purple protein goes to an endosome, never straight to a lysosome. Papers read as abstracts, except
+  De Magistris 2021, Moremen 2012 and Varki 2017.
 - At the cell surface all papers were read as abstracts. In the EGF receptor the ligand is not the bridge: each receptor binds its own and they
   pair by their arms. Growth hormone is disputed and the insulin receptor is a pair from the start, so neither fits that scene.
 - The LDL receptor is not a clean example of folding after synthesis: a 2020 paper revised that.
@@ -66,8 +69,8 @@ The tests need Python with Playwright and a Chrome; `CHROME` can name the progra
 
 ## Open points
 
-- The texts are general textbook knowledge, without numbers. **Sources still have to be found and listed** before the page is
-  linked for students; `NOTE` in `words.js` says so on the page.
+- Every step of the films names its papers behind “Read more” (one step of the ER film has none). The lab still has to check texts and films before
+  the page is linked for students. The one-sentence texts of the parts are general textbook knowledge.
 - The films are simplified; the notes at the top of `nucleus.js`, `rer.js`, `golgi.js` and `surface.js` say how.
 - Shapes, colours, numbers and places are illustrative, and small things are drawn far too large.
 - About 1.5 million triangles on a computer and 1 million on a phone. A slow device gets a plainer picture by itself, and at last a

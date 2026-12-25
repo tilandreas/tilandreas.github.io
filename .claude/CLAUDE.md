@@ -129,7 +129,7 @@ container stand.
 ## The cell in 3D
 
 - Page: `virtual-lab/cell-3d/`, written by the build. Sources: `_src/cell-3d/`; read its `README.md`, which also says where
-  the work stands. Not yet listed in `virtual-lab.html`: its texts still need sources.
+  the work stands. Not yet listed in `virtual-lab.html`: the lab checks the texts and films first.
 - A realistic animal cell, cut open. Every element has an id in `src/anatomy.js`, a text in `src/words.js` and a place for the
   camera. It shares `three.min.js` with the FPLC trainer.
 - Commands, from `_src/cell-3d/`: `python3 build.py`, `python3 test/walk.py` with `phone`, `desktop` (each also in halves, `look` and `films`), `nowebgl` and `live`, and
