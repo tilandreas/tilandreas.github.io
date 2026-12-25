@@ -10,7 +10,8 @@ the lab.
 
 | Question | Answer |
 | --- | --- |
-| Look | Flat pixel art, seen from above |
+| Look | In 3D through the student's own eyes, since 25 December 2026. The flat pixel art seen from above stays as the map view |
+| Size | The lab fills the window under the banner, since 25 December 2026, with a button for the full screen. Everything else lies over it |
 | Depth of the four new stations, first version | Tour and quiz only: walk up, read what happens there, answer questions |
 | First pull request | This plan |
 | Cloning methods | Gibson, restriction, Golden Gate |
@@ -40,23 +41,26 @@ are generic machines of a type, as in the FPLC trainer.
   the guide. Machines the lab did not supply are drawn to match.
 - Pixel art is kept as text in `_src/lab-world/art/`, palette characters per pixel, so every pixel is reviewable
   in a diff. Up to sixty-two colours, listed in `palette.txt`.
-- Header, page title, type and colours around the world follow the site. The world sits in a frame on the
-  page, not full-bleed.
+- Header, type and colours follow the site. The lab fills the window under the header; the page title shows while it loads,
+  and on the plain page of a browser that cannot draw.
 
 ## Controls
 
 - **Phone:** a d-pad under the left thumb and one action button under the right, both at least 44 px;
   also tap a spot on the floor to walk there, and tap a bench to walk up and talk.
 - **Keyboard:** arrow keys or WASD to walk, Enter or Space to talk, Escape to close a panel.
-- **List:** a "Go to a station" list under the world names every station and opens it directly. The
+- **List:** the button Stations opens a list that names every station and takes the student straight there. The
   world is never a condition for reaching the teaching.
+- **What next:** a line at the top left names the next thing to do, the coat or a station, and walks there when pressed.
+  It is a signpost, not a score.
 - Reduced motion: the camera snaps instead of easing, and idle animation stops.
-- No WebGL. If the canvas cannot be drawn at all, the list and the station panels still work.
+- In 3D: up and down walk, left and right turn, A and D step aside, a drag looks around, a tap walks there. The 3D view
+  needs WebGL; without it, and with reduced motion, the page opens on the map. If the canvas cannot be drawn at all, the list and the station panels still work.
 
 ## Accessibility
 
 The canvas is decoration. Every word a student has to read — tour text, questions, answers,
-explanations — lives in real HTML in the panel beneath or beside the world, reachable by keyboard and
+explanations — lives in real HTML over or beside the world, reachable by keyboard and
 readable by a screen reader. Nothing is taught only in pixels. The same rule as the FPLC trainer: every
 tap on the model can also be made from a list.
 
@@ -222,10 +226,10 @@ Sources:
 
 The rules already in `.claude/CLAUDE.md` for the FPLC trainer apply unchanged to every station:
 
-- Product and protocol details come from the documents listed above, never from memory. Every number in
-  a tour or a quiz answer carries `[src]` with its document, or `[ill]` for illustrative.
-- Each station page ends with an "About this station and its numbers" section listing what is sourced,
-  what is illustrative and what is not simulated. The section and the tags stay true to each other.
+- Product and protocol details come from the documents listed above, never from memory. Every paragraph
+  carries its `src` (see the README), and a number needs a document, `example` or `lab`.
+- Each station ends with the list "Where this comes from": every document it cites, and what the marks mean.
+  The list and the marks stay true to each other.
 - Where a document cannot be found or opened in full, the item is marked unverified in the page itself,
   the way the size-exclusion elution volumes are in the FPLC trainer — not quietly asserted.
 - No manufacturer logos, styling or software screens.
@@ -239,14 +243,14 @@ The rules already in `.claude/CLAUDE.md` for the FPLC trainer apply unchanged to
   `include:`, so `_src/` and `.claude/` stay off the published site. And the built page carries no front
   matter, so Jekyll copies it verbatim as a static file rather than wrapping it in the page layout,
   which is what a full-width canvas needs; it links `assets/css/site.css` and
-  `assets/images/favicon.svg` and sets its own header, lower than the site's and in one row, so that the
-  world stays in view on a phone.
-- Canvas 2D for the world; the dialogue, tour and quiz are DOM. Render on demand — the canvas redraws
-  when something moves, not on a loop.
+  `assets/images/favicon.svg` and sets its own header, lower than the site's and in one row, so that as much
+  as possible is left for the lab.
+- The lab in 3D is WebGL, through three.js; the map, and the benches without 3D, are Canvas 2D. The dialogue, tour and
+  quiz are DOM. The map is drawn when something moves. The 3D view is drawn while somebody plays and comes to rest by itself.
 - The map is data: a tile grid, a collision layer and a list of talkable objects, in one file per room,
   so a room can be changed without touching the engine.
-- Progress is not kept: a reload or a new visit starts from the beginning. Only a trip to a station's own page
-  and back with the Back button keeps it, through `sessionStorage`; the page works when that is refused.
+- Progress is not kept: a reload or a new visit starts from the beginning. Only who goes to another page and comes back
+  with the Back button finds it as it was, through `sessionStorage`; the page works when that is refused.
 - Links to the FPLC trainer by relative path; the two pages stay independent.
 
 ## Testing
@@ -264,12 +268,11 @@ Same shape as the FPLC trainer, so the commands stay familiar:
 
 A station is done when all of these hold. Pre-registered, so the bar does not move while building.
 
-1. Every tour beat is written, and every factual claim in it carries `[src]` with a listed document, or
-   `[ill]`.
+1. Every tour beat is written, and every paragraph carries its `src`.
 2. Eight quiz questions, each with one correct answer and an explanation a student can learn from.
 3. Reachable by walking **and** from the list, on a phone and on a desktop.
 4. Every word readable without the canvas.
-5. The "About this station and its numbers" section is complete and matches the tags.
+5. The list "Where this comes from" is complete and matches the marks.
 6. The node tests and the browser walk pass, and the page has been looked at in a browser.
 7. No manufacturer logo, styling or software screen anywhere in it.
 
@@ -286,8 +289,10 @@ from any published game, and `virtual-lab.html` links to it.
 | 3 | The lab editor, and the link from `virtual-lab.html` | merged, live |
 | 4 | The supplied sprite style, and the cloning bench | merged, live |
 | 5 | Protein expression station | merged, live |
-| 6 | SDS-PAGE station | to do |
-| 7 | Cryo-EM station | to do |
+| 6 | The lab in 3D (`src/pov.js`, `src/models.js`), with the map as the second view | merged, live |
+| 6b | The lab fills the window, and the two benches in 3D (`src/plasmid3d.js`, `src/flask3d.js`) | merged, live |
+| 7 | SDS-PAGE station | to do |
+| 8 | Cryo-EM station | to do |
 
 One station per session, so each can be read against its sources on its own. Nothing merges to `main`
 without the lab's say-so.
@@ -312,18 +317,25 @@ without the lab's say-so.
 
 ## Handover
 
-Where things stand on 24 December 2026, at the end of the session that built the protein expression bench.
+Where things stand on 25 December 2026, at the end of the session that made the lab fill the window and put the two
+benches into 3D.
 
-- **`main` is live** and carries the lab world with the first look, the cloning bench, the protein expression
+- **`main` is live** and carries the lab world in 3D over the whole window, the cloning bench, the protein expression
   bench, the FPLC trainer and the editor.
 - **The protein expression station is merged and live**, published on 24 December 2026, with the bench
   machinery split out into `src/bench.js`. All tests pass; nobody has looked at it on a phone.
 - The lab keeps two private pages of its own, updated by hand from this repository with the artifact tools:
   the **lab world preview** (`325fa3a9-567d-423f-822b-4f810e4b8a4d`, built by `python3 build.py --preview`) and
   the **lab editor** (`c8593b31-2c9d-4de3-b6bc-e6fbf622607d`, built by `python3 build.py --editor`). Update both
-  after a change, so the lab can try it before it goes live. Both were updated with the expression station.
+  after a change, so the lab can try it before it goes live. Both were updated with the lab in 3D.
 - **The new look of the site** (25 December 2026) is in the page and in the editor: header, title, type, colours,
   buttons and cards. The texts, the art and what the diagrams show are the same.
+
+- **The 3D view, the lab that fills the window and the two benches in 3D** were built and went live on 25 December 2026,
+  in the new look of the site. The lab tried them on a page of their own, "Lab world 3D – preview"
+  (`245bb677-a512-45b8-a81f-8e3255ae7c81`), which is no longer needed. The tests have seen all of it only in headless Chrome
+  without a graphics card. On a real phone, look at: speed, the thumb controls together with looking around, Android's Back
+  button (it should close a text or a bench first), and an iPad, where Full screen only takes the banner away on purpose.
 
 ### Starting a session on this
 
@@ -333,6 +345,10 @@ Read `.claude/CLAUDE.md`, then this file, then `README.md` in this folder. Then:
     python3 build.py && python3 build.py --editor
     node test/world.test.js && node test/cloning.test.js && node test/expression.test.js && node test/editor.test.js
     python3 test/walk.py desktop        # also phone, calm, nocanvas
+    python3 test/pov.py desktop         # also phone, calm, nowebgl
+    python3 test/again.py desktop       # what once went wrong; also phone, calm
+    python3 test/window.py pov touch    # also pov mouse, map touch, map mouse
+    python3 test/monkey.py pov touch    # plays at random; also pov mouse, map touch, map mouse
     python3 test/cloning.py desktop     # also phone, nocanvas
     python3 test/expression.py desktop  # also phone, nocanvas
     python3 test/editor.py desktop      # also phone
@@ -366,7 +382,7 @@ page on a real phone. This needs the lab, not a session.
 Done, in the session that built the expression station: the shared half of `src/cloning.js` is now
 `src/bench.js` — the canvas and its wipe, the animation loop, the source marks, the quiz, the menu of jobs,
 the meter, the banner and the way back. A station module exports `make(bench)` and returns a scene: `height`,
-`paint`, `start`, `win`, `over`, `state` and `panel`. `src/cloning.js` and `src/expression.js` are each only
+`paint`, `pose`, `start`, `win`, `state` and `panel`, and a painter for the 3D lab (see the README). `src/cloning.js` and `src/expression.js` are each only
 their own scene, diagrams and panels. A third station should need no new machinery; if it does, add it to
 `bench.js` rather than to one station.
 

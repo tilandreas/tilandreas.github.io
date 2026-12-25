@@ -47,7 +47,7 @@
     "sub": "Your gene, in a vector, ready to go into a cell",
     "meet": [
       {
-        "t": "A finished plasmid faces you. It is what you have to end up with: your gene sitting in a circle of DNA that a cell will copy and read.",
+        "t": "The plan of a finished plasmid faces you, its two ends still to be joined. It is what you have to end up with: your gene sitting in a circle of DNA that a cell will copy and read.",
         "src": "general"
       },
       {
@@ -55,7 +55,7 @@
         "src": "general"
       },
       {
-        "t": "Work through all three and the plasmid is complete. Run leaves the bench at any time.",
+        "t": "Work through all three and the plasmid is complete. You can go back to the lab at any time: the jobs you have finished stay finished.",
         "src": "general"
       }
     ],
@@ -431,7 +431,7 @@
               "view": "ends"
             },
             {
-              "t": "The overlaps have to be long enough to find each other and no longer. This lab designs them 15 bp long; a kit's own protocol may ask for a different length, and that protocol could not be opened from this page.",
+              "t": "The overlaps have to be long enough to find each other and no longer. This lab designs them 15 bp long; a kit's own protocol may ask for a different length, so read the one that came with your kit.",
               "src": "lab",
               "view": "ends"
             },
@@ -478,7 +478,7 @@
             "Because the site is destroyed by the heat of the reaction"
           ],
           "right": 0,
-          "why": "A type IIS enzyme cuts at a distance from the sequence it recognises. Point the sites outwards from the piece you keep and the recognition sequences leave with the offcuts.",
+          "why": "A type IIS enzyme cuts at a distance from the sequence it recognises. Point the sites inwards, at the piece you keep: the cut then falls between the two, and the recognition sequences leave with the offcuts.",
           "src": "engler2008"
         },
         {
@@ -622,7 +622,7 @@
               "src": "general"
             },
             {
-              "t": "Into a production strain of E. coli or yeast, by the same transformation you just did; or into mammalian or insect cells, where getting DNA into the cell is called transfection and uses reagents or electrical pulses rather than competent cells.",
+              "t": "Into a production strain of E. coli, by the same transformation you just did; or into yeast, which takes up DNA by a method of its own; or into mammalian or insect cells, where getting DNA into the cell is called transfection and uses reagents or electrical pulses rather than competent cells.",
               "src": "general"
             },
             {

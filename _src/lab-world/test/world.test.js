@@ -27,6 +27,10 @@ for (const r of data.rooms) {
 }
 ok(covered.size === data.floor.rows.join('').split('.').length - 1, 'every square inside the walls belongs to a room');
 
+// the 3D view has a model for everything that stands in the rooms
+const { models } = require('../src/models.js').LabModels;
+for (const o of f.objects) ok(models[o.kind.sprite] || o.kind.tile || o.kind.role === 'guide', 'a 3D model of ' + o.kind.sprite);
+
 // walking
 const at = (x, y) => (a, b) => a === x && b === y;
 ok(f.walkable(sx, sy), 'the start is free');

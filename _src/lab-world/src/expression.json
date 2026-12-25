@@ -3,7 +3,7 @@
   "sources": {
     "protocols": {
       "text": "Sørensen lab (2026) Standard protein expression protocols. Internal document, 24 December 2026.",
-      "where": "the lab's own protocol document, supplied for this trainer"
+      "where": "the lab's own protocol document, supplied for this page"
     },
     "studier1986": {
       "text": "Studier FW, Moffatt BA (1986) Use of bacteriophage T7 RNA polymerase to direct selective high-level expression of cloned genes. J Mol Biol 189:113–130.",
@@ -75,7 +75,7 @@
     "sub": "Living cells that have to make your protein for you",
     "meet": [
       {
-        "t": "A flask stands shaking in front of you, warm and half full of cells that carry your plasmid. Left to themselves they will go on making their own proteins and none of yours.",
+        "t": "A flask stands shaking in front of you, warm, and alive with cells that carry your plasmid. Left to themselves they will go on making their own proteins and none of yours.",
         "src": "general"
       },
       {
@@ -83,7 +83,7 @@
         "src": "general"
       },
       {
-        "t": "Work through all three and the culture is yours to harvest. Run leaves the bench at any time.",
+        "t": "Work through all three and the culture is yours to harvest. You can go back to the lab at any time: the jobs you have finished stay finished.",
         "src": "general"
       }
     ],
@@ -194,6 +194,11 @@
               "view": "cell"
             },
             {
+              "t": "Getting the plasmid in is its own method: lithium acetate, single-stranded carrier DNA and PEG, with a heat shock. It is the standard high-efficiency way to transform this organism.",
+              "src": "gietz2007",
+              "view": "cell"
+            },
+            {
               "t": "The switch is the sugar. GAL1 and GAL10 lie head to head, separated by 680 base pairs, and a stretch of about 75 base pairs roughly midway between them turns both of them on when galactose is there.",
               "src": "west1984",
               "view": "switch"
@@ -207,11 +212,6 @@
               "t": "The lab's own route: grow at 30 degrees to an OD600 of 1 to 2, then add sterile galactose to 2 per cent and leave it 16 to 24 hours. Twenty degrees for longer suits targets that tend to aggregate, and membrane proteins.",
               "src": "protocols",
               "view": "course"
-            },
-            {
-              "t": "Getting the plasmid in is its own method: lithium acetate, single-stranded carrier DNA and PEG, with a heat shock. It is the standard high-efficiency way to transform this organism.",
-              "src": "gietz2007",
-              "view": "fate"
             },
             {
               "t": "Getting the protein out takes force, because of the cell wall. Bead-beating with glass beads in short bursts with ice in between, or a cryomill; a sonicator alone will not do it.",
@@ -444,7 +444,7 @@
               "src": "protocols"
             },
             {
-              "t": "Ten minutes here saves a day on the column. The gel room is the station where this gel is read properly.",
+              "t": "Ten minutes here saves a day on the column. The station in the gel room will show how to read this gel properly, once it opens.",
               "src": "general"
             }
           ]
@@ -500,7 +500,7 @@
           "src": "protocols"
         },
         {
-          "t": "Pick what you are seeing. The gels below are drawn for the trainer, not photographs of real ones.",
+          "t": "Pick what you are seeing. The gels below are drawings made for this page, not photographs of real ones.",
           "src": "example"
         }
       ],
@@ -589,7 +589,7 @@
           "host": "E. coli",
           "name": "Smaller bands below the right one",
           "view": "gel",
-          "gel": "-SS-",
+          "gel": "-BS-",
           "text": [
             {
               "t": "A band at the right size with a staircase of shorter ones under it. Proteases are cutting your protein, usually after the cells are broken rather than before.",

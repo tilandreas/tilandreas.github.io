@@ -40,6 +40,8 @@ with sync_playwright() as pw:
     def click(sel): p.locator(sel).click(); p.wait_for_timeout(40)
 
     shot('start')
+    ok(js("!document.body.classList.contains('game')"), 'while editing the lab does not fill the window')
+    y0 = js('scrollY'); p.mouse.move(20, 300); p.mouse.wheel(0, 400); p.wait_for_timeout(150); ok(phone is False or js('scrollY') > y0, 'and the page scrolls', js('scrollY')); js('scrollTo(0, 0)')
     ok(p.locator('#count').inner_text() == 'No changes yet' and p.locator('#copy').is_disabled(), 'it starts without changes')
     ok(p.locator('.it').count() == js("LabWorld.floor.objects.length"), 'everything in the lab can be picked')
     ok(js("document.documentElement.scrollWidth <= innerWidth"), 'no sideways scroll of the page')
@@ -73,6 +75,7 @@ with sync_playwright() as pw:
     now = js("JSON.stringify(LabEditor.now())"); p.reload(); p.wait_for_timeout(300); ok(js("JSON.stringify(LabEditor.now())") == now, 'the draft is still there after a reload')
     # try
     click('#mTry'); ok(p.locator('#world').is_visible() and not p.locator('#bench').is_visible(), 'the lab can be tried'); shot('try')
+    r = js("(() => { const w = document.getElementById('world').getBoundingClientRect(); return [w.left, w.right - innerWidth, w.bottom - innerHeight, w.height]; })()"); ok(abs(r[0]) <= 1 and abs(r[1]) <= 1 and abs(r[2]) <= 1 and r[3] > 260, 'and fills what is left of the window', r)
     p.locator('#moves').get_by_role('button', name='Close').click(); ok(js("LabWorld.floor.objects.some(o => o.kind.name === 'Dry ice')"), 'with the changes in it')
     if not phone: p.locator('#world').focus(); p.keyboard.press('ArrowDown'); p.wait_for_timeout(300); ok(js("LabWorld.me.y") != js("LabWorld.floor.start[1]"), 'and walked in')
     ok('Gene in, vector out.' in p.locator('#list').inner_text(), 'the list has the new text'); click('#mEdit'); ok(p.locator('#bench').is_visible() and js("JSON.stringify(LabEditor.now())") == now, 'and back')

@@ -1,10 +1,11 @@
 /* The lab editor: moves furniture and edits texts in the browser, and hands the result over as text. */
 (function () {
   'use strict';
+  document.body.classList.remove('game');   // the lab fills the window only while somebody tries it: see mode()
   var $ = function (id) { return document.getElementById(id); }, T = 16, M = LabModel;
   var base = JSON.parse($('data').textContent), KEY = 'lab-editor-draft';
   var state = M.open(base), past = [], future = [], now, picked = -1, placing = null, zoom = 2;
-  var TALKS = { welcomeTouch: 'The guide: welcome, on a phone', welcomeKeys: 'The guide: welcome, on a computer', coatFirst: 'The guide: put on a coat', diamond: 'The guide: what the diamonds are', doorRefused: 'At the door without a coat', coatOn: 'Putting on the coat', coatAgain: 'The coat rack, with the coat on', notebookStory: 'Notebook: the story', notebookNone: 'Notebook: nothing finished yet', notebookDone: 'Notebook: before the list of finished stations' };
+  var TALKS = { welcome: 'The guide: welcome', diamond: 'The guide: what the diamonds are', coatFirst: 'The guide: put on a coat', howTouch3d: 'The guide: how to move in 3D, on a phone', howKeys3d: 'The guide: how to move in 3D, on a computer', howTouch: 'The guide: how to move on the map, on a phone', howKeys: 'The guide: how to move on the map, on a computer', doorRefused: 'At the door without a coat', coatOn: 'Putting on the coat', coatAgain: 'The coat rack, with the coat on', notebookStory: 'Notebook: the story', notebookNone: 'Notebook: nothing finished yet', notebookDone: 'Notebook: before the list of finished stations' };
   function el(tag, props, kids) { var e = document.createElement(tag); for (var k in props) if (k in e) e[k] = props[k]; else e.setAttribute(k, props[k]); (kids || []).forEach(function (c) { e.append(c); }); return e; }
 
   /* ---------- draft ---------- */
@@ -125,7 +126,7 @@
     var q = square(e), why = M.blocked(base, state, placing.item, q[0], q[1]), p = placing;
     if (why) { spot(p.item, q[0], q[1]); return hint(why); }
     change(function () { state.defs.push({ room: null, letter: null, kind: { sprite: p.sprite } }); state.items.push({ def: state.defs.length - 1, x: q[0], y: q[1], cells: p.item.cells }); });
-    stopPlacing(); pick(state.items.length - 1); hint('Added. Give it a name and a text if students should be able to look at it.');
+    stopPlacing(); pick(state.items.length - 1); hint('Added. Give it a name and a text if students should be able to look at it.' + (LabModels.models[p.sprite] ? '' : ' It has no 3D shape yet: Claude has to make one before it can go live.'));
   });
 
   /* ---------- texts ---------- */
@@ -139,8 +140,9 @@
   var PAGES = 'An empty line starts a new page.';
   function stationFields(id) {
     var s = function () { return state.stations.filter(function (q) { return q.id === id; })[0]; };
-    var out = [field('Name', s().name, false, function (v) { s().name = v.trim(); }), field('Short line in the list', s().short, false, function (v) { s().short = v.trim(); }), field('What students read', s().text.join('\n\n'), true, function (v) { s().text = M.pages(v); }, PAGES)];
-    if (s().scene) out.push(el('p', { className: 'note', textContent: 'This station opens a bench of its own. What a student reads at the bench, and the papers under it, are not edited here: ask Claude to change those.' }));
+    var out = [field('Name', s().name, false, function (v) { s().name = v.trim(); }), field('Short line in the list', s().short, false, function (v) { s().short = v.trim(); })];
+    if (!s().scene) out.push(field('What students read', s().text.join('\n\n'), true, function (v) { s().text = M.pages(v); }, PAGES));
+    else out.push(el('p', { className: 'note', textContent: 'This station opens a bench of its own. What a student reads at the bench, and the papers under it, are not edited here: ask Claude to change those.' }));
     return out;
   }
   function inspect() {
@@ -178,8 +180,9 @@
   }
   function mode(tryIt) {
     $('mEdit').setAttribute('aria-pressed', !tryIt); $('mTry').setAttribute('aria-pressed', tryIt);
+    if (tryIt) document.body.classList.add('game');
     $('bench').hidden = tryIt; $('lab').hidden = $('tryhint').hidden = !tryIt; stopPlacing();
-    if (tryIt) { LabWorld.load(now); LabWorld.restart(); window.scrollTo(0, 0); } else { LabWorld.restart(); LabWorld.close(); refresh(); }
+    if (tryIt) { LabWorld.load(now); LabWorld.restart(); window.scrollTo(0, 0); } else { LabWorld.restart(); LabWorld.close(); document.body.classList.remove('game'); refresh(); }
   }
   $('mEdit').onclick = function () { mode(false); }; $('mTry').onclick = function () { mode(true); };
   function summary() {
