@@ -44,6 +44,7 @@ A step can have `more`: a few sentences behind “Read more” in the bubble, wi
 they are open. Every claim in such a text comes from the papers it names. Read in full: Bertolini 2021, Gemmer 2023, Koubek 2025, Liutkute 2020, Robinson 2020.
 Read as abstracts: the others; of Warner 1963 only the title. Keep these limits true when you change a text (checked December 2026):
 
+- The signal does not enter the ER first: it settles in the wall of the channel with its front end towards the cytosol and is cut off there.
 - A disome is, for this lab, two ribosomes whose growing chains pair up: in cis on one message (leading and lagging), or in trans on two.
 - Pairing of growing chains in the ER is proposed, not shown. For lamin the evidence for cis is indirect; for trans in a homodimer it is PheA in
   E. coli, a preprint. No rule for cis or trans is known.
@@ -69,7 +70,7 @@ The tests need Python with Playwright and a Chrome; `CHROME` can name the progra
 
 ## Open points
 
-- Every step of the films names its papers behind “Read more” (except the first three steps of the ER film, which have none yet). The lab still has to check texts and films before
+- Every step of the films names its papers behind “Read more”. The lab still has to check texts and films before
   the page is linked for students. The one-sentence texts of the parts are general textbook knowledge.
 - The films are simplified; the notes at the top of `nucleus.js`, `rer.js`, `golgi.js` and `surface.js` say how.
 - Shapes, colours, numbers and places are illustrative, and small things are drawn far too large.

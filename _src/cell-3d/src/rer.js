@@ -8,7 +8,8 @@
 
    In each scene one clock drives all ribosomes: m, the number of links that the first one has made. The ribosomes stand still on their
    channels and the message slides through them. In cis the second is always GAP links behind the first, and the third behind it.
-   Simplified: sizes and speed, a short protein of two parts, and the signal enters first and straight on.
+   The signal settles in the channel with its front end towards the cytosol, and the chain behind it loops into the ER.
+   Simplified: sizes and speed, a short protein of two parts, and the receptor of the signal particle is not drawn.
    Pairing in the ER is a proposal: it has been shown elsewhere in the cell. The texts behind "Read more" say so, and say what is not
    known about cis and trans, and about folding during or after synthesis. Sources: SOURCES in words.js. */
 (function (root) {
@@ -17,9 +18,12 @@
   var COL = { er: rgb(0x5a9fb4), inside: rgb(0x2f6678), heads: rgb(0xcfe6ea), tails: rgb(0x3f7484), large: rgb(0x3f72cf), small: rgb(0xe08a3c), message: rgb(0xf2b13c), tail: rgb(0xf7dfa0), cap: rgb(0xe8574a),
     signal: rgb(0xf0566a), chain: [rgb(0x7fd08a), rgb(0x4fb57f)], srp: rgb(0x9a4fe0), channel: rgb(0xf0a45c), help: rgb(0xd8b04a), trna: rgb(0x9fc3dd) };
   var EARLY = { sac: 0.3, channel: 0.2 }, STEPS = [
-    { at: 0, still: 4.7, text: 'The messenger RNA meets a ribosome.', lit: EARLY },
-    { at: 5.2, still: 8.9, text: 'The first piece of the new protein is a signal: go to the ER.', lit: { sac: 0.3, channel: 0.2, message: 0.5 } },
-    { at: 9.5, still: 12.2, text: 'The ribosome docks on a channel in the membrane.', lit: { message: 0.5 } },
+    { at: 0, still: 4.7, text: 'The messenger RNA meets a ribosome.', lit: EARLY, more: {
+      text: ['The small part of the ribosome comes to the RNA first, near its front end, and slides along until it finds the start. Then the large part joins, and the first links of the protein are put together.'], from: ['brito'] } },
+    { at: 5.2, still: 8.9, text: 'The first piece of the new protein is a signal: go to the ER.', lit: { sac: 0.3, channel: 0.2, message: 0.5 }, more: {
+      text: ['Many proteins that will be sent out or placed in membranes begin with such a signal. A particle called SRP, drawn in purple, recognises it and slows or pauses the ribosome on the way to the ER.', 'There are other ways too. Some proteins reach the ER without SRP, and some ribosomes are at the ER even before the signal appears.'], from: ['kellogg', 'lakkaraju', 'aviram', 'jan', 'child'] } },
+    { at: 9.5, still: 12.2, text: 'The ribosome docks on a channel in the membrane.', lit: { message: 0.5 }, more: {
+      text: ['At the membrane, SRP finds its receptor, hands the ribosome over to the channel and lets go, to be used again. The channel is called Sec61.', 'The signal, drawn in red, settles in the wall of the channel with its front end towards the cytosol. The chain behind it loops into the ER. The signal is usually cut off while the protein is still being made.'], from: ['hsieh', 'liaci', 'voorhees', 'gemmer'] } },
     { at: 12.7, still: 18.6, tag: 'One possible path', text: 'A part can fold while the rest is still being made: cotranslational.', lit: { message: 0.3, second: 0.15, third: 0.1 }, near: [0.55, -0.12, 1.02], more: {
       text: ['Most proteins begin to fold while they are still being made. The newest 30 to 40 links are still hidden in the tunnel of the ribosome, so a part can fold only when it has come out.', 'In the ER, the first part of an antibody light chain closes its disulfide bond as soon as it has come through the membrane. Helper proteins, the chaperones, can already bind the growing chain.'], from: ['mitsikosta', 'liutkute', 'bergman', 'chen'] } },
     { at: 19.6, still: 23.6, text: 'More ribosomes follow on the same RNA: a polysome.', more: {
@@ -112,7 +116,7 @@
 
       team.forEach(function (o) {
         /* carriers bring the links, one after the other */
-        var busy = o.made > 0.2 && o.made < NP && !(t > 8.5 && t < 12.6) && o.here > 0.95 ? 1 : 0, side = o.r === 1 ? 1 : -1, cut = ramp(18, 22.5, o.made), out = o.r || trans ? 1 : inn, free = 0.85 * ramp(0, 0.6, o.off), loose, len, far, turn1, e1,
+        var busy = o.made > 0.2 && o.made < NP && !(t > 8.5 && t < 12.6) && o.here > 0.95 ? 1 : 0, side = o.r === 1 ? 1 : -1, cut = ramp(25, 30, o.made), out = o.r || trans ? 1 : inn, free = 0.85 * ramp(0, 0.6, o.off), loose, len, far, turn1, e1,
           during = mixed && o.r === 0, after = mixed && o.r === 1, coil = after ? SIG : TWO, turns;      // which parts fold on the way: both, none, or (as in the scenes before) the first
         for (n = 0; n < 2; n++) {
           d = ((t - 5.2) / 1.1 + n / 2 + o.r * 0.3) % 1; if (d < 0) d += 1; g = 1 - ramp(0, 0.42, d); s = ramp(0.62, 1, d); w = 0.055 * show * busy * ramp(0, 0.12, d) * (1 - ramp(0.88, 1, d)); a = o.a + 0.05 + 0.4 * g - 0.42 * s; y = o.b + 0.03 + 0.28 * g + 0.3 * s; c = o.c + 0.13 + 0.35 * g + 0.3 * s;
@@ -136,10 +140,12 @@
             a = o.a - 0.42 * e + 0.05 * Math.min(1, e * 5) * Math.sin(8 * e + time * 1.2); y = o.b - TUNNEL - 0.42 * e; c = o.c + 0.06 * Math.min(1, e * 5) * Math.cos(8 * e + time);
             a += (x2[0] + 0.02 * Math.sin(9 * e + time) - a) * out; y += (x2[1] - y) * out; c += (x2[2] - c) * out;
           }
-          if (k < SIG) { a += side * 0.55 * cut; y -= 0.12 * cut; s *= 1 - ramp(20, 23.5, o.made); }
+          if (k < SIG) {                                                  // the signal stays in the wall of the channel, its front end towards the cytosol, until it is cut off and taken apart
+            w = o.r || trans ? ramp(9, 15, o.made) : inn; a += (o.a + side * (0.05 + 0.24 * cut) + 0.022 * Math.sin(k * 1.75) - a) * w; y += (TOP + 0.045 - k * 0.031 - y) * w; c += (0.1 + 0.022 * Math.cos(k * 1.75) - c) * w; s *= 1 - ramp(27.5, 32, o.made);
+          }
           else { w = k < TWO ? (after ? last : ramp(0.2, 0.42, e) * out) : during ? ramp(0.2, 0.42, e) : ramp((NP - k) / (NP - TWO) * 0.5, 0.5 + (NP - k) / (NP - TWO) * 0.5, last); g = k < TWO ? h0 : h1; o.fold[k < TWO ? 0 : 1] += w / (k < TWO ? TWO - SIG : NP - TWO); a += (g[0] + knot[k][0] - a) * w; y += (g[1] + knot[k][1] - y) * w; c += (g[2] + knot[k][2] - c) * w; s += 0.011 * w; }
           at(a, y, c, o.pos[k]); w = show * Math.max(0, Math.min(1, o.made - k)) * (o.r && !trans ? ramp(0.4, 0.9, o.here) : 1); o.beads.ball(k, o.pos[k], s * w);
-          if (k) o.thread.rod(k - 1, o.pos[k - 1], o.pos[k], k === SIG && cut > 0.02 ? 0 : 0.016 * w * (k < SIG ? 1 - ramp(20, 23.5, o.made) : 1));
+          if (k) o.thread.rod(k - 1, o.pos[k - 1], o.pos[k], k === SIG && cut > 0.02 ? 0 : 0.016 * w * (k < SIG ? 1 - ramp(27.5, 32, o.made) : 1));
         }
         o.beads.done(); o.thread.done();
       });
@@ -156,7 +162,7 @@
       state: function () {
         function h(p) { return p.clone().sub(st.mid).dot(up); } function wide(l) { var m = l[Math.floor(l.length / 2)]; return Math.max.apply(null, l.map(function (p) { return p.distanceTo(m); })); }
         var A = team[0], B = team[1], all = [], rna = message[0].node.concat(trans ? message[1].node : [], mixed ? message[2].node : []); team.forEach(function (o) { all = all.concat(o.pos.slice(0, Math.floor(o.made))); });
-        return { message: Math.min.apply(null, rna.map(h)), messages: mixed ? 3 : trans ? 2 : 1, fold: team.map(function (o) { return o.fold; }), first: h(A.pos[SIG]), above: TOP, below: TOP - THICK, long: NP, made: team.map(function (o) { return o.made; }), here: team.map(function (o) { return o.here * (1 - o.off); }), srp: srp.scale.x > 0.01 ? h(srp.position) : 9,
+        return { message: Math.min.apply(null, rna.map(h)), signal: [h(A.pos[0]), h(A.pos[SIG - 1])], messages: mixed ? 3 : trans ? 2 : 1, fold: team.map(function (o) { return o.fold; }), first: h(A.pos[SIG]), above: TOP, below: TOP - THICK, long: NP, made: team.map(function (o) { return o.made; }), here: team.map(function (o) { return o.here * (1 - o.off); }), srp: srp.scale.x > 0.01 ? h(srp.position) : 9,
           size: wide(A.pos.slice(SIG, TWO)), size2: wide(A.pos.slice(TWO)), apart: A.hub[0].distanceTo(B.hub[0]), lowest: all.length ? Math.min.apply(null, all.map(h)) : 0, bad: all.concat(rna).some(function (n) { return !isFinite(n.x + n.y + n.z); }) };
       } };
   };
