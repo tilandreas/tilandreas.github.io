@@ -10,10 +10,10 @@
     tail: rgb(0xf7dfa0), cap: rgb(0xe8574a), splice: rgb(0xb98ae0), guide: rgb(0x7fc46a), pore: rgb(0xb9bfe6) };
 
   var STEPS = [
-    { at: 0, still: 3.3, text: 'A gene opens up.' },
-    { at: 3.7, still: 8.2, text: 'RNA polymerase copies the gene into RNA.' },
-    { at: 11.2, still: 13.0, text: 'Pieces that are not needed, the introns, are cut out.' },
-    { at: 15.4, still: 18.3, text: 'The messenger RNA leaves through a pore.' }
+    { at: 0, still: 3.3, text: 'A gene opens up.', lit: { chromatin: 0.6 } },
+    { at: 3.7, still: 8.2, text: 'RNA polymerase copies the gene into RNA.', lit: { histone: 0.3 } },
+    { at: 11.2, still: 13.0, text: 'Pieces that are not needed, the introns, are cut out.', lit: { dna: 0.2, histone: 0.1 } },
+    { at: 15.4, still: 18.3, text: 'The messenger RNA leaves through a pore.', lit: { dna: 0.2, histone: 0.1, pore: 1, nucleus: 0.3 } }
   ], LONG = 22.5;
 
   function make(mat) {
@@ -34,9 +34,9 @@
     fixed.push(new T.Mesh(pb.geometry(), mat('pore', { bump: 0, wet: 0.5 }))); fixed[0].userData.id = 'pore'; fixed[0].frustumCulled = false;
 
     /* ---------------------------------------------------------------- DNA: 6 nucleosomes, the two in the middle let go */
-    var NN = 6, WR = 0.17, WL = 1.62 * PI2 * WR, LINK = 0.44, LT = NN * (WL + LINK) + LINK, ND = 430, du = LT / (ND - 1), HR = 0.058, k;
+    var NN = 6, WR = 0.17, WL = 1.62 * PI2 * WR, LINK = 0.44, LT = NN * (WL + LINK) + LINK, ND = 430, du = LT / (ND - 1), HR = 0.058, k; st.part('dna');
     var strand = [rods(ND - 1, COL.back[0]), rods(ND - 1, COL.back[1])], NB = Math.floor(ND / 2), rung = rods(NB * 2, function (i) { var b = Math.floor(S.Random(Math.floor(i / 2) + 5)() * 4); return COL.base[i % 2 ? b ^ 1 : b]; }, 0.3);
-    var core = balls(NN * 8, function (i) { return COL.histone[Math.floor(i / 2) % 2]; }, 1, 0.18);
+    st.part('histone'); var core = balls(NN * 8, function (i) { return COL.histone[Math.floor(i / 2) % 2]; }, 1, 0.18);
     var axis = [], s0 = [], s1 = [], bow = []; for (k = 0; k < ND; k++) { axis.push(V(0, 0, 0)); s0.push(V(0, 0, 0)); s1.push(V(0, 0, 0)); bow.push(0); }
     function fibre(x, off, ph, time, out) {                             // a point at x along the gene, off away from its middle line
       var l = Math.abs(x), a = x, c = 0, e = l - 1.35, g; if (e > 0) { g = Math.min(e / 0.9, Math.PI / 2); a = (x < 0 ? -1 : 1) * (1.35 + 0.9 * Math.sin(g)); c = -0.9 * (1 - Math.cos(g)) - Math.max(0, e - 0.9 * Math.PI / 2); }
@@ -71,10 +71,10 @@
     }
 
     /* ---------------------------------------------------------------- the polymerase */
-    var pol = blob(COL.pol, [[-0.1, 0.12, -0.05, 0.2], [0.13, 0.1, -0.04, 0.19], [0.02, -0.13, -0.05, 0.21], [-0.17, -0.06, -0.08, 0.14], [0.19, -0.07, -0.06, 0.13]], 0.52, 3), polAt = V(0, 0, 0);
+    st.part('pol'); var pol = blob(COL.pol, [[-0.1, 0.12, -0.05, 0.2], [0.13, 0.1, -0.04, 0.19], [0.02, -0.13, -0.05, 0.21], [-0.17, -0.06, -0.08, 0.14], [0.19, -0.07, -0.06, 0.13]], 0.52, 3), polAt = V(0, 0, 0);
 
     /* ---------------------------------------------------------------- RNA: links from the first to the last. kind 0 exon, 1 and 2 introns, 3 tail */
-    var kind = [], DS = 0.047; [[15, 0], [18, 1], [13, 0], [18, 2], [15, 0], [13, 3]].forEach(function (e) { for (var i = 0; i < e[0]; i++) kind.push(e[1]); });
+    var kind = [], DS = 0.047; st.part('rna'); [[15, 0], [18, 1], [13, 0], [18, 2], [15, 0], [13, 3]].forEach(function (e) { for (var i = 0; i < e[0]; i++) kind.push(e[1]); });
     var NRNA = kind.length, MADE = NRNA - 13, first = [0, kind.indexOf(1), kind.indexOf(2)], rna = rods(NRNA + 2, function (i) { return i >= NRNA ? COL.exon : [COL.exon, COL.intron, COL.intron, COL.tail][kind[i]]; }, 0.7);
     var node = kind.map(function () { return V(0, 0, 0); }), far = new Float32Array(NRNA), cap = balls(1, COL.cap, 2, 0.05), guide = balls(3, COL.guide, 2, 0.25), knife = [1, 2].map(function (n) { return blob(COL.splice, [[-0.07, 0.02, 0, 0.13], [0.08, 0.03, 0.02, 0.12], [0, -0.08, 0, 0.12]], 0.5, 20 + n); });
     /* the way out: over the stage, through the pore, and off into the cytosol */

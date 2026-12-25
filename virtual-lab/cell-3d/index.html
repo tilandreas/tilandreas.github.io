@@ -56,6 +56,7 @@ h1::after { content: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 7px; }
 .chip { min-height: 38px; padding: 6px 13px; border: 1px solid var(--edge); border-radius: 19px; font-size: 15px; text-align: left; line-height: 1.25; }
 .chip:hover { background: rgba(170, 215, 222, .14); }
+.chip:disabled { opacity: .45; cursor: default; background: none; }
 .chip[aria-current] { border-color: var(--gold); }
 #tools { position: fixed; left: 18px; bottom: 18px; display: flex; flex-wrap: wrap; gap: 8px; }
 #tools button { min-height: 42px; min-width: 42px; padding: 8px 14px; border: 1px solid var(--edge); border-radius: 9px; background: var(--card); font-size: 15px; line-height: 1.2; }
@@ -582,7 +583,7 @@ h1::after { content: none; }
     ' vW = p.xyz; vN = n; vC = col; gl_Position = projectionMatrix * viewMatrix * p; }'].join('\n');
 
   var FRAG = [
-    'varying vec3 vW, vN, vC, vO; uniform vec3 uSun; uniform float uMode, uId, uDim, uPicked, uBump, uScale, uWet, uGlass, uLid, uOpen, uCut, uFog0, uFog1, uTime, uShade; uniform mat4 uSM; uniform highp sampler2D uSD;',
+    'varying vec3 vW, vN, vC, vO; uniform vec3 uSun, uTint; uniform float uMode, uId, uDim, uPicked, uBump, uScale, uWet, uGlass, uLid, uOpen, uCut, uFog0, uFog1, uTime, uShade; uniform mat4 uSM; uniform highp sampler2D uSD;',
     NOISE, WATER,
     'float shadow(vec3 w, vec3 n){ if (uShade < .5) return 1.; vec4 q = uSM * vec4(w + n*(.07+.10*(1.-clamp(dot(n,uSun),0.,1.))), 1.); vec3 s = q.xyz*.5+.5; if (s.x<0.||s.x>1.||s.y<0.||s.y>1.) return 1.;',
     /* twelve looks around the place, in a spiral, for a soft edge */
@@ -594,7 +595,7 @@ h1::after { content: none; }
     ' vec3 V = normalize(cameraPosition - vW), n = normalize(vN); if (dot(n,V) < 0.) n = -n;',
     ' float d = distance(cameraPosition, vW), mott = .5;',
     ' if (uBump > 0.) { vec4 a = nd(vO*uScale), b = nd(vO*uScale*2.7+3.1); float near = 1. - smoothstep(6., 26., d*uScale*.16); vec3 g = a.yzw + b.yzw*.7*near; g -= dot(g,n)*n; n = normalize(n - g*uBump*.30); mott = a.x*.6+b.x*.4; }',
-    ' vec3 c = pow(vC, vec3(2.2)); c *= .74 + .52*mott;',
+    ' vec3 c = pow(vC*uTint, vec3(2.2)); c *= .74 + .52*mott;',
     ' float nv = clamp(dot(n,V),0.,1.), nl = dot(n,uSun), sh = shadow(vW, n), wrap = clamp((nl+.35)/1.35,0.,1.);',
     /* light that enters soft tissue comes out redder at the edge of the shade */
     ' vec3 key = vec3(1.,.93,.84)*2.35 * mix(pow(vec3(wrap),vec3(1.3)), pow(vec3(wrap), vec3(.85,1.35,1.5)), .7) * mix(.12, 1., sh);',
@@ -634,9 +635,6 @@ h1::after { content: none; }
     ' if (hi-lo > max(.03, hi*.10)) { vec2 v = vec2(-((a+b)-(c+d)), (a+c)-(b+d)); v = clamp(v/(min(abs(v.x),abs(v.y))+max((a+b+c+d)*.03125,.008)), -6., 6.); vec3 p = .5*(g(v*(-.1667))+g(v*.1667)), q = p*.5+.25*(g(v*-.5)+g(v*.5)); float l = L(q); m = (l<lo||l>hi) ? p : q; }',
     ' vec2 k = u-.5; m *= 1. - dot(k,k)*.55; gl_FragColor = vec4(m,1.); }'].join('\n');
 
-  /* parts that stay lit together with the one that was chosen */
-  var KIN = { nucleus: ['pore', 'chromatin', 'nucleolus'], centrosome: ['microtubule'], chromatin: ['nucleolus'] };
-
   function View(canvas, host, pickCb, hoverCb) {
     var me = this, renderer; this.ok = false;
     try { renderer = new T.WebGLRenderer({ canvas: canvas, antialias: false, powerPreference: 'high-performance' }); } catch (e) { return; }
@@ -645,16 +643,17 @@ h1::after { content: none; }
     var scene = new T.Scene(), camera = new T.PerspectiveCamera(32, 1, 0.1, 300), sun = new T.Vector3(-0.5, 0.86, 0.32).normalize();
     var shared = { uSun: { value: sun }, uMode: { value: 0 }, uDim: { value: 0 }, uOpen: { value: 0 }, uCut: { value: A.CUT }, uFog0: { value: 30 }, uFog1: { value: 40 }, uTime: { value: 0 }, uSway: { value: 0.05 },
       uShade: { value: 0 }, uSM: { value: new T.Matrix4() }, uSD: { value: null } };
+    var WHITE = new T.Color(1, 1, 1);
     var mats = [];
     function mat(id, o) {
-      var u = { uId: { value: id ? A.IDS.indexOf(id) + 1 : 0 }, uPicked: { value: 0 }, uBump: { value: o.bump || 0 }, uScale: { value: o.scale || 1 }, uWet: { value: o.wet === undefined ? 0.5 : o.wet }, uGlass: { value: o.glass || 0 }, uLid: { value: o.lid ? 1 : 0 } }, k;
+      var u = { uId: { value: id ? A.IDS.indexOf(id) + 1 : 0 }, uPicked: { value: 0 }, uBump: { value: o.bump || 0 }, uScale: { value: o.scale || 1 }, uWet: { value: o.wet === undefined ? 0.5 : o.wet }, uGlass: { value: o.glass || 0 }, uLid: { value: o.lid ? 1 : 0 }, uTint: { value: WHITE.clone() } }, k;
       for (k in shared) u[k] = shared[k];
       var m = new T.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG, side: o.glass ? T.FrontSide : T.DoubleSide, vertexColors: !o.copies, transparent: !!o.glass, depthWrite: !o.glass });
-      m.userData.id = id; m.userData.show = !!o.show; mats.push(m); return m;
+      m.userData.id = id; m.userData.show = !!o.show; m.userData.part = o.part || ''; mats.push(m); return m;
     }
     var cell = A.build(mat, small); cell.objects.forEach(function (o) { if (o.userData.late) o.renderOrder = 2; if (o.userData.ghost) o.renderOrder = 3; scene.add(o); });
     /* the short films that show what a part does */
-    var stories = {}, story = null, playing = 0;
+    var stories = {}, story = null, playing = 0, touched = false;
     Object.keys(root.Stories || {}).forEach(function (id) { var s = stories[id] = root.Stories[id](mat); s.fixed.concat(s.objects).forEach(function (o) { scene.add(o); }); });
     var sky = new T.Mesh(new T.SphereGeometry(200, 24, 16), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix)*position, 1.); }',
       fragmentShader: 'varying vec3 d; ' + WATER + ' void main(){ vec3 c = water(normalize(d)); c = c*(2.51*c+.03)/(c*(2.43*c+.59)+.14); gl_FragColor = vec4(pow(c, vec3(1./2.2)), 1.); }' }));
@@ -712,9 +711,12 @@ h1::after { content: none; }
     /* play the film of a part from the time t; without a part, stop it */
     this.play = function (id, t, ms) {
       var s = stories[id] || null; if (story && story !== s) story.objects.forEach(function (o) { o.visible = false; });
+      if (story !== s) touched = false;
       if (s) { playing = t || 0; s.set(playing, time); s.objects.forEach(function (o) { o.visible = true; }); if (story !== s) { var v = s.view; fly({ x: v.p.x, y: v.p.y, z: v.p.z, d: reach(v.r * 0.86, v.r), turn: v.turn, tilt: v.tilt }, ms); } }
       story = s; dirty = true;
     };
+    /* a step can move the camera closer; not when the visitor has taken over */
+    this.look = function (v, ms) { if (!touched) fly({ x: v.p.x, y: v.p.y, z: v.p.z, d: reach(v.r * 0.86, v.r) }, ms); };
     this.story = function (id) { return stories[id] || null; };
     this.playing = function () { return story ? playing : -1; };
     this.zoom = function (k) { fly({ d: cam.d * k }, 260); };
@@ -764,7 +766,7 @@ h1::after { content: none; }
       var s = shift(), d = cam.d, cx = size.w / 2 - s[0], cy = size.h / 2 - s[1]; cam.d = Math.max(1.6, Math.min(130, d * k));
       var q = d / cam.d - 1; pan(-(x - cx) * q, -(y - cy) * q);
     }
-    canvas.addEventListener('pointerdown', function (e) { canvas.setPointerCapture(e.pointerId); fingers[e.pointerId] = spot(e); goal = null; var l = list(); start = l.length === 1 ? { x: l[0].x, y: l[0].y, far: 0, b: e.button } : null; if (l.length === 2) spread = Math.hypot(l[0].x - l[1].x, l[0].y - l[1].y); });
+    canvas.addEventListener('pointerdown', function (e) { canvas.setPointerCapture(e.pointerId); fingers[e.pointerId] = spot(e); goal = null; touched = true; var l = list(); start = l.length === 1 ? { x: l[0].x, y: l[0].y, far: 0, b: e.button } : null; if (l.length === 2) spread = Math.hypot(l[0].x - l[1].x, l[0].y - l[1].y); });
     canvas.addEventListener('pointermove', function (e) {
       var f = fingers[e.pointerId], q = spot(e); if (!f) { if (e.pointerType === 'mouse') me.hover = q; return; }
       var dx = q.x - f.x, dy = q.y - f.y, l = list(); fingers[e.pointerId] = q; if (start) start.far += Math.abs(dx) + Math.abs(dy);
@@ -775,7 +777,7 @@ h1::after { content: none; }
     function up(e) { if (!fingers[e.pointerId]) return; delete fingers[e.pointerId]; if (e.type === 'pointerup' && start && start.far < 8 && !start.b) pickCb(me.at(start.x, start.y, 6), start); start = null; }
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     canvas.addEventListener('pointerleave', function () { me.hover = null; hoverCb(null); });
-    canvas.addEventListener('wheel', function (e) { e.preventDefault(); goal = null; var q = spot(e); closer(Math.exp(Math.max(-60, Math.min(60, e.deltaY * (e.deltaMode ? 20 : 1))) * 0.0035), q.x, q.y); }, { passive: false });
+    canvas.addEventListener('wheel', function (e) { e.preventDefault(); goal = null; touched = true; var q = spot(e); closer(Math.exp(Math.max(-60, Math.min(60, e.deltaY * (e.deltaMode ? 20 : 1))) * 0.0035), q.x, q.y); }, { passive: false });
     canvas.addEventListener('keydown', function (e) {
       var k = { ArrowLeft: [-0.12, 0], ArrowRight: [0.12, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[e.key];
       if (k) { cam.turn += k[0]; cam.tilt += k[1]; goal = null; dirty = true; e.preventDefault(); } else if (e.key === '+' || e.key === '=') me.zoom(0.75); else if (e.key === '-') me.zoom(1.33);
@@ -791,7 +793,8 @@ h1::after { content: none; }
       }
       var dim = shared.uDim.value, want = picked ? 1 : 0, s = moving ? Math.min(1, dt * 7) : 1;
       if (Math.abs(dim - want) > 0.004) { shared.uDim.value += (want - dim) * s; dirty = true; } else shared.uDim.value = want;
-      if (picked) mats.forEach(function (m) { var u = m.uniforms.uPicked, w = m.userData.show ? 1 : m.userData.id === picked || (KIN[picked] || []).indexOf(m.userData.id) >= 0 ? (story ? 0.12 : 1) : 0; u.value += (w - u.value) * (story ? s : 1); });
+      var lit = {}; if (story) story.steps.forEach(function (q) { if (playing >= q.at) lit = q.lit || {}; });
+      if (picked) mats.forEach(function (m) { var u = m.uniforms.uPicked, d = m.userData, w = d.id === picked ? 1 : 0; if (story) { w = d.show ? 1 : w * 0.12; if ((d.show ? d.part : d.id) in lit) w = lit[d.show ? d.part : d.id]; } u.value += (w - u.value) * (story ? s : 1); });
       var op = shared.uOpen.value; if (op !== openGoal) { shared.uOpen.value = moving ? Math.max(0, Math.min(1, op + (openGoal > op ? 1 : -1) * dt / 1.9)) : openGoal; dirty = true; }
       if (me.hover && !goal && now - hoverAt > 110 && !list().length) { hoverAt = now; var h = me.hover; if (me.last !== h) { me.last = h; hoverCb(me.at(h.x, h.y, 2), h); dirty = true; } }
       if (moving) { time += dt; shared.uTime.value = time; cell.place(time); dirty = true; }
@@ -849,10 +852,11 @@ h1::after { content: none; }
 
   /* front points from the stage to the visitor, mid is its middle, id is the part that the film belongs to */
   function stage(mat, id, front, mid) {
-    var right = V(0, 1, 0).cross(front).normalize(), up = front.clone().cross(right), objects = [];
+    var right = V(0, 1, 0).cross(front).normalize(), up = front.clone().cross(right), objects = [], name = '';
     function at(a, b, c, out) { return (out || V(0, 0, 0)).set(mid.x + right.x * a + up.x * b + front.x * c, mid.y + right.y * a + up.y * b + front.y * c, mid.z + right.z * a + up.z * b + front.z * c); }
     function add(m, late) { m.frustumCulled = false; m.visible = false; if (late) m.renderOrder = 2; objects.push(m); return m; }
-    function skin(o) { o.show = true; o.bump = o.bump || 0; return mat(id, o); }
+    function part(n) { name = n; }                                       // what is made after this belongs to the part n
+    function skin(o) { o.show = true; o.part = name; o.bump = o.bump || 0; return mat(id, o); }
     function rods(n, col, wet) { var r = new Rods(n, new T.CylinderGeometry(1, 1, 1, 7, 1, true), skin({ copies: true, wet: wet || 0.5 }), col); add(r.mesh); return r; }
     function balls(n, col, detail, rough) { var r = new Rods(n, S.pebble(detail, rough), skin({ copies: true, wet: 0.6 }), col); add(r.mesh); return r; }
     /* a protein from a few round lumps, each [right, up, front, size]; glass makes it see-through */
@@ -860,8 +864,10 @@ h1::after { content: none; }
       var b = new S.Builder(), rnd = S.Random(seed); lumps.forEach(function (l) { b.ball(V(l[0], l[1], l[2]), l[3], S.mix(col, [1, 1, 1], rnd() * 0.18), 0.2, 22); });
       return add(new T.Mesh(b.geometry(), skin(glass ? { glass: glass, wet: 0.9 } : { wet: 0.6 })), !!glass);
     }
-    return { right: right, up: up, front: front, mid: mid, at: at, add: add, skin: skin, rods: rods, balls: balls, blob: blob, objects: objects, face: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(right, up, front)) };
+    return { right: right, up: up, front: front, mid: mid, at: at, add: add, part: part, skin: skin, rods: rods, balls: balls, blob: blob, objects: objects, face: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(right, up, front)) };
   }
+  /* the steps of a film: { at, still, text, lit, view }. lit says how bright things are in that step, from 0 to 1. On the stage
+     everything is bright unless lit says less; in the rest of the cell everything is dim unless lit says more. */
   root.Film = { V: V, ramp: ramp, stage: stage }; root.Stories = {};
 })(typeof self !== 'undefined' ? self : this);
 
@@ -879,10 +885,10 @@ h1::after { content: none; }
     tail: rgb(0xf7dfa0), cap: rgb(0xe8574a), splice: rgb(0xb98ae0), guide: rgb(0x7fc46a), pore: rgb(0xb9bfe6) };
 
   var STEPS = [
-    { at: 0, still: 3.3, text: 'A gene opens up.' },
-    { at: 3.7, still: 8.2, text: 'RNA polymerase copies the gene into RNA.' },
-    { at: 11.2, still: 13.0, text: 'Pieces that are not needed, the introns, are cut out.' },
-    { at: 15.4, still: 18.3, text: 'The messenger RNA leaves through a pore.' }
+    { at: 0, still: 3.3, text: 'A gene opens up.', lit: { chromatin: 0.6 } },
+    { at: 3.7, still: 8.2, text: 'RNA polymerase copies the gene into RNA.', lit: { histone: 0.3 } },
+    { at: 11.2, still: 13.0, text: 'Pieces that are not needed, the introns, are cut out.', lit: { dna: 0.2, histone: 0.1 } },
+    { at: 15.4, still: 18.3, text: 'The messenger RNA leaves through a pore.', lit: { dna: 0.2, histone: 0.1, pore: 1, nucleus: 0.3 } }
   ], LONG = 22.5;
 
   function make(mat) {
@@ -903,9 +909,9 @@ h1::after { content: none; }
     fixed.push(new T.Mesh(pb.geometry(), mat('pore', { bump: 0, wet: 0.5 }))); fixed[0].userData.id = 'pore'; fixed[0].frustumCulled = false;
 
     /* ---------------------------------------------------------------- DNA: 6 nucleosomes, the two in the middle let go */
-    var NN = 6, WR = 0.17, WL = 1.62 * PI2 * WR, LINK = 0.44, LT = NN * (WL + LINK) + LINK, ND = 430, du = LT / (ND - 1), HR = 0.058, k;
+    var NN = 6, WR = 0.17, WL = 1.62 * PI2 * WR, LINK = 0.44, LT = NN * (WL + LINK) + LINK, ND = 430, du = LT / (ND - 1), HR = 0.058, k; st.part('dna');
     var strand = [rods(ND - 1, COL.back[0]), rods(ND - 1, COL.back[1])], NB = Math.floor(ND / 2), rung = rods(NB * 2, function (i) { var b = Math.floor(S.Random(Math.floor(i / 2) + 5)() * 4); return COL.base[i % 2 ? b ^ 1 : b]; }, 0.3);
-    var core = balls(NN * 8, function (i) { return COL.histone[Math.floor(i / 2) % 2]; }, 1, 0.18);
+    st.part('histone'); var core = balls(NN * 8, function (i) { return COL.histone[Math.floor(i / 2) % 2]; }, 1, 0.18);
     var axis = [], s0 = [], s1 = [], bow = []; for (k = 0; k < ND; k++) { axis.push(V(0, 0, 0)); s0.push(V(0, 0, 0)); s1.push(V(0, 0, 0)); bow.push(0); }
     function fibre(x, off, ph, time, out) {                             // a point at x along the gene, off away from its middle line
       var l = Math.abs(x), a = x, c = 0, e = l - 1.35, g; if (e > 0) { g = Math.min(e / 0.9, Math.PI / 2); a = (x < 0 ? -1 : 1) * (1.35 + 0.9 * Math.sin(g)); c = -0.9 * (1 - Math.cos(g)) - Math.max(0, e - 0.9 * Math.PI / 2); }
@@ -940,10 +946,10 @@ h1::after { content: none; }
     }
 
     /* ---------------------------------------------------------------- the polymerase */
-    var pol = blob(COL.pol, [[-0.1, 0.12, -0.05, 0.2], [0.13, 0.1, -0.04, 0.19], [0.02, -0.13, -0.05, 0.21], [-0.17, -0.06, -0.08, 0.14], [0.19, -0.07, -0.06, 0.13]], 0.52, 3), polAt = V(0, 0, 0);
+    st.part('pol'); var pol = blob(COL.pol, [[-0.1, 0.12, -0.05, 0.2], [0.13, 0.1, -0.04, 0.19], [0.02, -0.13, -0.05, 0.21], [-0.17, -0.06, -0.08, 0.14], [0.19, -0.07, -0.06, 0.13]], 0.52, 3), polAt = V(0, 0, 0);
 
     /* ---------------------------------------------------------------- RNA: links from the first to the last. kind 0 exon, 1 and 2 introns, 3 tail */
-    var kind = [], DS = 0.047; [[15, 0], [18, 1], [13, 0], [18, 2], [15, 0], [13, 3]].forEach(function (e) { for (var i = 0; i < e[0]; i++) kind.push(e[1]); });
+    var kind = [], DS = 0.047; st.part('rna'); [[15, 0], [18, 1], [13, 0], [18, 2], [15, 0], [13, 3]].forEach(function (e) { for (var i = 0; i < e[0]; i++) kind.push(e[1]); });
     var NRNA = kind.length, MADE = NRNA - 13, first = [0, kind.indexOf(1), kind.indexOf(2)], rna = rods(NRNA + 2, function (i) { return i >= NRNA ? COL.exon : [COL.exon, COL.intron, COL.intron, COL.tail][kind[i]]; }, 0.7);
     var node = kind.map(function () { return V(0, 0, 0); }), far = new Float32Array(NRNA), cap = balls(1, COL.cap, 2, 0.05), guide = balls(3, COL.guide, 2, 0.25), knife = [1, 2].map(function (n) { return blob(COL.splice, [[-0.07, 0.02, 0, 0.13], [0.08, 0.03, 0.02, 0.12], [0, -0.08, 0, 0.12]], 0.5, 20 + n); });
     /* the way out: over the stage, through the pore, and off into the cytosol */
@@ -1017,11 +1023,11 @@ h1::after { content: none; }
   var COL = { er: rgb(0x5a9fb4), inside: rgb(0x2f6678), heads: rgb(0xcfe6ea), tails: rgb(0x3f7484), large: rgb(0x3f72cf), small: rgb(0xe08a3c), message: rgb(0xf2b13c), tail: rgb(0xf7dfa0), cap: rgb(0xe8574a),
     signal: rgb(0xf0566a), chain: [rgb(0x7fd08a), rgb(0x4fb57f)], srp: rgb(0x9a4fe0), channel: rgb(0xf0a45c), help: rgb(0xd8b04a), trna: rgb(0x9fc3dd) };
   var STEPS = [
-    { at: 0, still: 4.7, text: 'The messenger RNA meets a ribosome.' },
-    { at: 5.2, still: 8.9, text: 'The first piece of the new protein is a signal: go to the ER.' },
-    { at: 9.5, still: 12.2, text: 'The ribosome docks on a channel in the membrane.' },
-    { at: 12.7, still: 18.2, text: 'The protein is threaded into the ER. The RNA stays outside.' },
-    { at: 20.4, still: 23.4, text: 'Inside, the protein folds into its shape.' }
+    { at: 0, still: 4.7, text: 'The messenger RNA meets a ribosome.', lit: { sac: 0.3, others: 0.1, channel: 0.2 } },
+    { at: 5.2, still: 8.9, text: 'The first piece of the new protein is a signal: go to the ER.', lit: { sac: 0.3, others: 0.1, channel: 0.2, message: 0.5 } },
+    { at: 9.5, still: 12.2, text: 'The ribosome docks on a channel in the membrane.', lit: { others: 0.1, message: 0.5 } },
+    { at: 12.7, still: 18.2, text: 'The protein is threaded into the ER. The RNA stays outside.', lit: { others: 0.1 } },
+    { at: 20.4, still: 23.4, text: 'Inside, the protein folds into its shape.', lit: { others: 0.1, channel: 0.3, message: 0.2, ribosome: 0.2 } }
   ], LONG = 26;
 
   root.Stories.rer = function (mat) {
@@ -1035,24 +1041,25 @@ h1::after { content: none; }
     }
     b.grid(120, 24, function (u, v) { return edge(u, 1, v); }, COL.er, true); b.grid(120, 24, function (u, v) { return edge(u, 0, v); }, COL.inside, true);
     b.grid(240, 6, function (u, v) { return edge(u, v, 0); }, function (u, v) { return mix(COL.tails, COL.inside, 1 - Math.abs(v * 2 - 1)); }, true);
+    st.part('sac');
     /* its necks to the sheets below */
     [[-1.1, -0.3], [1.05, -0.35], [0, -0.45]].forEach(function (n) { b.tube([V(n[0], MID - H + 0.12, n[1]), V(n[0], MID - H - 0.25, n[1] - 0.1), V(n[0] * 1.1, MID - H - 0.75, n[1] - 0.35)], function (v) { return 0.15 + 0.1 * Math.pow(v * 2 - 1, 2); }, 12, 14, COL.er); });
     var sac = [st.add(new T.Mesh(b.geometry(), st.skin({ bump: 0.25, scale: 5, wet: 0.7 })))], last = null, row, p;
     for (row = 0; row < 2; row++) for (last = null, i = 0; i < 1600; i++) { p = edge(i / 1600, row, 0).setZ(0.004); if (!last || p.distanceTo(last) > 0.047) { heads.push({ p: p, s: 0.0245, col: COL.heads }); last = p; } }
     sac.push(st.add(S.copies(S.pebble(1, 0), st.skin({ copies: true, wet: 0.8 }), heads)));
     /* other ribosomes at work on it: they are what makes it rough */
-    b = new S.Builder(); [[-1.08, 0.18, -0.42], [1.05, 0.18, -0.46], [-0.6, 0.14, -0.62], [0.62, 0.13, -0.64]].forEach(function (r) { b.ball(V(r[0], r[1], r[2]), 0.2, mix(rgb(0x3d5f8c), COL.inside, 0.5), 0.25, 18); b.ball(V(r[0] + 0.02, r[1] + 0.22, r[2]), 0.145, mix(rgb(0x8c6a4c), COL.inside, 0.4), 0.25, 16); });
+    st.part('others'); b = new S.Builder(); [[-1.08, 0.18, -0.42], [1.05, 0.18, -0.46], [-0.6, 0.14, -0.62], [0.62, 0.13, -0.64]].forEach(function (r) { b.ball(V(r[0], r[1], r[2]), 0.2, mix(rgb(0x3d5f8c), COL.inside, 0.5), 0.25, 18); b.ball(V(r[0] + 0.02, r[1] + 0.22, r[2]), 0.145, mix(rgb(0x8c6a4c), COL.inside, 0.4), 0.25, 16); });
     sac.push(st.add(new T.Mesh(b.geometry(), st.skin({ bump: 0.5, scale: 9, wet: 0.4 }))));
     /* the channel in the upper membrane, also cut in half */
-    b = new S.Builder(); [-1, 1].forEach(function (s) { b.tube([V(s * 0.115, MID + H + 0.05, -0.01), V(s * 0.085, MID + H - 0.055, 0), V(s * 0.115, MID + H - 0.16, -0.01)], 0.055, 10, 12, COL.channel); }); b.ball(V(0, MID + H - 0.055, -0.08), 0.1, COL.channel, 0.1, 16);
+    st.part('channel'); b = new S.Builder(); [-1, 1].forEach(function (s) { b.tube([V(s * 0.115, MID + H + 0.05, -0.01), V(s * 0.085, MID + H - 0.055, 0), V(s * 0.115, MID + H - 0.16, -0.01)], 0.055, 10, 12, COL.channel); }); b.ball(V(0, MID + H - 0.055, -0.08), 0.1, COL.channel, 0.1, 16);
     sac.push(st.add(new T.Mesh(b.geometry(), st.skin({ wet: 0.6 }))));
     sac.forEach(function (m) { m.quaternion.copy(st.face); });
 
     /* ---------------------------------------------------------------- ribosome, message, carriers and protein */
-    var large = st.blob(COL.large, [[0, -0.14, 0, 0.23], [-0.16, -0.06, 0.02, 0.15], [0.17, -0.07, 0, 0.15], [0.02, -0.27, 0, 0.13]], 0.85, 5), small = st.blob(COL.small, [[-0.1, 0.16, 0, 0.14], [0.1, 0.17, 0, 0.14], [0.01, 0.25, -0.02, 0.12]], 0.9, 6);
-    var srp = st.blob(COL.srp, [[-0.06, 0, 0, 0.1], [0.07, 0.03, 0, 0.09], [0.01, -0.08, 0.01, 0.08]], 0.9, 7), help = st.blob(COL.help, [[-0.12, 0.05, 0, 0.17], [0.1, 0.09, 0, 0.15], [0, -0.12, 0, 0.16]], 0.6, 8);
-    var NM = 66, DM = 0.06, rna = st.rods(NM - 1, function (i) { return i > NM - 13 ? COL.tail : COL.message; }, 0.7), cap = st.balls(1, COL.cap, 2, 0.05), node = [];
-    var NP = 48, SIG = 8, DP = 0.062, beads = st.balls(NP, function (i) { return i < SIG ? COL.signal : COL.chain[Math.floor((i - SIG) / 5) % 2]; }, 2, 0.04), pos = [], shape = [], carrier = st.balls(6, COL.trna, 1, 0.1), gift = st.balls(2, COL.chain[0], 1, 0);
+    st.part('ribosome'); var large = st.blob(COL.large, [[0, -0.14, 0, 0.23], [-0.16, -0.06, 0.02, 0.15], [0.17, -0.07, 0, 0.15], [0.02, -0.27, 0, 0.13]], 0.85, 5), small = st.blob(COL.small, [[-0.1, 0.16, 0, 0.14], [0.1, 0.17, 0, 0.14], [0.01, 0.25, -0.02, 0.12]], 0.9, 6);
+    st.part('srp'); var srp = st.blob(COL.srp, [[-0.06, 0, 0, 0.1], [0.07, 0.03, 0, 0.09], [0.01, -0.08, 0.01, 0.08]], 0.9, 7); st.part('help'); var help = st.blob(COL.help, [[-0.12, 0.05, 0, 0.17], [0.1, 0.09, 0, 0.15], [0, -0.12, 0, 0.16]], 0.6, 8);
+    var NM = 66, DM = 0.06; st.part('message'); var rna = st.rods(NM - 1, function (i) { return i > NM - 13 ? COL.tail : COL.message; }, 0.7), cap = st.balls(1, COL.cap, 2, 0.05), node = [];
+    var NP = 48, SIG = 8, DP = 0.062; st.part('protein'); var beads = st.balls(NP, function (i) { return i < SIG ? COL.signal : COL.chain[Math.floor((i - SIG) / 5) % 2]; }, 2, 0.04), pos = [], shape = []; st.part('carrier'); var carrier = st.balls(6, COL.trna, 1, 0.1), gift = st.balls(2, COL.chain[0], 1, 0);
     for (i = 0; i < NM; i++) node.push(V(0, 0, 0));
     for (i = 0; i < NP; i++) { pos.push(V(0, 0, 0)); var f = (i - SIG + 0.5) / (NP - SIG), z = 1 - 2 * f, q = Math.sqrt(Math.max(0, 1 - z * z)); shape.push([0.155 * q * Math.cos(f * 24), 0.165 * z, 0.14 * q * Math.sin(f * 24)]); }
     var R = [0, 0, 0], Rw = V(0, 0, 0), tmp = V(0, 0, 0), focus = V(0, 0, 0), home = [-0.52, -0.56, 0.14], TOP = MID + H, tunnel = 0.36, made = 0;
@@ -1100,10 +1107,111 @@ h1::after { content: none; }
       w = ramp(18.8, 20.4, t) * (1 - ramp(22.8, 24, t)); put(help, home[0] - 0.65 * (1 - w), home[1] - 0.05, home[2] + 0.02, show * Math.max(0.001, w) * 1.25);
       if (t < STEPS[1].at) at(R[0], R[1], R[2], focus); else if (t < STEPS[2].at) focus.copy(pos[3]); else if (t < STEPS[3].at) at(R[0], R[1] - 0.2, 0, focus); else at(home[0] + 0.3 * (1 - fold), home[1], home[2], focus);
     }
-    return { steps: STEPS, long: LONG, objects: st.objects, fixed: [], view: { p: at(0, 0.12, 0), r: 1.62, turn: turn, tilt: tilt }, set: set, focus: focus, top: at(0, 1.52, 0), side: at(1.78, 0, 0),
+    return { next: { id: 'golgi', text: 'Continue to the Golgi' }, steps: STEPS, long: LONG, objects: st.objects, fixed: [], view: { p: at(0, 0.12, 0), r: 1.62, turn: turn, tilt: tilt }, set: set, focus: focus, top: at(0, 1.52, 0), side: at(1.78, 0, 0),
       /* for the tests: heights on the stage, compared with the two faces of the upper membrane */
       state: function () { function h(p) { return p.clone().sub(st.mid).dot(up); } return { message: Math.min.apply(null, node.map(h)), first: h(pos[SIG]), last: h(pos[NP - 1]), above: TOP, below: TOP - THICK, made: made, srp: srp.scale.x > 0.01 ? h(srp.position) : 9,
         size: Math.max.apply(null, pos.slice(SIG).map(function (p) { return p.distanceTo(pos[SIG + 20]); })), bad: pos.concat(node).some(function (n) { return !isFinite(n.x + n.y + n.z); }) }; } };
+  };
+})(typeof self !== 'undefined' ? self : this);
+
+</script>
+<script>
+/* The cell in 3D: what the Golgi apparatus does, as a short film. A vesicle brings the protein from the ER, the protein moves up
+   through the stack, its sugars are trimmed and rebuilt, and it is sorted and sent on: out of the cell, or to a lysosome.
+   The stage is a stack of sacs, enlarged and cut open, over the real one. Everything follows from the time t alone.
+   Simplified: sizes and speed, four sacs, and the cell surface and the lysosome stand close by. The sacs themselves move up here
+   and carry the protein (cisternal maturation, the picture most often used today); vesicles between the sacs also play a part.
+   The sugars have the usual colours: blue N-acetylglucosamine, green mannose, yellow galactose, purple sialic acid. */
+(function (root) {
+  'use strict';
+  var T = root.THREE, S = root.Shapes, F = root.Film, V = F.V, ramp = F.ramp, rgb = S.rgb, mix = S.mix, PI2 = 6.283185;
+  var COL = { near: rgb(0xf0c06a), far: rgb(0xd9695a), er: rgb(0x4fa3bd), protein: [rgb(0x7fd08a), rgb(0x4fb57f)], other: [rgb(0x9b7fe0), rgb(0x7a5fd0)], heads: rgb(0xf0c3a4), tails: rgb(0x9a5a50), lyso: rgb(0xa9c04a), junk: rgb(0x7d8a3a) };
+  var BLUE = rgb(0x2f7be0), GREEN = rgb(0x35b04a), YELLOW = rgb(0xffd21f), PURPLE = rgb(0xa437b8);
+  /* a sugar tree next to its protein: right, up, colour, and when it comes and goes */
+  var TREE = [[0.125, 0, BLUE, -1, 99], [0.165, 0, BLUE, -1, 99], [0.207, 0, GREEN, -1, 99], [0.238, 0.034, GREEN, -1, 99], [0.238, -0.034, GREEN, -1, 99],
+    [0.28, 0.018, GREEN, -1, 10.6], [0.28, 0.056, GREEN, -1, 10.9], [0.28, -0.018, GREEN, -1, 11.2], [0.28, -0.056, GREEN, -1, 11.5], [0.32, 0.036, GREEN, -1, 10.3], [0.32, -0.036, GREEN, -1, 10.4],
+    [0.277, 0.046, BLUE, 12.0, 99], [0.277, -0.046, BLUE, 12.3, 99], [0.317, 0.054, YELLOW, 13.0, 99], [0.317, -0.054, YELLOW, 13.3, 99], [0.357, 0.06, PURPLE, 14.0, 99], [0.357, -0.06, PURPLE, 14.3, 99]];
+  var LONG = 27;
+
+  root.Stories.golgi = function (mat) {
+    var turn = 0.3, tilt = 0.86, front = V(Math.sin(tilt) * Math.sin(turn), Math.cos(tilt), Math.sin(tilt) * Math.cos(turn)), st = F.stage(mat, 'golgi', front, V(5.1, 3.1, 1.7)), at = st.at, i, k, b, tmp = V(0, 0, 0), focus = V(0, 0, 0);
+    function put(m, a, y, c, s) { at(a, y, c, m.position); m.quaternion.copy(st.face); m.scale.setScalar(Math.max(1e-3, s)); }
+
+    /* ---------------------------------------------------------------- the stack: one shape, used for every sac */
+    var W = 1.12, H = 0.135, D = 0.6, THICK = 0.032, SLOT = 0.4, LOW = -0.78;
+    function edge(u, o, v) {                                            // around, outside (1) or inside (0), backwards
+      var a = u * PI2, c = Math.cos(a), s = Math.sin(a), q = Math.pow(Math.pow(Math.abs(c), 5) + Math.pow(Math.abs(s), 5), -0.2), w = v * Math.PI / 2, m = Math.pow(Math.max(0, Math.cos(w)), 0.45), n = THICK * (1 - o), x = c * q * (W - n) * m;
+      return V(x, s * q * (H * (0.86 + 0.3 * Math.pow(Math.abs(x) / W, 5)) - n) * m + 0.11 * x * x / (W * W) + 0.012 * Math.sin(x * 6), -(D - n) * Math.sin(w));
+    }
+    b = new S.Builder(); b.grid(110, 16, function (u, v) { return edge(u, 1, v); }, [1, 1, 1], true); b.grid(110, 16, function (u, v) { return edge(u, 0, v); }, [0.5, 0.42, 0.42], true); b.grid(160, 2, function (u, v) { return edge(u, v, 0); }, [1, 0.97, 0.92], true);
+    var shape = b.geometry(), sacs = []; st.part('stack');
+    for (k = -3; k <= 3; k++) sacs.push({ k: k, m: st.add(new T.Mesh(shape, st.skin({ bump: 0.2, scale: 5, wet: 0.7 }))) });
+    /* small vesicles that carry enzymes back down */
+    st.part('back'); var back = st.balls(8, function (i) { return mix(COL.near, COL.far, i / 8); }, 2, 0.05);
+
+    /* ---------------------------------------------------------------- cargo: two proteins for the outside, two for the lysosome */
+    function ball(col, name) {
+      var g = new S.Builder(), j, z, q, n = 40; for (j = 0; j < n; j++) { z = 1 - 2 * (j + 0.5) / n; q = Math.sqrt(1 - z * z); g.ball(V(0.068 * q * Math.cos(j * 0.6), 0.07 * z, 0.064 * q * Math.sin(j * 0.6)), 0.025, col[Math.floor(j / 5) % 2], 0, 8); }
+      st.part(name); return [0, 1].map(function () { return st.add(new T.Mesh(g.geometry(), st.skin({ wet: 0.6 }))); });
+    }
+    var ours = ball(COL.protein, 'protein'), others = ball(COL.other, 'other'); st.part('sugar'); var sugar = st.balls(TREE.length * 2, function (i) { return TREE[i % TREE.length][2]; }, 2, 0);
+    st.part('vesicle'); function bubble(col, glass, seed) { return st.blob(col, [[0, 0, 0, 1]], glass, seed); }
+    var inn = [bubble(COL.er, 0.5, 1), bubble(COL.er, 0.5, 2)], out = [bubble(COL.far, 0.5, 3), bubble(COL.far, 0.5, 4)];
+
+    /* ---------------------------------------------------------------- where they go: the plasma membrane and a lysosome */
+    var MB = 1.3, GAP = 0.09, AX = -0.5, NA = 84, NC = 5, lx = 0.98, ly = 1.0; st.part('surface');
+    var heads = st.balls(NA * NC * 2, COL.heads, 0, 0), tails = st.rods(NA * NC, COL.tails, 0.3); st.part('lysosome');
+    var lyso = bubble(COL.lyso, 0.55, 5), junk = st.balls(9, COL.junk, 1, 0.3), p = V(0, 0, 0), q = V(0, 0, 0);
+
+    var STEPS = [
+      { at: 0, still: 2.4, text: 'A vesicle brings the protein from the ER.', lit: { stack: 0.35, back: 0.1, surface: 0, lysosome: 0, other: 0.4 } },
+      { at: 5.2, still: 7.0, text: 'The protein moves up through the stack.', lit: { back: 0.3, surface: 0, lysosome: 0, other: 0.4 } },
+      { at: 9.4, still: 14.8, text: 'On the way, its sugars are trimmed and rebuilt.', lit: { stack: 0.3, back: 0, surface: 0, lysosome: 0, other: 0.1 }, view: { p: at(0.0, 0.02, 0), r: 0.92 } },
+      { at: 16, still: 18.6, text: 'At the top, proteins are sorted into vesicles.', lit: { back: 0, surface: 0, lysosome: 0 } },
+      { at: 20.2, still: 23.6, text: 'Each vesicle goes to its own address.', lit: { stack: 0.2, back: 0 } }
+    ];
+    var up1 = 0, sac0 = 0, open = 0, freed = 0;
+    function set(t, time) {
+      var show = ramp(0, 0.8, t) * (1 - ramp(LONG - 0.8, LONG, t)), lift = -0.6 + 0.6 * ramp(3, 4.7, t) + ramp(5.6, 8.2, t) + ramp(9.8, 12, t) + ramp(12.9, 15.4, t), y0, j, s, w, a, y, c, z, d, g;
+      sacs.forEach(function (o) {
+        var at0 = o.k + lift, size = ramp(-0.6, -0.02, at0) * (1 - ramp(3.15, 3.8, at0)); if (o.k === 0) size *= 1 - ramp(18.6, 20.4, t);
+        put(o.m, 0, LOW + SLOT * at0 + 0.008 * Math.sin(time + o.k), 0, show * size); mixTo(o.m.material.uniforms.uTint.value, Math.max(0, Math.min(1, at0 / 3)));
+      });
+      y0 = LOW + SLOT * lift + 0.008 * Math.sin(time); up1 = lift; sac0 = y0;
+      for (j = 0; j < 8; j++) { d = (time * 0.06 + j / 8) % 1; a = (j % 2 ? 1 : -1) * (1.3 + 0.06 * Math.sin(j * 3 + time * 0.5)); back.ball(j, at(a, 0.55 - 1.4 * d, -0.1 - 0.05 * (j % 3), tmp), 0.062 * show * ramp(0, 0.1, d) * (1 - ramp(0.9, 1, d))); } back.done();
+
+      /* in with two vesicles from below, out with two others at the top */
+      var come = [ramp(0.3, 3.1, t), ramp(0.9, 3.4, t)], melt = ramp(3.1, 4.7, t), bud = ramp(16.4, 18.2, t), go = ramp(20.3, 22.2, t), merge = ramp(22.3, 23.6, t), V0 = [[-1.0 + 0.62 * come[0], -1.75 + 0.93 * come[0]], [1.2 - 0.72 * come[1], -1.8 + 0.97 * come[1]]];
+      open = Math.sin(Math.PI * ramp(22.2, 25.4, t)); freed = ramp(22.7, 24.6, t);
+      inn.forEach(function (m, n) { put(m, V0[n][0], V0[n][1], 0.1, show * 0.215 * (1 - melt)); });
+      var top = LOW + SLOT * 3 + H + 0.14, O = [[-0.42 + (AX + 0.42) * go, top + 0.13 * bud + (MB - 0.2 - top - 0.13) * go], [0.5 + (lx - 0.66) * 0.55 * go, top + 0.13 * bud + (ly - top - 0.16) * go]];
+      put(out[0], O[0][0], O[0][1], 0.12, show * 0.205 * bud * (1 - merge)); put(out[1], O[1][0] + 0.2 * merge, O[1][1], 0.12, show * 0.205 * bud * (1 - merge));
+      [ours, others].forEach(function (pair, n) {
+        pair.forEach(function (m, j) {
+          var side = j ? 1 : -1; a = V0[n][0] + (n ? 0.075 : -0.045) * 1 + side * 0.04 + (n ? -0.06 : 0) ; y = V0[n][1] + side * 0.085; c = 0.13;
+          a += ((n ? [0.55, 0.82][j] : [-0.78, -0.2][j]) - a) * melt; y += (y0 + 0.11 * a * a / (W * W) + 0.006 * Math.sin(time * 1.4 + j) - y) * melt; c += (0.05 - c) * melt;
+          w = ramp(16.6 + j * 0.3, 18.0 + j * 0.3, t); a += (O[n][0] - (n ? 0 : 0.06) + side * 0.02 - a) * w; y += (O[n][1] + side * 0.085 - y) * w; c += (0.14 - c) * w;
+          if (n) { a += (lx + side * 0.09 - a) * merge; y += (ly + side * 0.05 - y) * merge; }
+          else { a += side * 0.36 * freed; y += (MB + 0.33 + 0.04 * j - y) * freed; c += 0.1 * freed; }
+          put(m, a, y, c, show); m.rotateZ(0.12 * Math.sin(time * 0.9 + j + n)); m.userData.h = y;
+          if (!n) for (k = 0; k < TREE.length; k++) { g = TREE[k]; s = ramp(g[3], g[3] + 0.4, t) * (1 - ramp(g[4], g[4] + 0.5, t)); z = ramp(g[4], g[4] + 0.5, t); sugar.ball(j * TREE.length + k, at(a + g[0] + 0.07 * z, y + g[1] + 0.05 * z * (g[1] < 0 ? -1 : 1), c + 0.03 + 0.05 * z, tmp), 0.0205 * show * s); }
+        });
+      }); sugar.done();
+
+      /* the membrane opens where the vesicle joins it */
+      for (i = 0; i < NA; i++) for (j = 0; j < NC; j++) {
+        a = (i + 0.5) / NA * 3.3 - 1.65; d = a - AX; w = Math.exp(-j * j * 0.12) * 0.23 * open; a += (d < 0 ? -1 : 1) * w * Math.exp(-Math.abs(d) * 3.2); y = MB + 0.02 * Math.sin(a * 3 + time * 0.5) - 0.13 * open * Math.exp(-Math.pow((Math.abs(a - AX) - 0.22) * 7, 2)) * Math.exp(-j * 0.3); c = -j * 0.062; k = i * NC + j;
+        at(a, y, c, p); at(a, y + GAP, c, q); heads.ball(k * 2, p, 0.024 * show); heads.ball(k * 2 + 1, q, 0.024 * show); tails.rod(k, p, q, 0.012 * show);
+      }
+      heads.done(); tails.done();
+      put(lyso, lx, ly, 0, show * (0.25 + 0.035 * merge)); for (i = 0; i < 9; i++) junk.ball(i, at(lx + 0.13 * Math.cos(i * 2.4 + time * 0.1) * (0.5 + i / 18), ly + 0.13 * Math.sin(i * 2.4 + time * 0.1) * (0.5 + i / 18), -0.06 + 0.05 * Math.sin(i * 5), tmp), 0.042 * show); junk.done();
+      if (t >= STEPS[4].at) at(0.3, 1.0, 0, focus); else focus.copy(ours[0].position);
+    }
+    function mixTo(c, f) { var m = mix(COL.near, COL.far, f); c.setRGB(m[0], m[1], m[2]); }
+
+    return { steps: STEPS, long: LONG, objects: st.objects, fixed: [], view: { p: at(0, 0.2, 0), r: 1.72, turn: turn, tilt: tilt }, set: set, focus: focus, top: at(0, 1.72, 0), side: at(1.75, 0, 0),
+      /* for the tests: heights on the stage */
+      state: function () { return { bad: ours.concat(others).some(function (m) { return !isFinite(m.position.x + m.position.y + m.position.z); }), protein: ours[0].userData.h, other: others[0].position.distanceTo(lyso.position), sac: sac0, high: H, slot: up1, surface: MB + GAP, open: open, freed: freed }; } };
   };
 })(typeof self !== 'undefined' ? self : this);
 
@@ -1144,13 +1252,21 @@ h1::after { content: none; }
 /* The cell in 3D: the page around the model. The speech bubble, the names on the model, the list, the tools and the address. */
 (function () {
   'use strict';
-  var WORDS = window.Words.WORDS, IDS = Object.keys(WORDS), view = null, sel = null, names = false, open = true, calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches, moving = !calm;
+  var WORDS = window.Words.WORDS, IDS = Object.keys(WORDS), view = null, sel = null, names = false, open = true, seen = {}, calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches, moving = !calm;
   var MAIN = ['nucleus', 'mito', 'golgi', 'rer', 'ser', 'membrane', 'nucleolus', 'chromatin', 'lysosome', 'centrosome', 'peroxisome', 'lipid', 'endosome', 'vesicle', 'microtubule'];
   function $(id) { return document.getElementById(id); }
   function el(tag, text, cls, fn) { var e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; if (fn) { e.type = 'button'; e.addEventListener('click', fn); } return e; }
+  /* The visitor is led from film to film. Only the next part of the route can be opened, and those that have been seen. What lies
+     in the nucleus counts for the nucleus. */
+  var ROUTE = ['nucleus', 'rer', 'golgi'], WITHIN = { pore: 'nucleus', chromatin: 'nucleus', nucleolus: 'nucleus' };
+  function next() { return ROUTE.filter(function (r) { return !seen[r]; })[0]; }
+  function may(id) { return !view || seen[id] || id === next(); }
+  function tapped(id, at) { id = (at && named(at)) || id; id = WITHIN[id] || id; return id && ROUTE.indexOf(id) >= 0 && may(id) ? id : null; }
+
   function fail() { $('load').hidden = true; $('fail').hidden = false; $('tools').hidden = true; showList(true); bubble(); }
 
-  function showList(on) { $('list').hidden = !on; $('tList').setAttribute('aria-expanded', on ? 'true' : 'false'); }
+  function showList(on) {
+    [].forEach.call($('list').querySelectorAll('.chip'), function (b) { b.hidden = !!view && ROUTE.indexOf(b.dataset.id) < 0; b.disabled = !may(b.dataset.id); }); $('list').hidden = !on; $('tList').setAttribute('aria-expanded', on ? 'true' : 'false'); }
   function fillList() {
     var c = el('div', '', 'chips'); IDS.forEach(function (id) { var b = el('button', WORDS[id].name, 'chip', function () { choose(id, true); }); b.dataset.id = id; c.appendChild(b); });
     $('list').appendChild(c); $('list').appendChild(el('p', window.Words.NOTE));
@@ -1182,21 +1298,20 @@ h1::after { content: none; }
   }
   /* A part with a film offers it in its bubble. The film plays once, with one short line for each step, and then the part is back.
      When nothing may move, the dots show a still picture of each step. */
-  var film = null, step = -1, dots = [], seen = {};
+  var film = null, step = -1, dots = [];
   function leave() { view.play(null); wantFocus = $('bubble').contains(document.activeElement); bubble(); view.go(sel, calm ? 0 : 1300); }
   function back() { if (view && view.playing() >= 0) leave(); else { choose(null); $('view').focus({ preventScroll: true }); } }
   function playFrom(i) { var s = film.steps[i]; view.play(sel, moving ? s.at : s.still, calm ? 0 : 1600); }
   function advance() {
     if (!film) return; var t = view.playing(), i, n = -1; if (t < 0) return;
     for (i = 0; i < film.steps.length; i++) if (t >= film.steps[i].at) n = i;
-    if (n === step) return; step = n; $('bubble').querySelector('p').textContent = film.steps[n].text;
+    if (n === step) return; step = n; if (moving) view.look(film.steps[n].view || film.view, 1500); $('bubble').querySelector('p').textContent = film.steps[n].text;
     dots.forEach(function (d, k) { if (k === n) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current'); });
     var b = $('bubble'), h = b.hidden; b.hidden = false; box = [b.offsetWidth, b.offsetHeight]; b.hidden = h;
   }
   /* the arrow in the whole cell: it points at the first part of the route whose film has not been seen */
-  var ROUTE = ['nucleus', 'rer'];
   function guide() {
-    var s = $('start'), id = ROUTE.filter(function (r) { return !seen[r]; })[0], p = !sel && open && id && !view.busy() && view.opened() && view.screen(id), text = id === ROUTE[0] ? 'Start here' : 'Continue here';
+    var s = $('start'), id = next(), p = !sel && open && id && !view.busy() && view.opened() && view.screen(id), text = id === ROUTE[0] ? 'Start here' : 'Continue here';
     s.hidden = !p; if (!p) return; if (s.textContent !== text) s.textContent = text; s.setAttribute('aria-label', text + ': ' + WORDS[id].name); s.dataset.id = id;
     s.style.transform = 'translate(' + (p.x - s.offsetWidth / 2).toFixed(1) + 'px,' + Math.max(48, p.y - p.r * 0.62 - s.offsetHeight - 10).toFixed(1) + 'px)';
   }
@@ -1248,8 +1363,11 @@ h1::after { content: none; }
 
   function start() {
     if (!window.THREE) return fail();
-    view = new window.View($('view'), $('stage'), function (id, at) { id = named(at) || id; if (id) choose(id); else if (sel) choose(null); }, function (id, at) {
-$('view').classList.toggle('hit', !!(id || (at && named(at))));
+    view = new window.View($('view'), $('stage'), function (id, at) {
+      if (view.playing() >= 0) return;                                  // during a film a tap changes nothing
+      var part = tapped(id, at); if (part) { if (part !== sel) choose(part); } else if (!id && sel) choose(null);
+    }, function (id, at) {
+$('view').classList.toggle('hit', !!(tapped(id, at) && view.playing() < 0 && tapped(id, at) !== sel));
     });
     if (!view.ok) { view = null; return fail(); }
     $('load').hidden = true; view.setFree(area()); view.home(0); view.move(moving); press('tMove', moving);
@@ -1275,8 +1393,8 @@ $('view').classList.toggle('hit', !!(id || (at && named(at))));
     window.Cell = { view: view, choose: choose, state: function () { return { sel: sel, open: open, names: names, moving: moving }; } };
   }
 
-  var h = location.hash.slice(1); if (WORDS[h]) sel = h;
-  window.addEventListener('hashchange', function () { var id = location.hash.slice(1); if ((WORDS[id] ? id : null) !== sel) choose(id); });
+  var h = location.hash.slice(1); if (h === ROUTE[0]) sel = h;
+  window.addEventListener('hashchange', function () { var id = location.hash.slice(1); if (!WORDS[id]) id = null; if (id !== sel && (!id || (ROUTE.indexOf(id) >= 0 && may(id)))) choose(id); });
   fillList(); bubble();
   requestAnimationFrame(function () { setTimeout(function () { try { start(); } catch (e) { view = null; fail(); console.error(e); } }, 20); });
 })();

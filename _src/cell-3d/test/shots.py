@@ -12,8 +12,8 @@ with sync_playwright() as pw:
     for w in what:
         if w == 'closed': p.locator('#tOpen').click()
         elif w == 'whole': p.evaluate('Cell.choose(null)')
-        elif w[:4] in ('film', 'erfi'):                      # film8.2 is the nucleus after 8.2 seconds, erfilm8.2 the ER
-            part = 'rer' if w[0] == 'e' else 'nucleus'; p.evaluate('Cell.choose("%s")' % part); p.wait_for_timeout(200); p.locator('#bubble .how').last.click(); p.evaluate('Cell.view.play("%s", %s, 0)' % (part, w.split('film')[1]))
+        elif 'film' in w:                      # film8.2 is the nucleus after 8.2 seconds, erfilm8.2 the ER, gfilm8.2 the Golgi
+            part = {'e': 'rer', 'g': 'golgi', 'f': 'nucleus'}[w[0]]; p.evaluate('Cell.choose("%s")' % part); p.wait_for_timeout(200); p.locator('#bubble .how').last.click(); p.evaluate('Cell.view.play("%s", %s, 0)' % (part, w.split('film')[1])); p.evaluate('(() => { const s = Cell.view.story("%s"); let v = null; s.steps.forEach(q => { if (Cell.view.playing() >= q.at) v = q.view; }); if (v) Cell.view.look(v, 0); })()' % part)
         else: p.evaluate('Cell.choose("%s")' % w)
         p.wait_for_timeout(1200); p.screenshot(path=str(SHOTS / (('phone-' if phone else '') + w + '.png')), timeout=120000)
         if w == 'closed': p.locator('#tOpen').click()

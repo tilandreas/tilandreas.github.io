@@ -25,7 +25,7 @@
     ' vW = p.xyz; vN = n; vC = col; gl_Position = projectionMatrix * viewMatrix * p; }'].join('\n');
 
   var FRAG = [
-    'varying vec3 vW, vN, vC, vO; uniform vec3 uSun; uniform float uMode, uId, uDim, uPicked, uBump, uScale, uWet, uGlass, uLid, uOpen, uCut, uFog0, uFog1, uTime, uShade; uniform mat4 uSM; uniform highp sampler2D uSD;',
+    'varying vec3 vW, vN, vC, vO; uniform vec3 uSun, uTint; uniform float uMode, uId, uDim, uPicked, uBump, uScale, uWet, uGlass, uLid, uOpen, uCut, uFog0, uFog1, uTime, uShade; uniform mat4 uSM; uniform highp sampler2D uSD;',
     NOISE, WATER,
     'float shadow(vec3 w, vec3 n){ if (uShade < .5) return 1.; vec4 q = uSM * vec4(w + n*(.07+.10*(1.-clamp(dot(n,uSun),0.,1.))), 1.); vec3 s = q.xyz*.5+.5; if (s.x<0.||s.x>1.||s.y<0.||s.y>1.) return 1.;',
     /* twelve looks around the place, in a spiral, for a soft edge */
@@ -37,7 +37,7 @@
     ' vec3 V = normalize(cameraPosition - vW), n = normalize(vN); if (dot(n,V) < 0.) n = -n;',
     ' float d = distance(cameraPosition, vW), mott = .5;',
     ' if (uBump > 0.) { vec4 a = nd(vO*uScale), b = nd(vO*uScale*2.7+3.1); float near = 1. - smoothstep(6., 26., d*uScale*.16); vec3 g = a.yzw + b.yzw*.7*near; g -= dot(g,n)*n; n = normalize(n - g*uBump*.30); mott = a.x*.6+b.x*.4; }',
-    ' vec3 c = pow(vC, vec3(2.2)); c *= .74 + .52*mott;',
+    ' vec3 c = pow(vC*uTint, vec3(2.2)); c *= .74 + .52*mott;',
     ' float nv = clamp(dot(n,V),0.,1.), nl = dot(n,uSun), sh = shadow(vW, n), wrap = clamp((nl+.35)/1.35,0.,1.);',
     /* light that enters soft tissue comes out redder at the edge of the shade */
     ' vec3 key = vec3(1.,.93,.84)*2.35 * mix(pow(vec3(wrap),vec3(1.3)), pow(vec3(wrap), vec3(.85,1.35,1.5)), .7) * mix(.12, 1., sh);',
@@ -77,9 +77,6 @@
     ' if (hi-lo > max(.03, hi*.10)) { vec2 v = vec2(-((a+b)-(c+d)), (a+c)-(b+d)); v = clamp(v/(min(abs(v.x),abs(v.y))+max((a+b+c+d)*.03125,.008)), -6., 6.); vec3 p = .5*(g(v*(-.1667))+g(v*.1667)), q = p*.5+.25*(g(v*-.5)+g(v*.5)); float l = L(q); m = (l<lo||l>hi) ? p : q; }',
     ' vec2 k = u-.5; m *= 1. - dot(k,k)*.55; gl_FragColor = vec4(m,1.); }'].join('\n');
 
-  /* parts that stay lit together with the one that was chosen */
-  var KIN = { nucleus: ['pore', 'chromatin', 'nucleolus'], centrosome: ['microtubule'], chromatin: ['nucleolus'] };
-
   function View(canvas, host, pickCb, hoverCb) {
     var me = this, renderer; this.ok = false;
     try { renderer = new T.WebGLRenderer({ canvas: canvas, antialias: false, powerPreference: 'high-performance' }); } catch (e) { return; }
@@ -88,16 +85,17 @@
     var scene = new T.Scene(), camera = new T.PerspectiveCamera(32, 1, 0.1, 300), sun = new T.Vector3(-0.5, 0.86, 0.32).normalize();
     var shared = { uSun: { value: sun }, uMode: { value: 0 }, uDim: { value: 0 }, uOpen: { value: 0 }, uCut: { value: A.CUT }, uFog0: { value: 30 }, uFog1: { value: 40 }, uTime: { value: 0 }, uSway: { value: 0.05 },
       uShade: { value: 0 }, uSM: { value: new T.Matrix4() }, uSD: { value: null } };
+    var WHITE = new T.Color(1, 1, 1);
     var mats = [];
     function mat(id, o) {
-      var u = { uId: { value: id ? A.IDS.indexOf(id) + 1 : 0 }, uPicked: { value: 0 }, uBump: { value: o.bump || 0 }, uScale: { value: o.scale || 1 }, uWet: { value: o.wet === undefined ? 0.5 : o.wet }, uGlass: { value: o.glass || 0 }, uLid: { value: o.lid ? 1 : 0 } }, k;
+      var u = { uId: { value: id ? A.IDS.indexOf(id) + 1 : 0 }, uPicked: { value: 0 }, uBump: { value: o.bump || 0 }, uScale: { value: o.scale || 1 }, uWet: { value: o.wet === undefined ? 0.5 : o.wet }, uGlass: { value: o.glass || 0 }, uLid: { value: o.lid ? 1 : 0 }, uTint: { value: WHITE.clone() } }, k;
       for (k in shared) u[k] = shared[k];
       var m = new T.ShaderMaterial({ uniforms: u, vertexShader: VERT, fragmentShader: FRAG, side: o.glass ? T.FrontSide : T.DoubleSide, vertexColors: !o.copies, transparent: !!o.glass, depthWrite: !o.glass });
-      m.userData.id = id; m.userData.show = !!o.show; mats.push(m); return m;
+      m.userData.id = id; m.userData.show = !!o.show; m.userData.part = o.part || ''; mats.push(m); return m;
     }
     var cell = A.build(mat, small); cell.objects.forEach(function (o) { if (o.userData.late) o.renderOrder = 2; if (o.userData.ghost) o.renderOrder = 3; scene.add(o); });
     /* the short films that show what a part does */
-    var stories = {}, story = null, playing = 0;
+    var stories = {}, story = null, playing = 0, touched = false;
     Object.keys(root.Stories || {}).forEach(function (id) { var s = stories[id] = root.Stories[id](mat); s.fixed.concat(s.objects).forEach(function (o) { scene.add(o); }); });
     var sky = new T.Mesh(new T.SphereGeometry(200, 24, 16), new T.ShaderMaterial({ side: T.BackSide, depthWrite: false, depthTest: false, vertexShader: 'varying vec3 d; void main(){ d = position; gl_Position = projectionMatrix * vec4(mat3(viewMatrix)*position, 1.); }',
       fragmentShader: 'varying vec3 d; ' + WATER + ' void main(){ vec3 c = water(normalize(d)); c = c*(2.51*c+.03)/(c*(2.43*c+.59)+.14); gl_FragColor = vec4(pow(c, vec3(1./2.2)), 1.); }' }));
@@ -155,9 +153,12 @@
     /* play the film of a part from the time t; without a part, stop it */
     this.play = function (id, t, ms) {
       var s = stories[id] || null; if (story && story !== s) story.objects.forEach(function (o) { o.visible = false; });
+      if (story !== s) touched = false;
       if (s) { playing = t || 0; s.set(playing, time); s.objects.forEach(function (o) { o.visible = true; }); if (story !== s) { var v = s.view; fly({ x: v.p.x, y: v.p.y, z: v.p.z, d: reach(v.r * 0.86, v.r), turn: v.turn, tilt: v.tilt }, ms); } }
       story = s; dirty = true;
     };
+    /* a step can move the camera closer; not when the visitor has taken over */
+    this.look = function (v, ms) { if (!touched) fly({ x: v.p.x, y: v.p.y, z: v.p.z, d: reach(v.r * 0.86, v.r) }, ms); };
     this.story = function (id) { return stories[id] || null; };
     this.playing = function () { return story ? playing : -1; };
     this.zoom = function (k) { fly({ d: cam.d * k }, 260); };
@@ -207,7 +208,7 @@
       var s = shift(), d = cam.d, cx = size.w / 2 - s[0], cy = size.h / 2 - s[1]; cam.d = Math.max(1.6, Math.min(130, d * k));
       var q = d / cam.d - 1; pan(-(x - cx) * q, -(y - cy) * q);
     }
-    canvas.addEventListener('pointerdown', function (e) { canvas.setPointerCapture(e.pointerId); fingers[e.pointerId] = spot(e); goal = null; var l = list(); start = l.length === 1 ? { x: l[0].x, y: l[0].y, far: 0, b: e.button } : null; if (l.length === 2) spread = Math.hypot(l[0].x - l[1].x, l[0].y - l[1].y); });
+    canvas.addEventListener('pointerdown', function (e) { canvas.setPointerCapture(e.pointerId); fingers[e.pointerId] = spot(e); goal = null; touched = true; var l = list(); start = l.length === 1 ? { x: l[0].x, y: l[0].y, far: 0, b: e.button } : null; if (l.length === 2) spread = Math.hypot(l[0].x - l[1].x, l[0].y - l[1].y); });
     canvas.addEventListener('pointermove', function (e) {
       var f = fingers[e.pointerId], q = spot(e); if (!f) { if (e.pointerType === 'mouse') me.hover = q; return; }
       var dx = q.x - f.x, dy = q.y - f.y, l = list(); fingers[e.pointerId] = q; if (start) start.far += Math.abs(dx) + Math.abs(dy);
@@ -218,7 +219,7 @@
     function up(e) { if (!fingers[e.pointerId]) return; delete fingers[e.pointerId]; if (e.type === 'pointerup' && start && start.far < 8 && !start.b) pickCb(me.at(start.x, start.y, 6), start); start = null; }
     canvas.addEventListener('pointerup', up); canvas.addEventListener('pointercancel', up); canvas.addEventListener('contextmenu', function (e) { e.preventDefault(); });
     canvas.addEventListener('pointerleave', function () { me.hover = null; hoverCb(null); });
-    canvas.addEventListener('wheel', function (e) { e.preventDefault(); goal = null; var q = spot(e); closer(Math.exp(Math.max(-60, Math.min(60, e.deltaY * (e.deltaMode ? 20 : 1))) * 0.0035), q.x, q.y); }, { passive: false });
+    canvas.addEventListener('wheel', function (e) { e.preventDefault(); goal = null; touched = true; var q = spot(e); closer(Math.exp(Math.max(-60, Math.min(60, e.deltaY * (e.deltaMode ? 20 : 1))) * 0.0035), q.x, q.y); }, { passive: false });
     canvas.addEventListener('keydown', function (e) {
       var k = { ArrowLeft: [-0.12, 0], ArrowRight: [0.12, 0], ArrowUp: [0, -0.1], ArrowDown: [0, 0.1] }[e.key];
       if (k) { cam.turn += k[0]; cam.tilt += k[1]; goal = null; dirty = true; e.preventDefault(); } else if (e.key === '+' || e.key === '=') me.zoom(0.75); else if (e.key === '-') me.zoom(1.33);
@@ -234,7 +235,8 @@
       }
       var dim = shared.uDim.value, want = picked ? 1 : 0, s = moving ? Math.min(1, dt * 7) : 1;
       if (Math.abs(dim - want) > 0.004) { shared.uDim.value += (want - dim) * s; dirty = true; } else shared.uDim.value = want;
-      if (picked) mats.forEach(function (m) { var u = m.uniforms.uPicked, w = m.userData.show ? 1 : m.userData.id === picked || (KIN[picked] || []).indexOf(m.userData.id) >= 0 ? (story ? 0.12 : 1) : 0; u.value += (w - u.value) * (story ? s : 1); });
+      var lit = {}; if (story) story.steps.forEach(function (q) { if (playing >= q.at) lit = q.lit || {}; });
+      if (picked) mats.forEach(function (m) { var u = m.uniforms.uPicked, d = m.userData, w = d.id === picked ? 1 : 0; if (story) { w = d.show ? 1 : w * 0.12; if ((d.show ? d.part : d.id) in lit) w = lit[d.show ? d.part : d.id]; } u.value += (w - u.value) * (story ? s : 1); });
       var op = shared.uOpen.value; if (op !== openGoal) { shared.uOpen.value = moving ? Math.max(0, Math.min(1, op + (openGoal > op ? 1 : -1) * dt / 1.9)) : openGoal; dirty = true; }
       if (me.hover && !goal && now - hoverAt > 110 && !list().length) { hoverAt = now; var h = me.hover; if (me.last !== h) { me.last = h; hoverCb(me.at(h.x, h.y, 2), h); dirty = true; } }
       if (moving) { time += dt; shared.uTime.value = time; cell.place(time); dirty = true; }

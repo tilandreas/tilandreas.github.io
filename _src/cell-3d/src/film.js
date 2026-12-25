@@ -23,10 +23,11 @@
 
   /* front points from the stage to the visitor, mid is its middle, id is the part that the film belongs to */
   function stage(mat, id, front, mid) {
-    var right = V(0, 1, 0).cross(front).normalize(), up = front.clone().cross(right), objects = [];
+    var right = V(0, 1, 0).cross(front).normalize(), up = front.clone().cross(right), objects = [], name = '';
     function at(a, b, c, out) { return (out || V(0, 0, 0)).set(mid.x + right.x * a + up.x * b + front.x * c, mid.y + right.y * a + up.y * b + front.y * c, mid.z + right.z * a + up.z * b + front.z * c); }
     function add(m, late) { m.frustumCulled = false; m.visible = false; if (late) m.renderOrder = 2; objects.push(m); return m; }
-    function skin(o) { o.show = true; o.bump = o.bump || 0; return mat(id, o); }
+    function part(n) { name = n; }                                       // what is made after this belongs to the part n
+    function skin(o) { o.show = true; o.part = name; o.bump = o.bump || 0; return mat(id, o); }
     function rods(n, col, wet) { var r = new Rods(n, new T.CylinderGeometry(1, 1, 1, 7, 1, true), skin({ copies: true, wet: wet || 0.5 }), col); add(r.mesh); return r; }
     function balls(n, col, detail, rough) { var r = new Rods(n, S.pebble(detail, rough), skin({ copies: true, wet: 0.6 }), col); add(r.mesh); return r; }
     /* a protein from a few round lumps, each [right, up, front, size]; glass makes it see-through */
@@ -34,7 +35,9 @@
       var b = new S.Builder(), rnd = S.Random(seed); lumps.forEach(function (l) { b.ball(V(l[0], l[1], l[2]), l[3], S.mix(col, [1, 1, 1], rnd() * 0.18), 0.2, 22); });
       return add(new T.Mesh(b.geometry(), skin(glass ? { glass: glass, wet: 0.9 } : { wet: 0.6 })), !!glass);
     }
-    return { right: right, up: up, front: front, mid: mid, at: at, add: add, skin: skin, rods: rods, balls: balls, blob: blob, objects: objects, face: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(right, up, front)) };
+    return { right: right, up: up, front: front, mid: mid, at: at, add: add, part: part, skin: skin, rods: rods, balls: balls, blob: blob, objects: objects, face: new T.Quaternion().setFromRotationMatrix(new T.Matrix4().makeBasis(right, up, front)) };
   }
+  /* the steps of a film: { at, still, text, lit, view }. lit says how bright things are in that step, from 0 to 1. On the stage
+     everything is bright unless lit says less; in the rest of the cell everything is dim unless lit says more. */
   root.Film = { V: V, ramp: ramp, stage: stage }; root.Stories = {};
 })(typeof self !== 'undefined' ? self : this);

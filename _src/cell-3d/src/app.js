@@ -1,13 +1,21 @@
 /* The cell in 3D: the page around the model. The speech bubble, the names on the model, the list, the tools and the address. */
 (function () {
   'use strict';
-  var WORDS = window.Words.WORDS, IDS = Object.keys(WORDS), view = null, sel = null, names = false, open = true, calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches, moving = !calm;
+  var WORDS = window.Words.WORDS, IDS = Object.keys(WORDS), view = null, sel = null, names = false, open = true, seen = {}, calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches, moving = !calm;
   var MAIN = ['nucleus', 'mito', 'golgi', 'rer', 'ser', 'membrane', 'nucleolus', 'chromatin', 'lysosome', 'centrosome', 'peroxisome', 'lipid', 'endosome', 'vesicle', 'microtubule'];
   function $(id) { return document.getElementById(id); }
   function el(tag, text, cls, fn) { var e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; if (fn) { e.type = 'button'; e.addEventListener('click', fn); } return e; }
+  /* The visitor is led from film to film. Only the next part of the route can be opened, and those that have been seen. What lies
+     in the nucleus counts for the nucleus. */
+  var ROUTE = ['nucleus', 'rer', 'golgi'], WITHIN = { pore: 'nucleus', chromatin: 'nucleus', nucleolus: 'nucleus' };
+  function next() { return ROUTE.filter(function (r) { return !seen[r]; })[0]; }
+  function may(id) { return !view || seen[id] || id === next(); }
+  function tapped(id, at) { id = (at && named(at)) || id; id = WITHIN[id] || id; return id && ROUTE.indexOf(id) >= 0 && may(id) ? id : null; }
+
   function fail() { $('load').hidden = true; $('fail').hidden = false; $('tools').hidden = true; showList(true); bubble(); }
 
-  function showList(on) { $('list').hidden = !on; $('tList').setAttribute('aria-expanded', on ? 'true' : 'false'); }
+  function showList(on) {
+    [].forEach.call($('list').querySelectorAll('.chip'), function (b) { b.hidden = !!view && ROUTE.indexOf(b.dataset.id) < 0; b.disabled = !may(b.dataset.id); }); $('list').hidden = !on; $('tList').setAttribute('aria-expanded', on ? 'true' : 'false'); }
   function fillList() {
     var c = el('div', '', 'chips'); IDS.forEach(function (id) { var b = el('button', WORDS[id].name, 'chip', function () { choose(id, true); }); b.dataset.id = id; c.appendChild(b); });
     $('list').appendChild(c); $('list').appendChild(el('p', window.Words.NOTE));
@@ -39,21 +47,20 @@
   }
   /* A part with a film offers it in its bubble. The film plays once, with one short line for each step, and then the part is back.
      When nothing may move, the dots show a still picture of each step. */
-  var film = null, step = -1, dots = [], seen = {};
+  var film = null, step = -1, dots = [];
   function leave() { view.play(null); wantFocus = $('bubble').contains(document.activeElement); bubble(); view.go(sel, calm ? 0 : 1300); }
   function back() { if (view && view.playing() >= 0) leave(); else { choose(null); $('view').focus({ preventScroll: true }); } }
   function playFrom(i) { var s = film.steps[i]; view.play(sel, moving ? s.at : s.still, calm ? 0 : 1600); }
   function advance() {
     if (!film) return; var t = view.playing(), i, n = -1; if (t < 0) return;
     for (i = 0; i < film.steps.length; i++) if (t >= film.steps[i].at) n = i;
-    if (n === step) return; step = n; $('bubble').querySelector('p').textContent = film.steps[n].text;
+    if (n === step) return; step = n; if (moving) view.look(film.steps[n].view || film.view, 1500); $('bubble').querySelector('p').textContent = film.steps[n].text;
     dots.forEach(function (d, k) { if (k === n) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current'); });
     var b = $('bubble'), h = b.hidden; b.hidden = false; box = [b.offsetWidth, b.offsetHeight]; b.hidden = h;
   }
   /* the arrow in the whole cell: it points at the first part of the route whose film has not been seen */
-  var ROUTE = ['nucleus', 'rer'];
   function guide() {
-    var s = $('start'), id = ROUTE.filter(function (r) { return !seen[r]; })[0], p = !sel && open && id && !view.busy() && view.opened() && view.screen(id), text = id === ROUTE[0] ? 'Start here' : 'Continue here';
+    var s = $('start'), id = next(), p = !sel && open && id && !view.busy() && view.opened() && view.screen(id), text = id === ROUTE[0] ? 'Start here' : 'Continue here';
     s.hidden = !p; if (!p) return; if (s.textContent !== text) s.textContent = text; s.setAttribute('aria-label', text + ': ' + WORDS[id].name); s.dataset.id = id;
     s.style.transform = 'translate(' + (p.x - s.offsetWidth / 2).toFixed(1) + 'px,' + Math.max(48, p.y - p.r * 0.62 - s.offsetHeight - 10).toFixed(1) + 'px)';
   }
@@ -105,8 +112,11 @@
 
   function start() {
     if (!window.THREE) return fail();
-    view = new window.View($('view'), $('stage'), function (id, at) { id = named(at) || id; if (id) choose(id); else if (sel) choose(null); }, function (id, at) {
-$('view').classList.toggle('hit', !!(id || (at && named(at))));
+    view = new window.View($('view'), $('stage'), function (id, at) {
+      if (view.playing() >= 0) return;                                  // during a film a tap changes nothing
+      var part = tapped(id, at); if (part) { if (part !== sel) choose(part); } else if (!id && sel) choose(null);
+    }, function (id, at) {
+$('view').classList.toggle('hit', !!(tapped(id, at) && view.playing() < 0 && tapped(id, at) !== sel));
     });
     if (!view.ok) { view = null; return fail(); }
     $('load').hidden = true; view.setFree(area()); view.home(0); view.move(moving); press('tMove', moving);
@@ -132,8 +142,8 @@ $('view').classList.toggle('hit', !!(id || (at && named(at))));
     window.Cell = { view: view, choose: choose, state: function () { return { sel: sel, open: open, names: names, moving: moving }; } };
   }
 
-  var h = location.hash.slice(1); if (WORDS[h]) sel = h;
-  window.addEventListener('hashchange', function () { var id = location.hash.slice(1); if ((WORDS[id] ? id : null) !== sel) choose(id); });
+  var h = location.hash.slice(1); if (h === ROUTE[0]) sel = h;
+  window.addEventListener('hashchange', function () { var id = location.hash.slice(1); if (!WORDS[id]) id = null; if (id !== sel && (!id || (ROUTE.indexOf(id) >= 0 && may(id)))) choose(id); });
   fillList(); bubble();
   requestAnimationFrame(function () { setTimeout(function () { try { start(); } catch (e) { view = null; fail(); console.error(e); } }, 20); });
 })();

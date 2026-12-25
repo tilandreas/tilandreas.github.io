@@ -38,7 +38,11 @@ with sync_playwright() as pw:
             ok(not (r['x'] < q['x'] < r['x'] + r['width'] and r['y'] < q['y'] < r['y'] + r['height']), 'and does not cover ' + i)
         ok(p.evaluate('location.hash') == '#' + ids[-1], 'the address follows')
         # the arrow and the film of the nucleus
-        arrow = p.locator('#start'); p.evaluate('Cell.choose(null)'); p.wait_for_timeout(200); ok(arrow.inner_text() == 'Start here', 'the whole cell says where to start'); r = arrow.bounding_box(); q = p.evaluate("Cell.view.screen('nucleus')")
+        arrow = p.locator('#start'); p.evaluate('Cell.choose(null)'); p.wait_for_timeout(200); ok(arrow.inner_text() == 'Start here', 'the whole cell says where to start')
+        for i in ('golgi', 'rer', 'mito', 'membrane'):
+            q = p.evaluate("Cell.view.screen('%s')" % i); p.mouse.click(q['x'], q['y']); p.wait_for_timeout(120); ok(p.evaluate('Cell.state().sel') is None, 'at the start a tap on %s does nothing' % i, p.evaluate('Cell.state().sel'))
+        p.locator('#tList').click(); ok(p.locator('.chip:visible').all_inner_texts() == ['Nucleus', 'Rough endoplasmic reticulum', 'Golgi apparatus'] and p.locator('.chip:visible:enabled').count() == 1, 'and the list offers only the nucleus'); p.locator('#tList').click()
+        r = arrow.bounding_box(); q = p.evaluate("Cell.view.screen('nucleus')")
         ok(r['height'] >= 36 and abs(r['x'] + r['width'] / 2 - q['x']) < 3 and r['y'] + r['height'] < q['y'], 'and points at the nucleus', r); arrow.click(); p.wait_for_timeout(200); ok(p.evaluate('Cell.state().sel') == 'nucleus' and arrow.is_hidden(), 'a tap on it opens the nucleus')
         f = p.evaluate('''() => { const s = Cell.view.story('nucleus'), r = {}; let bad = 0, n = 0; const t0 = performance.now();
           for (let t = 0; t <= s.long; t += 0.1) { s.set(t, t); n++; if (s.state().bad) bad++; r[t.toFixed(1)] = s.state(); }
@@ -71,16 +75,29 @@ with sync_playwright() as pw:
         how.click(); p.wait_for_timeout(100)
         for i in range(5):
             p.locator('#bubble .dots button').nth(i).click(); p.wait_for_timeout(150); ok(p.locator('#bubble p').inner_text() == p.evaluate("Cell.view.story('rer').steps[%d].text" % i), 'ER dot %d shows its step' % (i + 1))
-        p.locator('#tMove').click(); p.evaluate('Cell.view.play("rer", 25.9, 0)'); p.wait_for_function('Cell.view.playing() == -1'); p.locator('#tMove').click(); p.locator('#tHome').click(); p.wait_for_timeout(200); ok(arrow.is_hidden(), 'the arrow is gone when the route has been seen')
-        p.evaluate('Cell.choose("golgi")'); ok(how.count() == 0, 'a part without a film offers none')
+        p.locator('#tMove').click(); p.evaluate('Cell.view.play("rer", 25.9, 0)'); p.wait_for_function('Cell.view.playing() == -1'); p.locator('#tMove').click(); p.locator('#tHome').click(); p.wait_for_timeout(200); ok(arrow.get_attribute('data-id') == 'golgi' and arrow.is_visible(), 'the arrow has moved on to the Golgi')
+        # the film of the Golgi
+        f = p.evaluate('''() => { const s = Cell.view.story('golgi'), r = {}; let bad = 0, n = 0; const t0 = performance.now();
+          for (let t = 0; t <= s.long; t += 0.1) { s.set(t, t); n++; const q = s.state(); if (q.bad) bad++; if (t > 5 && t < 16 && Math.abs(q.protein - q.sac) > q.high) bad++; r[t.toFixed(1)] = q; }
+          return { bad, ms: (performance.now() - t0) / n, low: r['5.0'], high: r['16.0'], end: r['25.0'], pass: r['23.8'] }; }''')
+        ok(f['bad'] == 0 and f['ms'] < 12, 'the protein stays in its sac all the way up', f); ok(f['low']['slot'] < 0.1 and f['high']['slot'] > 2.9, 'from the lowest place to the highest', f)
+        ok(f['end']['protein'] > f['end']['surface'] and f['end']['other'] < 0.25, 'one kind ends outside the cell, the other in the lysosome', f['end']); ok(f['pass']['open'] > 0.5, 'and the membrane is open when the protein passes', f['pass'])
+        p.evaluate('Cell.choose("rer")'); p.wait_for_timeout(150); ok(how.first.inner_text() == 'Continue to the Golgi', 'the ER leads on to the Golgi'); how.first.click(); p.wait_for_timeout(200); how.click(); p.wait_for_timeout(100)
+        for i in range(5):
+            p.locator('#bubble .dots button').nth(i).click(); p.wait_for_timeout(150); ok(p.locator('#bubble p').inner_text() == p.evaluate("Cell.view.story('golgi').steps[%d].text" % i), 'Golgi dot %d shows its step' % (i + 1))
+        p.mouse.click(200, 300); p.wait_for_timeout(150); ok(p.evaluate('Cell.view.playing()') >= 0, 'a tap on the model does not end a film')
+        p.locator('#tMove').click(); p.evaluate('Cell.view.play("golgi", 26.9, 0)'); p.wait_for_function('Cell.view.playing() == -1'); p.locator('#tMove').click(); p.locator('#tHome').click(); p.wait_for_timeout(200); ok(arrow.is_hidden(), 'the arrow is gone when the route has been seen')
+        ok(p.evaluate('''['nucleus', 'rer', 'golgi'].every(id => { const s = Cell.view.story(id), parts = new Set(s.objects.map(o => o.material.userData.part)); return !parts.has('') && s.steps.every(q => Object.keys(q.lit || {}).every(k => parts.has(k) || Anatomy.IDS.includes(k))); })'''), 'every light in a film belongs to something')
+        p.evaluate('Cell.choose("mito")'); ok(how.count() == 0, 'a part without a film offers none')
         p.locator('#tHome').click(); p.wait_for_timeout(200); q = p.evaluate("Cell.view.screen('nucleus')")
         p.mouse.click(q['x'], q['y']); p.wait_for_timeout(200); ok(p.evaluate('Cell.state().sel') in ('nucleus', 'chromatin', 'nucleolus', 'pore'), 'a tap on the nucleus opens its bubble', p.evaluate('Cell.state().sel'))
         p.locator('#tHome').click(); t = p.evaluate('Cell.view.cam.turn'); p.mouse.move(150, 200); p.mouse.down(); p.mouse.move(230, 210, steps=4); p.mouse.up(); ok(abs(p.evaluate('Cell.view.cam.turn') - t) > 0.2, 'a drag turns the cell'); ok(p.evaluate('Cell.state().sel') is None, 'and chooses nothing')
         r = p.evaluate("(() => { const b = [...document.querySelectorAll('#labels span')].find(s => !s.hidden && s.textContent === 'Mitochondria').getBoundingClientRect(); return [b.x + b.width / 2, b.y + 8]; })()")
-        p.mouse.click(*r); p.wait_for_timeout(200); ok(p.evaluate('Cell.state().sel') == 'mito', 'a tap on a name chooses its part'); p.locator('#tHome').click(); p.wait_for_timeout(200)
+        p.mouse.click(*r); p.wait_for_timeout(200); ok(p.evaluate('Cell.state().sel') is None, 'a tap on the name of a part without a film does nothing')
+        r = p.locator('#labels span', has_text='Nucleus').bounding_box(); p.mouse.click(r['x'] + 20, r['y'] + 8); p.wait_for_timeout(200); ok(p.evaluate('Cell.state().sel') == 'nucleus', 'a tap on a name chooses its part'); p.locator('#tHome').click(); p.wait_for_timeout(200)
         d = p.evaluate('Cell.view.cam.d'); p.mouse.move(150, 200); p.mouse.wheel(0, -100); p.wait_for_timeout(200); ok(p.evaluate('Cell.view.cam.d') < d, 'the wheel zooms in')
         p.locator('#tOpen').click(); p.wait_for_timeout(300); ok(p.evaluate("Cell.view.at(Cell.view.screen('nucleus').x, Cell.view.screen('nucleus').y)") == 'membrane', 'the closed cell hides the nucleus'); ok(p.locator('#labels span:visible').count() == 0, 'and the names')
-        p.locator('#tList').click(); p.locator('.chip', has_text='Plasma').click(); ok(p.locator('#list').is_hidden(), 'the list closes after a choice'); ok(p.evaluate('Cell.state().open'), 'choosing a part opens the cell again'); p.wait_for_timeout(200); p.locator('#bubble .x').click(); p.wait_for_timeout(150); ok(p.evaluate('Cell.state().sel') is None and p.locator('#bubble').is_hidden(), 'the bubble can be closed')
+        p.locator('#tList').click(); p.locator('.chip', has_text='Nucleus').click(); ok(p.locator('#list').is_hidden(), 'the list closes after a choice'); ok(p.evaluate('Cell.state().open'), 'choosing a part opens the cell again'); p.wait_for_timeout(200); p.locator('#bubble .x').click(); p.wait_for_timeout(150); ok(p.evaluate('Cell.state().sel') is None and p.locator('#bubble').is_hidden(), 'the bubble can be closed')
         p.locator('#tList').click()
         ok(p.evaluate('document.documentElement.scrollWidth <= innerWidth'), 'nothing is wider than the screen')
         small = p.evaluate("[...document.querySelectorAll('#list button, #tools button')].filter(b => b.offsetHeight && b.offsetHeight < 36).length"); ok(small == 0, 'buttons are at least 36 px high')
