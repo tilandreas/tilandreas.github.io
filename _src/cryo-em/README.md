@@ -43,10 +43,13 @@ The page's Sources window says what is published, what is simulated and what is 
 - The GP2 manual could not be opened from the build environment. The order of steps comes from a published paper on the
   GP2 (10.1039/d2fd00060a). To check against the manual: which side the paper touches, where the grid box stands, and
   how the ethane temperature is controlled.
-- Settings and screening routine: Haynes and others (10.1016/j.jsb.2024.108068), who optimised apoferritin on a Leica GP2:
-  4 °C, 95 % humidity, 3 µL, about 8.5 mg/mL, 6 s blot, 90 s glow discharge used within 20 minutes; an atlas, 3 squares
-  across the range of ice thickness, 2 holes near the middle of each. Their glow discharge is for their instrument.
-  Handling, ethane and warnings: Passmore & Russo (10.1016/bs.mie.2016.04.011). If the lab sends its own protocol, change
-  `PROTOCOL` in `src/model.js`, the bubbles in `src/app.js` and the Sources window.
+- Freezing: Haynes and others (10.1016/j.jsb.2024.108068), who optimised apoferritin on a Leica GP2: 4 °C, 95 % humidity,
+  3 µL, about 8.5 mg/mL, 6 s blot, 90 s glow discharge used within 20 minutes. Their glow discharge is for their
+  instrument. Handling, ethane and warnings: Passmore & Russo (10.1016/bs.mie.2016.04.011).
+- Screening is for the lab's Glacios: Sawh-Gopal and others (10.3791/66007), table 1 for a Glacios with a Falcon 3EC:
+  ×210 grid, ×2600 square, ×6700 hole, ×120 000 image, 2.5 µm defocus; 3 to 5 squares and holes; about 6 hours for 12
+  grids, automatic. Apoferritin on a Glacios: Hamdi and others (10.1371/journal.pone.0232540). The lab's camera and
+  software are not known yet: the magnifications (`MAG` in `src/dive.js`) may differ.
+- If the lab sends its own numbers, change `PROTOCOL` in `src/model.js`, the bubbles in `src/app.js` and the Sources window.
 - Blot time against ice thickness and the amount of protein are illustrative.
 - No real micrographs yet. Not tried on a real phone.

@@ -1,7 +1,7 @@
 /* A quick look at the 3D room: one small picture per place to stand.   node test/spots.js [spot ...]   (build first) */
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path'), root = path.join(__dirname, '..');
 const three = fs.readFileSync(path.join(root, '../fplc-3d/node_modules/three/build/three.min.js'));
-const POSES = { room: [], freezer: [{ closed: 1, held: 1 }], ethane: [], glow: [], dish: [], side: [{ closed: 1, held: 1, drop: 1 }], grid: [{ closed: 1, held: 1, drop: 1 }], splash: [{ closed: 1, held: 1, pool: 1 }], pool: [{ closed: 1, held: 1, pool: 1 }], scope: [], pipette: [{ closed: 1, held: 1, drop: 1, pipette: 1 }, 'side'], pipette2: [{ closed: 1, held: 1, drop: 1, pipette: 1 }, 'freezer'], pipette3: [{ closed: 1, held: 1, drop: 1, pipette: 1 }, 'grid'] };
+const POSES = { room: [], freezer: [{ closed: 1, held: 1 }], ethane: [], glow: [], dish: [], side: [{ closed: 1, held: 1, drop: 1 }], grid: [{ closed: 1, held: 1, drop: 1 }], splash: [{ closed: 1, held: 1, pool: 1 }], pool: [{ closed: 1, held: 1, pool: 1 }], scope: [], clip: [{}], cassette: [{ clipped: 1 }], pipette: [{ closed: 1, held: 1, drop: 1, pipette: 1 }, 'side'], pipette2: [{ closed: 1, held: 1, drop: 1, pipette: 1 }, 'freezer'], pipette3: [{ closed: 1, held: 1, drop: 1, pipette: 1 }, 'grid'] };
 (async () => {
   const b = await chromium.launch({ args: ['--use-gl=swiftshader', '--ignore-gpu-blocklist'] }), want = process.argv.slice(2); fs.mkdirSync(root + '/shots', { recursive: true });
   const p = await b.newPage({ viewport: { width: 1000, height: 520 }, reducedMotion: 'reduce' }); p.on('pageerror', e => console.log(e.stack));

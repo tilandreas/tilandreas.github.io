@@ -18,9 +18,9 @@ const SIZES = [[320, 480], [360, 560], [375, 553], [390, 664], [430, 800], [640,
         for (const e of document.querySelectorAll('*')) if (e.scrollHeight > e.clientHeight + 1 && /auto|scroll/.test(getComputedStyle(e).overflowY)) wrong.push(`${where}: ${e.tagName} scrolls`);
       }
       game.beats.forEach((b, i) => { game.show(i, true); look('beat ' + i, document.body); const free = $('ui').getBoundingClientRect().top - $('top').getBoundingClientRect().bottom; if (free < (W > H || $('cards').className === 'big' ? 0   /* there the cards are the picture */ : H * 0.2)) wrong.push(`beat ${i}: only ${Math.round(free)} px left for the room`); });
-      $('ice').click(); for (let k = 0; k < 12; k++) { look('ice ' + k, $('book')); if ($('frame').offsetWidth < 130) wrong.push('ice picture is tiny'); $('fwd').click(); } $('leave').click();
-      $('name').click(); look('chapters', $('chapters')); $('stay').click();
-      $('about').click(); for (const t of $('tabs').children) { t.click(); look('sources ' + t.textContent, $('sources')); }
+      $('open').click(); $('ice').click(); for (let k = 0; k < 13; k++) { look('ice ' + k, $('book')); if ($('frame').offsetWidth < 130) wrong.push('ice picture is tiny'); $('fwd').click(); } $('leave').click();
+      $('open').click(); look('menu', $('menu')); $('shutMenu').click();
+      $('open').click(); $('about').click(); for (const t of $('tabs').children) { t.click(); look('sources ' + t.textContent, $('sources')); }
       return wrong;
     });
     bad += out.length; console.log(`${width} x ${height}: ${out.length ? out.slice(0, 8).join('\n   ') : 'fits'}`); await p.close();

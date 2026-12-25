@@ -136,7 +136,7 @@
       if (o.t < 16) { var gr = c.createLinearGradient(0, 0, s, s * 0.4); gr.addColorStop(0, g(232, 0.95)); gr.addColorStop(0.62, g(215, 0.7)); gr.addColorStop(0.8, g(160, 0)); c.fillStyle = gr; c.fillRect(0, 0, s, s); }
       if (o.crystal) { grains(c, s, r, s * 0.3); noise(c, s, r, 60, 1.6); return; }
       if (o.t > 3) {
-        var n = perArea(o) * 0.16, a = Math.min(0.95, Math.max(0.2, 30 / t));
+        var n = perArea(o) * 0.16, a = Math.min(0.95, Math.max(0.2, 30 / t)) * (o.flat ? 0.16 : 1);
         if (o.t < 16) n *= 2;                              // the same protein, crowded where the ice is thicker
         var at = o.clump ? clumps(n * 1.6, s, r, w) : places(n, s, r, o.many ? 0 : t > 60 ? w * 0.25 : w * 0.85, o.t < 16 ? function (x, y) { return x + y * 0.4 > s * 0.93; } : null);
         at.forEach(function (q) {

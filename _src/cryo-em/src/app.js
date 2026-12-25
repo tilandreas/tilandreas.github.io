@@ -26,6 +26,7 @@
     broken: { n: 'Torn foil', o: { t: 38, wet: 1, broken: 1 }, l: ['grid', 'square'], s: 'White areas with ragged edges. The foil is gone.' },
     frost: { n: 'Frost', o: { t: 38, wet: 1, frost: 1 }, l: ['hole', 'image', 'square', 'grid'], s: 'Dark lumps on top. Water from the air landed here.' },
     clump: { n: 'Clumped protein', o: { t: 38, wet: 1, clump: 1 }, l: ['image', 'hole'], s: 'Good ice, but the proteins sit in heaps.' },
+    focus: { n: 'In perfect focus', o: { t: 36, wet: 1, flat: 1 }, l: ['image'], s: 'The proteins are there, but you can hardly see them.' },
     many: { n: 'Too crowded', o: { t: 45, wet: 1, many: 1 }, l: ['image', 'hole'], s: 'So many proteins that they lie on top of each other.' },
     few: { n: 'Too few proteins', o: { t: 36, wet: 1, few: 1 }, l: ['image', 'hole'], s: 'Good ice, but almost nothing in it.' }
   };
@@ -73,9 +74,12 @@
       { t: 'Keep it below −160 °C from now on. If it warms up, crystals grow and never go away.', pair: [['good', 'image', 'kept cold'], ['crystal', 'image', 'warmed']] },
       { t: 'Your grid is frozen! But is it any good? Let’s find out.', go: 'Screen the grid' }] },
     /* ---- chapter 2: screening ---- */
-    { name: 'Load', ch: 2, spot: 'pool', beats: [
-      { t: 'Is the grid any good? We check before we collect data. This is called screening.', tags: [['Frozen grids', [4.7, 12.6, 2.6]]] },
-      { t: 'A stiff ring is clipped around each grid. Then it goes into the microscope, always cold.', go: 'Load the grid', at: [4.7, 13.4, 2.6], during: 'Cold all the way.', act: function (d) { D('goTo', 'scope', 2.4, d); }, tags: [] }] },
+    { name: 'Glacios', ch: 2, spot: 'scope', beats: [
+      { t: 'Is the grid any good? We check it in the Glacios, a 200 kV electron microscope.', tags: [['Glacios', [30, 86, -128]]] }] },
+    { name: 'Clip', ch: 2, spot: 'clip', beats: [
+      { t: 'A stiff ring is clipped around the grid. Now a robot arm can hold it.', go: 'Clip it', at: [60, 4.95, 15.5], during: 'Click!', act: function (d) { D('clip', d); }, tags: [] }] },
+    { name: 'Load', ch: 2, spot: 'cassette', beats: [
+      { t: 'The cassette holds 12 grids. The Glacios takes them in by itself, so they stay cold and clean.', go: 'Load it', at: [60, 4.9, 15.5], during: 'Into the cassette, and into the Glacios.', act: function (d) { D('load', d); }, tags: [['12 places', [62.8, 6.1, 14.5]]] }] },
     { name: 'Atlas', ch: 2, spot: 'scope', beats: [
       { t: 'First a map. Many small pictures together show the whole grid. We call it the atlas.', dive: 'grid', see: { reveal: true } },
       { t: 'Read the greys. Dark: thick ice. Very bright: no ice, or no foil.', dive: 'grid', see: { marks: [mark(12, 11, 'Too thick', 'no', 0.2), mark(8, 3, 'Torn', 'no', 0.2), mark(7, 7, 'Good', 'ok', 0.24, true)] } },
@@ -86,11 +90,12 @@
       { t: 'One square, full of holes. It must be whole. No cracks!', dive: 'square', pair: [['good', 'square', 'whole'], ['broken', 'square', 'cracked']] },
       { t: 'Is it clean? Frost and crystals hide the protein.', dive: 'square', pair: [['good', 'square', 'clean'], ['frost', 'square', 'frost']] }] },
     { name: 'Holes', ch: 2, spot: 'scope', beats: [
-      { t: 'Now 2 holes near the middle of the square.', go: 'Zoom in', dive: 'square', see: { marks: [{ at: Dive.holeAt(4, 4), d: 0.1, label: '1' }, { at: Dive.holeAt(5, 4), d: 0.1, label: '2' }] }, during: 'Closer …', act: function (d) { dive.show('hole', {}, d); } },
+      { t: 'Now we pick 3 holes in this square.', go: 'Zoom in', dive: 'square', see: { marks: [{ at: Dive.holeAt(4, 4), d: 0.1, label: '1' }, { at: Dive.holeAt(6, 3), d: 0.1, label: '2' }, { at: Dive.holeAt(3, 6), d: 0.1, label: '3', below: true }] }, during: 'Closer …', act: function (d) { dive.show('hole', {}, d); } },
       { t: 'One hole. We want proteins everywhere in it, not only at the edge.', dive: 'hole', pair: [['good', 'hole', 'all over'], ['thin', 'hole', 'edge only']] }] },
     { name: 'Test image', ch: 2, spot: 'scope', beats: [
-      { t: 'Even closer. Now we take one test picture.', go: 'Take a picture', dive: 'hole', see: { marks: [{ at: [0.5, 0.5], d: 0.3 }] }, during: 'Closer …', act: function (d) { dive.show('image', {}, d); } },
+      { t: 'Electrons harm the protein. So each place gets only one real picture.', go: 'Take a picture', dive: 'hole', see: { marks: [{ at: [0.5, 0.5], d: 0.3 }] }, during: 'Closer …', act: function (d) { dive.show('image', {}, d); } },
       { t: 'There they are! Each small ring is one apoferritin, 12 nm wide.', dive: 'image', see: { flash: true } },
+      { t: 'We stay 2.5 µm out of focus on purpose. In perfect focus, proteins almost vanish.', dive: 'image', pair: [['good', 'image', 'defocused'], ['focus', 'image', 'in focus']] },
       { t: 'The best picture: many proteins side by side, none on top of each other.', dive: 'image', pair: [['good', 'image', 'spread out'], ['many', 'image', 'crowded']] },
       { t: 'And enough of them. Empty pictures cost time.', dive: 'image', pair: [['good', 'image', 'enough'], ['few', 'image', 'too few']] },
       { t: 'Last check: is it really clear ice? Stripes mean crystals.', dive: 'image', pair: [['good', 'image', 'clear'], ['crystal', 'image', 'crystals']] }] },
@@ -98,11 +103,12 @@
       { t: 'This grid is good! We mark the best squares. Here we collect data.', dive: 'grid', see: { marks: [[7, 7], [6, 8], [8, 6], [7, 8], [6, 7], [8, 7], [5, 9], [9, 5], [7, 6]].map(function (p) { return mark(p[0], p[1], '', 'ok', 0.064); }) } },
       { t: 'A bad grid helps too. It tells you what to change next time.', pair: [['thick', 'image', 'Blot longer', 'Too thick'], ['thin', 'hole', 'Blot shorter', 'Too thin']], go: 'Next' },
       { t: 'Not enough protein, or a mound in each square? This helps.', pair: [['few', 'image', 'More protein', 'Too few'], ['uneven', 'square', 'Treat again', 'Uneven']], go: 'Next' },
-      { t: 'Freeze several grids each time. Not all will be good, and that is normal. Well done!', go: 'Good and bad ice', end: true }] }
+      { t: '12 grids take about 6 hours. Not all will be good, and that is normal. Well done!', go: 'Good and bad ice', end: true }] }
   ];
   var BEATS = []; TOUR.forEach(function (s, i) { s.beats.forEach(function (b, k) { b.step = i; b.k = k; b.i = BEATS.length; b.done = s.beats.slice(0, k).some(function (x) { return x.act; }); BEATS.push(b); }); });
+  var CH2 = TOUR.map(function (t) { return t.ch; }).indexOf(2);
   /* where the camera stands once a movement is over */
-  var AFTER = { 'Pick up': 'freezer', Sample: 'grid', 'Blot and plunge': 'splash', Load: 'scope' };
+  var AFTER = { 'Pick up': 'freezer', Sample: 'grid', 'Blot and plunge': 'splash' };
 
   var S = { at: 0, n: BEATS.length }, run = 0, timer = 0, room = new Room($('gl'), $('labels'), calm);
   var dive = new Dive($('dive'), $('marks'), calm);
@@ -111,15 +117,20 @@
   function D(name) { var a = [].slice.call(arguments, 1); if (room.ok) return room[name].apply(room, a); a.reverse().some(function (f) { if (typeof f === 'function') { f(); return true; } }); }
 
   function say(text, warn) { $('words').textContent = text; $('bubble').classList.toggle('warn', !!warn); if (!calm()) { $('bubble').classList.remove('pop'); void $('bubble').offsetWidth; $('bubble').classList.add('pop'); } }
-  function cards(list) { var c = $('cards'); c.textContent = ''; c.className = list.length === 1 ? 'one' : BEATS[S.at].dive || BEATS[S.at].step > 8 ? 'big' : ''; list.forEach(function (x) { c.append(x); }); frame(); }
+  function cards(list) { var c = $('cards'); c.textContent = ''; c.className = list.length === 1 ? 'one' : BEATS[S.at].dive || BEATS[S.at].step > 10 ? 'big' : ''; list.forEach(function (x) { c.append(x); }); frame(); }
   /* the room moves up, so that what matters is never behind the bubble */
   function frame() { room.pad = $('ui').offsetHeight + 8; room.head = $('top').offsetHeight; dive.pad = $('talk').offsetHeight + $('nav').offsetHeight + 30; dive.head = room.head; dive.wake(); }
-  function buttons(go, act) { var n = $('next'), b = $('back'); n.hidden = !go; n.textContent = go || ''; n.onclick = act || null; b.hidden = !go || S.at === 0; }
+  function first(step) { return TOUR[step].beats[0].i; }
+  /* Back goes one bubble back; on the very first bubble its place is taken by a way straight to chapter 2 */
+  function buttons(go, act) {
+    var n = $('next'), b = $('back'); n.hidden = b.hidden = !go; n.textContent = go || ''; n.onclick = act || null;
+    b.textContent = S.at ? 'Back' : 'Skip to screening'; b.onclick = S.at ? back : function () { show(first(CH2), true); };
+  }
   function pins(list, hot) { return room.ok ? room.hot((list || []).map(function (t) { return { label: t[0], at: t[1], tag: true }; }).concat(hot || [])) : []; }
 
   function pose(s, done) {
     var n = s + (done ? 1 : 0);                            // how far the grid has come
-    if (room.ok) room.pose({ closed: n > 4 && n < 8, held: n > 4 && n < 8, drop: n === 6, pool: n === 7 });
+    if (room.ok) room.pose({ closed: n > 4 && n < 8, held: n > 4 && n < 8, drop: n === 6, pool: n === 7, clipped: n > 9, loaded: n > 10 });
     tablet(s < 2 ? null : P.eth);
   }
   /* fresh: the room is not already in the right state, because we came from another step or went back */
@@ -189,17 +200,17 @@
   $('prev').onclick = function () { at = (at + ids.length - 1) % ids.length; turn = 0; page(); };
   $('more').onclick = function () { turn++; page(); };
   $('leave').onclick = function () { $('book').hidden = true; room.paused = !!BEATS[S.at].dive; if (BEATS[S.at].end) show(0, true); };
-  $('ice').onclick = library;
-  $('back').onclick = back;
+  $('ice').onclick = function () { $('menu').hidden = true; library(); };
 
-  /* ---------- the two chapters ---------- */
-  $('name').onclick = function () { $('chapters').showModal(); }; $('stay').onclick = function () { $('chapters').close(); };
-  [1, 2].forEach(function (n) { $('ch' + n).onclick = function () { $('chapters').close(); show(BEATS.filter(function (b) { return TOUR[b.step].ch === n; })[0].i, true); }; });
+  /* ---------- the menu: go to any step ---------- */
+  function menu(open) { $('menu').hidden = !open; room.paused = open || !!BEATS[S.at].dive; if (open) { [].forEach.call(document.querySelectorAll('#menu [data-step]'), function (b) { b.setAttribute('aria-current', +b.dataset.step === BEATS[S.at].step); }); $('shutMenu').focus({ preventScroll: true }); } }
+  TOUR.forEach(function (t, k) { $('list' + t.ch).append(el('button', { type: 'button', className: 'stepbtn', textContent: t.name, 'data-step': k, onclick: function () { $('menu').hidden = true; show(first(k), true); } })); });
+  $('open').onclick = function () { menu(true); }; $('shutMenu').onclick = function () { menu(false); };
 
   /* ---------- sources, in three short pages ---------- */
   function tab(n) { [].forEach.call($('sources').querySelectorAll('section'), function (s, i) { s.hidden = i !== n; }); [].forEach.call($('tabs').children, function (b, i) { b.setAttribute('aria-pressed', i === n); }); }
   [].forEach.call($('tabs').children, function (b, i) { b.onclick = function () { tab(i); }; });
-  $('about').onclick = function () { tab(0); $('sources').showModal(); }; $('shut').onclick = function () { $('sources').close(); };
+  $('about').onclick = function () { menu(false); tab(0); $('sources').showModal(); }; $('shut').onclick = function () { $('sources').close(); };
 
   /* ---------- start ---------- */
   function save() { var h = window.claude && window.claude.hot; if (h && h.snapshot && !save.on) { save.on = true; h.snapshot(function () { return S; }); } }

@@ -7,10 +7,10 @@
 
   /* eye, target, vertical field of view on a wide screen */
   var SPOTS = {
-    room: [[-30, 46, 92], [2, 17, 0], 46], freezer: [[16, 36, 56], [1, 21, 0], 42], screen: [[33, 25, 40], [33, 9, 9], 40],
+    room: [[-30, 46, 92], [2, 17, 0], 46], freezer: [[16, 36, 56], [1, 21, 0], 42], clip: [[60.75, 6.35, 17.3], [60.02, 4.36, 15.45], 24], cassette: [[63.4, 8.6, 21.6], [61.65, 5, 14.6], 30], screen: [[33, 25, 40], [33, 9, 9], 40],
     ethane: [[7, 33, 24], [0, 13, 2], 34], glow: [[-46, 25, 38], [-46, 9, -4], 40], dish: [[24.25, 1.75, 22.35], [24.02, 0.3, 21.02], 28],
     side: [[8.5, 28, 17], [0.4, 25.2, 2], 34], grid: [[1.55, 24.25, 2.95], [0, 23.93, 2], 26], shutter: [[13, 21, 25], [0, 17, 2], 40],
-    splash: [[3.6, 16.3, 9], [0, 13.1, 2], 38], pool: [[6.5, 24, 15], [1.6, 11.6, 2], 34], scope: [[36, 44, -20], [12, 30, -165], 46]
+    splash: [[3.6, 16.3, 9], [0, 13.1, 2], 38], pool: [[6.5, 24, 15], [1.6, 11.6, 2], 34], scope: [[20, 34, -40], [33, 16, -165], 60]
   };
   var HOME = 24, POOL = 11.2;                               // height of the grid in the chamber, and in the ethane
 
@@ -77,8 +77,11 @@
     box(420, 300, 4, mat(0x1f5563, 0.9), 0, 60, -250, null, 0.2); box(420, 4, 160, mat(0x12343e, 0.8), 0, -78, -170, null, 0.2);
     var scope = group(24, -76, -165);                       // the electron microscope, behind the glass
     var room2 = new T.PointLight(0x9fdfee, 1.1, 420, 1); room2.position.set(-30, 70, -120); S.add(room2);
-    box(64, 46, 56, white, 0, 23, 0, scope, 3); [[17, 34, 60], [14, 26, 90], [19, 14, 110], [13, 26, 130], [17, 18, 152], [11, 18, 170]].forEach(function (p, i) { cyl(p[0], p[1], i % 2 ? steel : white, 0, p[2], 0, scope); });
-    box(30, 16, 22, teal, 26, 112, 0, scope, 2); box(10, 40, 10, dark, -24, 98, 8, scope, 2); cyl(6, 22, steel, 22, 140, 8, scope);
+    box(96, 176, 78, white, 0, 90, -4, scope, 5); box(88, 10, 70, grey, 0, 181, -4, scope, 3); box(100, 5, 82, dark, 0, 2.5, -4, scope, 1);
+    box(34, 92, 3, black, 14, 122, 35.6, scope, 3); box(1, 168, 1, grey, -10, 90, 35.4, scope, 0.3); box(1, 168, 1, grey, 38, 90, 35.4, scope, 0.3);
+    box(36, 40, 5, grey, 14, 52, 36, scope, 3); box(22, 24, 2, dark, 14, 52, 38.4, scope, 2);                              // the door for the cassette
+    var lampMat = new T.MeshBasicMaterial({ color: 0xe3b341 }); box(34, 1.6, 0.8, lampMat, 14, 76, 38.4, scope, 0.3);
+    var capsule = group(14, 52, 100, scope); cyl(6.4, 11, steel, 0, 0, 0, capsule); cyl(6.8, 2, mat(0xd9a93a, 0.4, 0.5), 0, 5.6, 0, capsule); cyl(2, 4, dark, 0, 8.4, 0, capsule); capsule.visible = false;
     box(40, 26, 3, black, -58, 96, 20, scope); solid(new T.PlaneGeometry(36, 22), new T.MeshBasicMaterial({ color: 0x1c7f92 }), -58, 96, 21.8, scope); box(5, 84, 5, dark, -58, 42, 16, scope);
     box(66, 2.4, 20, grey, -78, 52, -80); [[-100, 12, 0xe3b341], [-90, 9, 0xe4ebec], [-83, 14, 0x0b7485], [-74, 10, 0xe4ebec], [-60, 12, 0x3d7fc4]].forEach(function (b) { box(7.5, b[1], 12, mat(b[2], 0.6), b[0], 53.2 + b[1] / 2, -80); });
     lathe([[0, 0], [20, 0], [21, 3], [21, 44], [17, 54], [8, 60], [8, 68], [6.4, 68], [6.4, 58]], steel, -112, -76, -30); // liquid nitrogen
@@ -151,6 +154,17 @@
     [[0.6, 0.22], [-0.55, -0.3], [-0.42, 0.42]].forEach(function (p) { var m = makeGrid(); m.rotation.x = -Math.PI / 2; m.rotation.z = p[0]; put(m, p[0], 0.275, p[1], dish); });
     pick(dish, 'dish');
     var tw = group(24, 3, 21); tw.rotation.set(-0.45, 0, -0.75); prongs(tw, steel); box(0.5, 5, 0.35, steel, 0, 12, 0, tw, 0.12); tw.visible = false;
+
+    /* the cold box where grids are clipped into their rings and put into the cassette */
+    var cb = group(64, 0, 14); lathe([[0, 0], [10.4, 0], [11, 0.8], [11, 6.6], [10.2, 7.2], [9.6, 6.8], [9.6, 1.2], [0, 1.2]], foam, 0, 0, 0, cb);
+    var n3 = solid(new T.CircleGeometry(9.6, 48), mat(0xa9d3dd, 0.08, 0, { transparent: true, opacity: 0.55 }), 0, 3.4, 0, cb); n3.rotation.x = -Math.PI / 2;
+    cyl(1.5, 2.6, dark, -4, 2.5, 1.5, cb); cyl(0.3, 0.5, steel, -4, 4, 1.5, cb);
+    var POST = [-4, 4.27, 1.5], SLOT = [-1.2, 5.33, 0.62], gold = mat(0xe0ab3a, 0.32, 0.7);
+    var clip = group(POST[0], POST[1], POST[2], cb), clipGrid = makeGrid(); clipGrid.rotation.x = -Math.PI / 2; clip.add(clipGrid);
+    function hoop() { var h = new T.Mesh(new T.TorusGeometry(0.172, 0.026, 12, 48), gold); h.rotation.x = Math.PI / 2; h.castShadow = true; return h; }
+    var hoopOn = put(hoop(), 0, 0.012, 0, clip);
+    box(1.5, 3.9, 1.5, steel, -1.2, 4, -0.2, cb, 0.15); box(0.5, 1.4, 0.5, dark, -1.2, 6.5, -0.2, cb, 0.1);
+    for (var sl = 0; sl < 12; sl++) box(0.62, 0.075, 0.1, black, -1.2, 2.35 + sl * 0.27, 0.56, cb, 0.02);
 
     function makeHand() {                                   // a blue glove, curled around whatever it holds along y
       var h = group(0, 0, 0), palm = solid(new T.SphereGeometry(1, 24, 18), glove, 0.5, 0, -2.6, h); palm.scale.set(2.5, 4.1, 2); h.remove(palm); h.add(palm);
@@ -264,7 +278,7 @@
     this.pose = function (o) {
       acts.length = 0; chamber.position.y = o.closed ? 0 : 10; if (o.pool) num(0, 10, 1.2, function (y) { chamber.position.y = y; }); arm.position.x = -6; stain(0); hand.position.set(0, HOME, 2);
       held.visible = !!o.held; lying.visible = true; drop.visible = false; filmMat.opacity = 0; pip.visible = tw.visible = false; plasmaMat.opacity = 0; plasma.intensity = 0; burst = 0; ring.material.opacity = 0;
-      if (o.pipette) { pip.visible = true; pip.rotation.z = -0.95; pip.position.set(0.2, HOME - 0.02, 2); } if (o.drop) water(1); if (o.pool) hand.position.y = POOL;
+      hoopOn.position.y = o.clipped ? 0.012 : 1.1; clip.visible = !o.loaded; clip.position.set(POST[0], POST[1], POST[2]); capsule.visible = false; lampMat.color.set(o.loaded ? 0x7fd6a4 : 0xe3b341).convertSRGBToLinear(); if (o.pipette) { pip.visible = true; pip.rotation.z = -0.95; pip.position.set(0.2, HOME - 0.02, 2); } if (o.drop) water(1); if (o.pool) hand.position.y = POOL;
     };
     this.glow = function (then) { run(4.2, function (k) { var a = Math.min(1, k * 6, (1 - k) * 6) * (0.88 + 0.12 * Math.sin(k * 90)); plasmaMat.opacity = 0.2 * a; plasma.intensity = 2.6 * a; }, then, true); };
     this.hover = function () { tw.visible = true; tw.position.set(24.32, 0.62, 21); };
@@ -313,6 +327,17 @@
     function lin(c) { return c.convertSRGBToLinear(); }
     var seen = []; S.traverse(function (o) { var m = o.material; if (m && m.color && seen.indexOf(m) < 0) { seen.push(m); lin(m.color); } });
     lin(S.background); lin(S.fog.color);
+    this.clip = function (then) { num(1.1, 0.012, 1.3, function (y) { hoopOn.position.y = y; }, function () { run(0.6, function () {}, then); }); };
+    this.load = function (then) {
+      run(0.8, function (k) { clip.position.y = POST[1] + 2.4 * k; }, function () {
+        run(1.2, function (k) { clip.position.set(POST[0] + (SLOT[0] - POST[0]) * k, POST[1] + 2.4 + (SLOT[1] - POST[1] - 2.4) * k, POST[2] + (SLOT[2] + 0.5 - POST[2]) * k); }, function () {
+          run(0.7, function (k) { clip.position.z = SLOT[2] + 0.5 - 0.62 * k; }, function () {
+            capsule.visible = true; capsule.position.z = 100;
+            goTo('scope', 1.8, function () { num(100, 34, 1.8, function (z) { capsule.position.z = z; }, function () { capsule.visible = false; lampMat.color.set(0x7fd6a4).convertSRGBToLinear(); run(0.8, function () {}, then); }); });
+          });
+        });
+      });
+    };
     set('room'); requestAnimationFrame(frame);
   }
   root.Room = Room;

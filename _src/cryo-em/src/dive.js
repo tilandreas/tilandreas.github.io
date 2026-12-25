@@ -5,6 +5,7 @@
   var LEVELS = ['grid', 'square', 'hole', 'image'], PX = 880;
   /* where the next picture sits: centre and width, as parts of this one. These follow the drawings in ice.js. */
   var DOWN = [{ x: 0.5, y: 0.5, f: 0.94 / 15 * 0.74 / 0.88 }, { x: 0.5, y: 0.5, f: 0.88 / 9 * 0.33 / 0.43 }, { x: 0.5, y: 0.5, f: 0.4 * 0.86 / 1.2 }];
+  var MAG = [210, 2600, 6700, 120000];                      // screening on a Glacios, 10.3791/66007, table 1
   var OUT = [{ t: 38, wet: 1, mix: 1 }, { t: 36, wet: 1 }, { t: 36, wet: 1 }, { t: 36, wet: 1 }];
   function atlasAt(i, j) { return [0.03 + (i + 0.5) * 0.94 / 15, 0.03 + (j + 0.5) * 0.94 / 15]; }
   function holeAt(i, j) { return [0.06 + (i + 0.5) * 0.88 / 9, 0.06 + (j + 0.5) * 0.88 / 9]; }
@@ -12,6 +13,7 @@
   function Dive(canvas, layer, calm) {
     var self = this, c = canvas.getContext('2d'), pics = [], seed = 5, W = 0, H = 0, dpr = 1;
     var depth = 0, from = 0, to = 0, k = 1, sec = 1, then = null, alpha = 0, want = 0, side = 0, mid = 0, reveal = 1, flash = 0, marks = [], tags = [], running = false, last = 0;
+    var chip = document.createElement('span'); chip.className = 'mag'; layer.appendChild(chip);
     this.pad = 0; this.head = 0; this.speed = 1; var dim = 0, dark = 0;
     function pic(i) { if (!pics[i]) { pics[i] = document.createElement('canvas'); Ice.paint(pics[i], LEVELS[i], OUT[i], seed + i, PX); } return pics[i]; }
     this.fresh = function (s) { seed = s; pics = []; };
@@ -38,6 +40,8 @@
         var e = Math.max(0, Math.min(1, (q - 0.35) / 0.45)); put(i + 1, { x: r.x + (d.x - d.f / 2) * r.s, y: r.y + (d.y - d.f / 2) * r.s, s: r.s * d.f }, e);
         tags.forEach(function (t) { if (t) t.style.visibility = 'hidden'; });
       }
+      var m = Math.exp(Math.log(MAG[i]) * (1 - q) + Math.log(MAG[Math.min(3, i + 1)]) * q), at = place(i, 1), step = m < 1000 ? 10 : m < 10000 ? 100 : 1000;
+      chip.textContent = '×' + (q ? Math.round(m / step) * step : MAG[i]).toLocaleString('en-GB').replace(',', ' '); chip.style.transform = 'translate(' + (at.x + 8).toFixed(1) + 'px,' + (at.y + at.s - 34).toFixed(1) + 'px)'; chip.style.visibility = dark ? 'hidden' : '';
       if (dim > 0) { c.fillStyle = 'rgba(4,9,11,' + dim + ')'; c.fillRect(0, 0, W, H); }
       if (flash > 0) { c.fillStyle = 'rgba(255,255,255,' + flash + ')'; c.fillRect(0, 0, W, H); }
       canvas.style.opacity = layer.style.opacity = alpha;
@@ -75,10 +79,10 @@
     /* o: { marks, reveal, flash }. Zooms there from the picture that is shown now. */
     this.show = function (level, o, done) {
       o = o || {}; var i = LEVELS.indexOf(level); canvas.hidden = layer.hidden = false;
-      layer.textContent = ''; marks = o.marks || []; tags = marks.map(function (m) { if (!m.label) return null; var t = document.createElement('span'); t.className = 'tag' + (m.below ? ' below' : '') + (m.kind ? ' ' + m.kind : ''); t.textContent = m.label; t.style.visibility = 'hidden'; layer.appendChild(t); return t; });
+      layer.textContent = ''; layer.appendChild(chip); marks = o.marks || []; tags = marks.map(function (m) { if (!m.label) return null; var t = document.createElement('span'); t.className = 'tag' + (m.below ? ' below' : '') + (m.kind ? ' ' + m.kind : ''); t.textContent = m.label; t.style.visibility = 'hidden'; layer.appendChild(t); return t; });
       from = depth; to = i; sec = Math.max(0.01, Math.abs(to - from) * 1.9); k = want && from !== to ? 0 : 1; if (k === 1) depth = to; want = 1; reveal = o.reveal ? 0 : 1; flash = o.flash ? 0.9 : 0; dark = o.dark ? 0.72 : 0; then = done || null; wake();
     };
-    this.hide = function () { if (!want) return; want = 0; then = null; layer.textContent = ''; marks = []; tags = []; k = 1; wake(); };
+    this.hide = function () { if (!want) return; want = 0; then = null; layer.textContent = ''; layer.appendChild(chip); marks = []; tags = []; k = 1; wake(); };
   }
   root.Dive = Dive; root.Dive.atlasAt = atlasAt; root.Dive.holeAt = holeAt;
 })(this);
