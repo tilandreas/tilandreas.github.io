@@ -9,7 +9,7 @@ molecular machines, and real structures from the Protein Data Bank. A guided jou
 
 The lab's wishes for the look: little text, the picture and the function first. A part is explained only in a speech bubble, and only
 after a click; names on the model are off until someone turns them on. The function is shown as a short film:
-the nucleus, the rough ER and the Golgi have one. `ROUTE` in `app.js` is the order. Only the next part on it can be opened, and those already seen;
+the nucleus, the rough ER, the Golgi and the plasma membrane have one. `ROUTE` in `app.js` is the order. Only the next part on it can be opened, and those already seen;
 everything else in the cell cannot be tapped, and the list shows only the route. An arrow points at the next part, and `next` in a film names
 the part that its bubble leads to. The texts of the other parts wait in `words.js` until they get films.
 
@@ -27,6 +27,8 @@ In a film there is no title in the bubble (`quiet`), and only what matters in a 
   in trans, and the last part folds after release. The messenger RNA and the signal particle stay outside; the tests check it.
 - `src/golgi.js`: the film of the Golgi. A vesicle comes from the ER, the sac rises with the protein in it, the sugars are rebuilt, and
   two vesicles leave: one opens at the cell surface, one joins a lysosome.
+- `src/surface.js`: the film of the plasma membrane, the last stop: a motor brings the vesicle, it opens, one protein stays in the membrane, and
+  three examples of jobs follow (a growth factor and its receptors, antibodies on a virus, collagen).
 - `src/nucleus.js`: the film of the nucleus. A gene opens, is copied, the introns are cut out, and the messenger RNA leaves through a
   pore. `STEPS` holds the times and the short lines. The picture follows from the time alone (`set(t, time)`).
 - `src/words.js`: the texts, one short sentence for each part, and the note at the end of the list.
@@ -48,6 +50,8 @@ Read as abstracts: the others; of Warner 1963 only the title. Keep these limits 
 - The lab wants it to be plain that these are different paths, not one recipe, and that a protein can mix them: hence `tag` in the steps and the
   last scene with three proteins and their `marks`.
 - What decides between folding during and after synthesis is only partly known, and many proteins do both.
+- At the cell surface all papers were read as abstracts. In the EGF receptor the ligand is not the bridge: each receptor binds its own and they
+  pair by their arms. Growth hormone is disputed and the insulin receptor is a pair from the start, so neither fits that scene.
 - The LDL receptor is not a clean example of folding after synthesis: a 2020 paper revised that.
 
 ## Build and test
@@ -55,7 +59,7 @@ Read as abstracts: the others; of Warner 1963 only the title. Keep these limits 
     python3 build.py              # writes virtual-lab/cell-3d/index.html
     python3 build.py --artifact   # dist/index.html: one file for a Claude artifact, three.js from a CDN
     python3 test/walk.py phone    # also: desktop, nowebgl, live. Add look or films for one half
-    python3 test/shots.py phone whole golgi closed film8.2 erfilm18.2 gfilm14.8   # pictures in shots/
+    python3 test/shots.py phone whole golgi closed film8.2 erfilm18.2 gfilm14.8 sfilm30.2   # pictures in shots/
 
 three.js 0.128.0 is shared with the FPLC trainer (`virtual-lab/fplc-3d/three.min.js`), so nothing has to be installed.
 The tests need Python with Playwright and a Chrome; `CHROME` can name the program.
@@ -64,7 +68,7 @@ The tests need Python with Playwright and a Chrome; `CHROME` can name the progra
 
 - The texts are general textbook knowledge, without numbers. **Sources still have to be found and listed** before the page is
   linked for students; `NOTE` in `words.js` says so on the page.
-- The films are simplified; the notes at the top of `nucleus.js`, `rer.js` and `golgi.js` say how.
+- The films are simplified; the notes at the top of `nucleus.js`, `rer.js`, `golgi.js` and `surface.js` say how.
 - Shapes, colours, numbers and places are illustrative, and small things are drawn far too large.
 - About 1.5 million triangles on a computer and 1 million on a phone. A slow device gets a plainer picture by itself, and at last a
   still one. Not yet tried on a real phone or a real graphics card, only in headless Chrome.

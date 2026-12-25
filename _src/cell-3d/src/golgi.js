@@ -13,7 +13,7 @@
   var TREE = [[0.125, 0, BLUE, -1, 99], [0.165, 0, BLUE, -1, 99], [0.207, 0, GREEN, -1, 99], [0.238, 0.034, GREEN, -1, 99], [0.238, -0.034, GREEN, -1, 99],
     [0.28, 0.018, GREEN, -1, 10.6], [0.28, 0.056, GREEN, -1, 10.9], [0.28, -0.018, GREEN, -1, 11.2], [0.28, -0.056, GREEN, -1, 11.5], [0.32, 0.036, GREEN, -1, 10.3], [0.32, -0.036, GREEN, -1, 10.4],
     [0.277, 0.046, BLUE, 12.0, 99], [0.277, -0.046, BLUE, 12.3, 99], [0.317, 0.054, YELLOW, 13.0, 99], [0.317, -0.054, YELLOW, 13.3, 99], [0.357, 0.06, PURPLE, 14.0, 99], [0.357, -0.06, PURPLE, 14.3, 99]];
-  var LONG = 27;
+  var LONG = 27; F.TREE = TREE;                                         // the next film shows the finished tree
 
   root.Stories.golgi = function (mat) {
     var turn = 0.3, tilt = 0.86, front = V(Math.sin(tilt) * Math.sin(turn), Math.cos(tilt), Math.sin(tilt) * Math.cos(turn)), st = F.stage(mat, 'golgi', front, V(5.1, 3.1, 1.7)), at = st.at, i, k, b, tmp = V(0, 0, 0), focus = V(0, 0, 0);
@@ -33,8 +33,8 @@
 
     /* ---------------------------------------------------------------- cargo: two proteins for the outside, two for the lysosome */
     function ball(col, name) {
-      var g = new S.Builder(), j, z, q, n = 40; for (j = 0; j < n; j++) { z = 1 - 2 * (j + 0.5) / n; q = Math.sqrt(1 - z * z); g.ball(V(0.068 * q * Math.cos(j * 0.6), 0.07 * z, 0.064 * q * Math.sin(j * 0.6)), 0.025, col[Math.floor(j / 5) % 2], 0, 8); }
-      st.part(name); return [0, 1].map(function () { return st.add(new T.Mesh(g.geometry(), st.skin({ wet: 0.6 }))); });
+      var g = F.globe(col);
+      st.part(name); return [0, 1].map(function () { return st.add(new T.Mesh(g, st.skin({ wet: 0.6 }))); });
     }
     var ours = ball(COL.protein, 'protein'), others = ball(COL.other, 'other'); st.part('sugar'); var sugar = st.balls(TREE.length * 2, function (i) { return TREE[i % TREE.length][2]; }, 2, 0);
     st.part('vesicle'); function bubble(col, glass, seed) { return st.blob(col, [[0, 0, 0, 1]], glass, seed); }
@@ -91,7 +91,7 @@
     }
     function mixTo(c, f) { var m = mix(COL.near, COL.far, f); c.setRGB(m[0], m[1], m[2]); }
 
-    return { steps: STEPS, long: LONG, objects: st.objects, fixed: [], view: { p: at(0, 0.2, 0), r: 1.72, turn: turn, tilt: tilt }, set: set, focus: focus, top: at(0, 1.72, 0), side: at(1.75, 0, 0),
+    return { next: { id: 'membrane', text: 'Continue to the cell surface' }, steps: STEPS, long: LONG, objects: st.objects, fixed: [], view: { p: at(0, 0.2, 0), r: 1.72, turn: turn, tilt: tilt }, set: set, focus: focus, top: at(0, 1.72, 0), side: at(1.75, 0, 0),
       /* for the tests: heights on the stage */
       state: function () { return { bad: ours.concat(others).some(function (m) { return !isFinite(m.position.x + m.position.y + m.position.z); }), protein: ours[0].userData.h, other: others[0].position.distanceTo(lyso.position), sac: sac0, high: H, slot: up1, surface: MB + GAP, open: open, freed: freed }; } };
   };

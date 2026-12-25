@@ -7,10 +7,11 @@
   function el(tag, text, cls, fn) { var e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; if (fn) { e.type = 'button'; e.addEventListener('click', fn); } return e; }
   /* The visitor is led from film to film. Only the next part of the route can be opened, and those that have been seen. What lies
      in the nucleus counts for the nucleus. */
-  var ROUTE = ['nucleus', 'rer', 'golgi'], WITHIN = { pore: 'nucleus', chromatin: 'nucleus', nucleolus: 'nucleus' };
+  var ROUTE = ['nucleus', 'rer', 'golgi', 'membrane'], WITHIN = { pore: 'nucleus', chromatin: 'nucleus', nucleolus: 'nucleus' };
   function next() { return ROUTE.filter(function (r) { return !seen[r]; })[0]; }
   function may(id) { return !view || seen[id] || id === next(); }
-  function tapped(id, at) { id = (at && named(at)) || id; id = WITHIN[id] || id; return id && ROUTE.indexOf(id) >= 0 && may(id) ? id : null; }
+  function tapped(id, at) { id = (at && named(at)) || id; id = WITHIN[id] || id; if (id === 'membrane' && sel) return null;              // it is behind everything: only a tap in the whole cell means it
+    return id && ROUTE.indexOf(id) >= 0 && may(id) ? id : null; }
 
   function fail() { $('load').hidden = true; $('fail').hidden = false; $('tools').hidden = true; showList(true); bubble(); }
 

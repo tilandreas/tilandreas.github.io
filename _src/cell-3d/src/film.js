@@ -13,7 +13,7 @@
     this.rod = function (i, p, q, r) {
       var dx = q.x - p.x, dy = q.y - p.y, dz = q.z - p.z, l = Math.sqrt(dx * dx + dy * dy + dz * dz) || 1e-5, k = i * 16; r = Math.max(r, 1e-4);
       var ux = dx / l, uy = dy / l, uz = dz / l, ax, ay, az, n; if (Math.abs(uy) < 0.9) { ax = uz; ay = 0; az = -ux; } else { ax = 0; ay = -uz; az = uy; }
-      n = Math.sqrt(ax * ax + ay * ay + az * az); ax /= n; ay /= n; az /= n; var bx = ay * uz - az * uy, by = az * ux - ax * uz, bz = ax * uy - ay * ux, h = l * 1.18;
+      n = Math.sqrt(ax * ax + ay * ay + az * az); ax /= n; ay /= n; az /= n; var bx = ay * uz - az * uy, by = az * ux - ax * uz, bz = ax * uy - ay * ux, h = r > 2e-4 ? l * 1.18 : 1e-4;                      // a hidden rod must not stay as a hairline
       a[k] = ax * r; a[k + 1] = ay * r; a[k + 2] = az * r; a[k + 4] = dx / l * h; a[k + 5] = dy / l * h; a[k + 6] = dz / l * h; a[k + 8] = bx * r; a[k + 9] = by * r; a[k + 10] = bz * r;
       a[k + 12] = (p.x + q.x) / 2; a[k + 13] = (p.y + q.y) / 2; a[k + 14] = (p.z + q.z) / 2;
     };
@@ -39,5 +39,7 @@
   }
   /* the steps of a film: { at, still, text, lit, view }. lit says how bright things are in that step, from 0 to 1. On the stage
      everything is bright unless lit says less; in the rest of the cell everything is dim unless lit says more. */
-  root.Film = { V: V, ramp: ramp, stage: stage }; root.Stories = {};
+  /* a small folded protein, as it leaves the ER: the same one in the films after that */
+  function globe(col) { var g = new S.Builder(), j, z, q, n = 40; for (j = 0; j < n; j++) { z = 1 - 2 * (j + 0.5) / n; q = Math.sqrt(1 - z * z); g.ball(V(0.068 * q * Math.cos(j * 0.6), 0.07 * z, 0.064 * q * Math.sin(j * 0.6)), 0.025, col[Math.floor(j / 5) % 2], 0, 8); } return g.geometry(); }
+  root.Film = { globe: globe, V: V, ramp: ramp, stage: stage }; root.Stories = {};
 })(typeof self !== 'undefined' ? self : this);
