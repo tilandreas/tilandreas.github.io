@@ -1,6 +1,5 @@
 # The menu. The landing page shows every entry; the header and the footer of the other pages leave out the ones marked "landing_only".
 - { title: Research, url: research.html }
 - { title: Virtual lab, url: virtual-lab.html }
-# The 3D cell appears by itself, here and on the Virtual lab page, as soon as its page is on the site. To hold it back, put a # before the line.
-- { title: 3D cell, url: virtual-lab/cell-3d/, landing_only: true, file: /virtual-lab/cell-3d/index.html }
+- { title: 3D cell, url: virtual-lab/cell-3d/, landing_only: true }
 - { title: About us, url: about.html }

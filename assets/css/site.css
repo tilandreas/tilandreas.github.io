@@ -13,7 +13,7 @@
   font-stretch: 100% 125%;
   src: url(../fonts/archivo-latin.woff2) format('woff2');
 }
-/* Outfit, only for tools in the works that still use it, such as the 3D cell. Remove both rules and the files once those pages have moved to Archivo. */
+/* Outfit, only for the cell in 3D (virtual-lab/cell-3d/), which has a look of its own. Remove both rules and the files if that page moves to Archivo. */
 @font-face {
   font-family: 'Outfit';
   font-display: swap;

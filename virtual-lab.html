@@ -22,17 +22,11 @@ class: virtual-lab
 </div>
 </article>
 
-{%- comment %} The 3D cell shows up here together with its entry in the menu (_data/navigation.yml), as soon as its page is on the site. {% endcomment %}
-{%- assign entry = site.data.navigation | where: "title", "3D cell" | first %}
-{%- assign cell = site.static_files | where: "path", entry.file %}
-{%- if entry and cell.size > 0 %}
-
 <article class="bench">
 <img src="assets/images/tool-cell-3d.webp" width="1440" height="1080" loading="lazy" alt="A model of an animal cell, cut open, with the nucleus and the other parts inside.">
 <div class="bench-text">
-<h2>3D&nbsp;cell</h2>
-<p>Turn an animal cell that is cut open, and tap a part. Short films follow a protein from its gene in the nucleus, through the rough ER, to the Golgi.</p>
-<a class="more" href="virtual-lab/cell-3d/">Open the 3D cell</a>
+<h2>The&nbsp;cell in&nbsp;3D</h2>
+<p>Look inside an animal cell and follow the journey from DNA to a protein at work, in four short films.</p>
+<a class="more" href="virtual-lab/cell-3d/">Open the cell in 3D</a>
 </div>
 </article>
-{%- endif %}

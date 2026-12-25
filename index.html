@@ -10,12 +10,7 @@ description: "We aim to understand the atomic machinery of life and use those bl
 <h1><button type="button" class="name" aria-expanded="false" aria-controls="menu">{{ site.title }}</button></h1>
 <nav id="menu" aria-label="Pages">
 {%- for item in site.data.navigation %}
-{%- comment %} An entry with "file" shows up as soon as that file is on the site. {% endcomment %}
-{%- assign there = true %}
-{%- if item.file %}{% assign found = site.static_files | where: "path", item.file %}{% if found.size == 0 %}{% assign there = false %}{% endif %}{% endif %}
-{%- if there %}
 <a href="{{ item.url }}">{{ item.title }}</a>
-{%- endif %}
 {%- endfor %}
 </nav>
 <noscript><img class="still" src="assets/images/landing-still.webp" alt="">

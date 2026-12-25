@@ -9,8 +9,8 @@ Static site for soerensenlab.com, served by GitHub Pages from the `main` branch 
 - `_layouts/base.html` is the `<head>` of every page. `_layouts/page.html` adds the header, the title and
   the footer from `_includes/`, and is the layout of every page but the landing page, which uses `base` alone.
   The contact block of About us shows what is filled in in `_data/contact.yml`, and nothing while that is empty.
-- The menu is `_data/navigation.yml`. An entry with `landing_only: true` stands on the landing page alone; an entry
-  with `file:` appears by itself once that file is on the site. The 3D cell has both.
+- The menu is `_data/navigation.yml`. An entry with `landing_only: true`, such as the 3D cell, stands on the
+  landing page alone.
 - What the owner wants (25 December 2026): landing page, Research, Virtual lab and About us as separate pages. The
   landing page shows no text but "Sørensen lab"; a click brings the menu, with the 3D cell in it. Nothing to drag.
 - Styles are classes in `assets/css/site.css`, not inline, one file for every page. Its fonts, colours and base
@@ -46,14 +46,9 @@ Static site for soerensenlab.com, served by GitHub Pages from the `main` branch 
 Practice tools that let students try a technique before they stand at the bench. Each tool is one static
 page under `virtual-lab/`, with its sources under `_src/`. The menu's Virtual lab page is `virtual-lab.html`
 in the root, which is separate from that folder. It lists the tools: one `<article class="bench">`
-per tool, with a picture (4:3), a link and a short description.
-
-The owner is working on a third tool, the cell in 3D (`virtual-lab/cell-3d/`). As soon as that page is on the site,
-its entry shows up by itself in the menu of the landing page and in `virtual-lab.html`; a `#` before its line in
-`_data/navigation.yml` holds both back. What is left to do then: check its text there, take a new picture
-(`assets/images/tool-cell-3d.webp`, 1440 by 1080, shows a first version), and give the page the site's look, Archivo in
-place of Outfit and the accent in place of gold. Outfit stays in `site.css` and `assets/fonts/` only for tools that were
-started before the new look, such as this one; remove both when they have moved.
+per tool, with a picture (4:3, 1440 by 1080), a link and a short description. The cell in 3D also stands in the menu of
+the landing page, as "3D cell": take a new picture of it (`assets/images/tool-cell-3d.webp`) when its look changes. It has a
+look of its own, dark teal with gold and the font Outfit, which stays in `site.css` and `assets/fonts/` only for that page.
 
 ## Lab world
 
@@ -149,6 +144,15 @@ container stand.
 - The module layout follows the manual's example configuration, not the lab's own instrument.
 - An earlier 2D "FPLC run trainer" (a manual run with valves and a chromatogram) exists outside this
   repository. Its model was the basis of the removed `src/engine.js`.
+
+## The cell in 3D
+
+- Page: `virtual-lab/cell-3d/`, written by the build. Sources: `_src/cell-3d/`; read its `README.md`, which also says where
+  the work stands. Listed in `virtual-lab.html`.
+- A realistic animal cell, cut open. Every element has an id in `src/anatomy.js`, a text in `src/words.js` and a place for the
+  camera. It shares `three.min.js` with the FPLC trainer.
+- Commands, from `_src/cell-3d/`: `python3 build.py`, `python3 test/walk.py` with `phone`, `desktop` (each also in halves, `look` and `films`), `nowebgl` and `live`, and
+  `python3 test/shots.py` for pictures. Never edit the built page by hand.
 
 # Skerry Flight
 

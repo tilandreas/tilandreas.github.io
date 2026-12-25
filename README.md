@@ -21,10 +21,10 @@ assets/
   css/site.css        the styles of all pages; for the virtual lab tools the fonts and the base
   js/landing.js       the landing page: draws the virus and the noise, opens the menu
   models/             the virus on the landing page, as a small 3D model
-  fonts/              Archivo, with its licence; Outfit only until the last tool has moved to Archivo
+  fonts/              Archivo, with its licence; Outfit for the cell in 3D
   images/             pictures and the favicon
-_src/                 sources, not published: the two virtual lab tools, and how the structures are drawn
-virtual-lab/          the two tools, built from _src/
+_src/                 sources, not published: the three virtual lab tools, and how the structures are drawn
+virtual-lab/          the three tools, built from _src/
 skerry-flight/        a flight simulator, copied from its own repository; reached by direct link only
 CNAME                 the custom domain; GitHub Pages needs it here in the root
 Gemfile               the Jekyll version for previewing locally
@@ -98,7 +98,6 @@ session that has the repository.
   `src` and in both places of `srcset` (or delete `srcset` and `sizes`), and set its `width` and `height`. It needs a transparent background.
 - **New person:** copy the `<article class="person">` block in `about.html`.
 - **New virtual lab tool:** copy an `<article class="bench">` block in `virtual-lab.html`. Its picture is 4 wide and 3 high (1440 by 1080).
-- **Menu:** edit `_data/navigation.yml`. An entry with `landing_only` shows on the landing page alone. An entry with `file` shows up by itself as
-  soon as that file is on the site: the 3D cell waits there.
+- **Menu:** edit `_data/navigation.yml`. An entry with `landing_only` shows on the landing page alone.
 - **New page:** copy `about.html`, delete the lines `class` and `contact`, change the title and the intro, and put the content in
   `<div class="text">`. Then add a line to `_data/navigation.yml`.
