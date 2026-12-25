@@ -69,7 +69,7 @@ The tests need Python with Playwright and a Chrome; `CHROME` can name the progra
 
 ## Open points
 
-- Every step of the films names its papers behind “Read more” (one step of the ER film has none). The lab still has to check texts and films before
+- Every step of the films names its papers behind “Read more” (except the first three steps of the ER film, which have none yet). The lab still has to check texts and films before
   the page is linked for students. The one-sentence texts of the parts are general textbook knowledge.
 - The films are simplified; the notes at the top of `nucleus.js`, `rer.js`, `golgi.js` and `surface.js` say how.
 - Shapes, colours, numbers and places are illustrative, and small things are drawn far too large.
