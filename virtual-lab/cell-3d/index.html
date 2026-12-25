@@ -39,11 +39,13 @@ h1::after { content: none; }
 #bubble .how { display: block; min-height: 42px; margin: 11px 0 3px; padding: 8px 16px; border-radius: 21px; background: #0b5a6e; color: #fff; font-size: 16px; font-weight: 500; }
 #bubble .how + .how { background: none; color: #0b5a6e; box-shadow: inset 0 0 0 1.5px #a9c3ca; margin-top: 7px; }
 #bubble .how:hover, #bubble .how + .how:hover { color: #fff; background: #0c2f38; }
-#bubble .dots { display: flex; margin: 6px -38px -10px -9px; } #bubble .dots button { flex: none; width: 24px; height: 36px; display: grid; place-content: center; }
+#bubble .dots { display: flex; margin: 6px -38px -10px -9px; } #bubble .dots button { flex: 0 1 24px; min-width: 0; padding: 0; height: 36px; display: grid; place-content: center; }
 #bubble .dots button::before { content: ''; width: 9px; height: 9px; border-radius: 5px; background: #b4c5ca; } #bubble .dots button[aria-current]::before { width: 20px; background: #0b7485; }
-#bubble .dots button.more { width: auto; white-space: nowrap; margin-left: auto; padding: 0 10px; font-size: 15px; font-weight: 500; color: #0b5a6e; text-decoration: underline; text-underline-offset: 3px; } #bubble .dots button.more::before { content: none; }
+#bubble .dots button.more { flex: none; width: auto; white-space: nowrap; margin-left: auto; padding: 0 10px; font-size: 15px; font-weight: 500; color: #0b5a6e; text-decoration: underline; text-underline-offset: 3px; } #bubble .dots button.more::before { content: none; }
 #bubble.wide { max-width: min(400px, calc(100vw - 24px)); max-height: calc(100vh - 130px); overflow-y: auto; overscroll-behavior: contain; } #bubble.wide i { display: none; }
 #bubble .text { margin: 8px -26px 0 0; padding-top: 8px; border-top: 1px solid #d5e0e3; } #bubble .text p { font-size: 15px; margin-bottom: 8px; } #bubble .text .from { font-size: 13px; color: #51606b; } #bubble .text a { color: #0b5a6e; }
+#bubble .tag { display: inline-block; margin: 2px 0 5px; padding: 2px 10px 3px; border-radius: 11px; background: #f6e3b0; color: #4a3705; font-size: 13px; font-weight: 500; line-height: 1.3; }
+#labels .mark::after { content: none; } #labels .mark { background: #f6e3b0; color: #33270a; font-weight: 500; }
 #bubble.pop { animation: pop .28s cubic-bezier(.3, 1.5, .6, 1); }
 @keyframes pop { from { opacity: 0; scale: .82; } }
 @media (prefers-reduced-motion: reduce) { #bubble.pop { animation: none; } }
@@ -1019,7 +1021,9 @@ h1::after { content: none; }
 /* The cell in 3D: what the rough endoplasmic reticulum does, as a short film. The messenger RNA meets a ribosome, the first piece of
    the protein sends the ribosome to the ER, and the protein is threaded inside. Its first part folds while the rest is being made. More
    ribosomes follow on the same message (a polysome). Two ribosomes whose growing chains pair up are a disome: in cis on one message,
-   and in a second scene in trans on two messages. After release the last part of the protein folds too.
+   and in a second scene in trans on two messages. After release the last part of the protein folds too. These are
+   possible paths, not one recipe: a third scene shows three different proteins side by side, one that folds during synthesis, one that
+   folds after release, and one that does both.
    The stage is a piece of the ER, enlarged and cut open, over the real one. Everything follows from the time t alone.
 
    In each scene one clock drives all ribosomes: m, the number of links that the first one has made. The ribosomes stand still on their
@@ -1036,17 +1040,19 @@ h1::after { content: none; }
     { at: 0, still: 4.7, text: 'The messenger RNA meets a ribosome.', lit: EARLY },
     { at: 5.2, still: 8.9, text: 'The first piece of the new protein is a signal: go to the ER.', lit: { sac: 0.3, channel: 0.2, message: 0.5 } },
     { at: 9.5, still: 12.2, text: 'The ribosome docks on a channel in the membrane.', lit: { message: 0.5 } },
-    { at: 12.7, still: 18.6, text: 'The first part folds while the rest is made: cotranslational.', lit: { message: 0.3, second: 0.15, third: 0.1 }, near: [0.55, -0.12, 1.02], more: {
+    { at: 12.7, still: 18.6, tag: 'One possible path', text: 'A part can fold while the rest is still being made: cotranslational.', lit: { message: 0.3, second: 0.15, third: 0.1 }, near: [0.55, -0.12, 1.02], more: {
       text: ['Most proteins begin to fold while they are still being made. The newest 30 to 40 links are still hidden in the tunnel of the ribosome, so a part can fold only when it has come out.', 'In the ER, the first part of an antibody light chain closes its disulfide bond as soon as it has come through the membrane. Helper proteins, the chaperones, can already bind the growing chain.'], from: ['mitsikosta', 'liutkute', 'bergman', 'chen'] } },
     { at: 19.6, still: 23.6, text: 'More ribosomes follow on the same RNA: a polysome.', more: {
       text: ['Several ribosomes read the same messenger RNA, one behind the other. Each makes its own copy of the protein, so one RNA gives many.', 'Polysomes have been seen directly on the ER membrane, with their ribosomes sitting on the channels.'], from: ['warner', 'gemmer'] } },
-    { at: 25.2, still: 30.5, text: 'A disome in cis: two ribosomes on one RNA. Their chains pair up.', lit: { third: 0.12 }, near: [0.35, -0.10, 1.08], more: {
+    { at: 25.2, still: 30.5, tag: 'One possible path', text: 'Some proteins pair up on one RNA: a disome in cis.', lit: { third: 0.12 }, near: [0.35, -0.10, 1.08], more: {
       text: ['The leading and the lagging ribosome read the same RNA, so their chains grow side by side. In human cells, hundreds of proteins start to pair while both copies are still being made. For the protein lamin the evidence points to cis. Its chains also help each other to fold: if they meet too late, they can get stuck in a wrong shape.', 'This was shown for proteins of the cytosol and the nucleus. It may be just as common in the ER, but that is not proven.', 'Two ribosomes that have collided are also called a disome. That is something else.'], from: ['bertolini', 'wruck', 'zhao'] } },
-    { at: 31.4, still: 38.2, text: 'A disome in trans: two ribosomes, each on its own RNA.', near: [-0.05, 0.08, 1.36], more: {
+    { at: 31.4, still: 38.2, tag: 'One possible path', text: 'Others pair up across two RNAs: a disome in trans.', near: [-0.05, 0.08, 1.36], more: {
       text: ['Here two RNAs of the same kind lie close together, and the chains meet across them. This has been seen by electron microscopy for the bacterial enzyme PheA, in a study that is not yet peer reviewed. In yeast and in human cells, growing chains of two different proteins have been found to meet as well.', 'What decides between cis and trans is not known. Many ribosomes on one RNA may favour cis. RNAs that lie close together, and chains that pair early, may favour trans.'], from: ['koubek', 'panasenko', 'wu', 'bertolini'] } },
-    { at: 39.2, still: 45.4, text: 'After release, the last part folds too: posttranslational.', lit: { message: 0.2, ribosome: 0.3, second: 0.3, channel: 0.4 }, near: [-0.05, -0.16, 1.04], more: {
-      text: ['What decides when a part folds? Only some of it is known. The firmest rule: two pieces can meet only when both have come out of the ribosome, and in the ER also through the membrane. What needs the end of the chain has to wait for release. The second part of an antibody light chain is an example.', 'The size and shape of the part, the speed of translation, the surface of the ribosome and the chaperones matter as well.', 'Many proteins do both. Influenza hemagglutinin starts to fold on the ribosome and closes its long-range bonds after release. It is still hard to predict from the sequence alone.'], from: ['bergman', 'robinson', 'cassaignau', 'buhr', 'santos', 'zhaov'] } }
-  ], LONG = 48, CUT = 31.2;
+    { at: 39.2, still: 45.4, tag: 'One possible path', text: 'Some parts fold only after release: posttranslational.', lit: { message: 0.2, ribosome: 0.3, second: 0.3, channel: 0.4 }, near: [-0.05, -0.16, 1.04], more: {
+      text: ['What decides when a part folds? Only some of it is known. The firmest rule: two pieces can meet only when both have come out of the ribosome, and in the ER also through the membrane. What needs the end of the chain has to wait for release. The second part of an antibody light chain is an example.', 'The size and shape of the part, the speed of translation, the surface of the ribosome and the chaperones matter as well.', 'Many proteins do both. Influenza hemagglutinin starts to fold on the ribosome and closes its long-range bonds after release. It is still hard to predict from the sequence alone.'], from: ['bergman', 'robinson', 'cassaignau', 'buhr', 'santos', 'zhaov'] } },
+    { at: 48, still: 60.6, tag: 'Often a mix', text: 'Each protein takes its own path, and many combine them.', near: [-0.05, -0.02, 1.52], marks: [[0.75, 'during synthesis'], [-0.05, 'after release'], [-0.85, 'a mix of both']], more: {
+      text: ['There is no fixed order that all proteins follow. The scenes before this one were examples.', 'Each part of a protein can fold during its synthesis or after release. A protein can stay alone or find a partner. That partner can be growing on the same RNA, growing on another RNA, or be finished already.', 'One protein can combine several of these. An antibody is an example: parts of its chains fold during synthesis, other parts wait for release, and a growing heavy chain can join a finished partner.'], from: ['robinson', 'bertolini', 'shiber', 'bergman'] } }
+  ], LONG = 63.5, CUT = 31.2, CUT2 = 47.8;
 
   root.Stories.rer = function (mat) {
     var turn = -0.2, tilt = 0.86, front = V(Math.sin(tilt) * Math.sin(turn), Math.cos(tilt), Math.sin(tilt) * Math.cos(turn)), st = F.stage(mat, 'rer', front, V(-6.7, 3.0, 0.3)), at = st.at, up = st.up, right = st.right;
@@ -1080,9 +1086,9 @@ h1::after { content: none; }
       o.beads = st.balls(NP, col, 2, 0.04); o.thread = st.rods(NP - 1, col, 0.5); for (i = 0; i < NP; i++) o.pos.push(V(0, 0, 0)); return o;
     });
     st.part('srp'); var srp = st.blob(COL.srp, [[-0.06, 0, 0, 0.1], [0.07, 0.03, 0, 0.09], [0.01, -0.08, 0.01, 0.08]], 0.9, 7); st.part('help'); var help = st.blob(COL.help, [[-0.12, 0.05, 0, 0.17], [0.1, 0.09, 0, 0.15], [0, -0.12, 0, 0.16]], 0.6, 8);
-    var NM = 84, DM = 0.06, knot = [], tmp = V(0, 0, 0), focus = V(0, 0, 0), x2 = [0, 0, 0], h0 = [0, 0, 0], h1 = [0, 0, 0], trans = false;
-    /* two messages of the same kind; the second is only needed for the disome in trans */
-    var message = [0, 1].map(function () { st.part('message'); var o = { rna: st.rods(NM - 1, function (i) { return i > NM - 13 ? COL.tail : COL.message; }, 0.7), cap: st.balls(1, COL.cap, 2, 0.05), node: [] }, i; for (i = 0; i < NM; i++) o.node.push(V(0, 0, 0)); return o; });
+    var NM = 84, DM = 0.06, knot = [], tmp = V(0, 0, 0), focus = V(0, 0, 0), x2 = [0, 0, 0], h0 = [0, 0, 0], h1 = [0, 0, 0], trans = false, mixed = false;
+    /* the messages: one in cis, two of the same kind in trans, and three different ones in the last scene */
+    var message = [0, 1, 2].map(function () { st.part('message'); var o = { rna: st.rods(NM - 1, function (i) { return i > NM - 13 ? COL.tail : COL.message; }, 0.7), cap: st.balls(1, COL.cap, 2, 0.05), node: [] }, i; for (i = 0; i < NM; i++) o.node.push(V(0, 0, 0)); return o; });
     /* where a link sits in its folded part: links 8 to 25 are the first part, the rest the second */
     for (i = 0; i < NP; i++) { var n0 = i < TWO ? SIG : TWO, len = i < TWO ? TWO - SIG : NP - TWO, f = (i - n0 + 0.5) / len, z = 1 - 2 * f, q = Math.sqrt(Math.max(0, 1 - z * z)), rad = i < TWO ? 0.092 : 0.108; knot.push([rad * q * Math.cos(f * 17), rad * z, rad * q * Math.sin(f * 17)]); }
 
@@ -1091,7 +1097,7 @@ h1::after { content: none; }
     /* the way of a chain that has come e past the end of the tunnel: through the membrane, down, and then to one side */
     function inside(o, e, side) { var x = Math.max(0, e - 0.17); x2[0] = o.a + side * Math.max(0, x - 0.2) * 0.9; x2[1] = e < 0.17 ? o.b - TUNNEL - Math.max(0, e) : TOP - 0.13 - Math.min(0.37, x * 1.1); x2[2] = 0.07 + 0.05 * Math.min(1, x * 3); return x2; }
     /* the clock of each scene */
-    function links(t) { return t < CUT ? 17 * part(5.4, 8.4, t) + 19 * part(12.7, 19.6, t) + 8 * part(19.6, 25.2, t) + 8.5 * part(25.2, 30.8, t) : 36 + 17.4 * part(31.4, 38.4, t) + 8 * part(39.2, 41.6, t); }
+    function links(t) { return t < CUT ? 17 * part(5.4, 8.4, t) + 19 * part(12.7, 19.6, t) + 8 * part(19.6, 25.2, t) + 8.5 * part(25.2, 30.8, t) : t < CUT2 ? 36 + 17.4 * part(31.4, 38.4, t) + 8 * part(39.2, 41.6, t) : 24 + 30.4 * part(48, 56.2, t) + 6 * part(56.2, 58, t); }
 
     /* a message through the ribosome R: level to the left for a while, then both ends bend up. k is how tightly they bend. */
     function thread(o, R, m, level, k, most, come, time, size) {
@@ -1104,26 +1110,30 @@ h1::after { content: none; }
     }
 
     function set(t, time) {
-      trans = t >= CUT;
-      var stay = ramp(0, 0.8, t) * (1 - ramp(LONG - 0.8, LONG, t)), show = stay * (trans ? ramp(CUT, CUT + 0.8, t) : 1 - ramp(CUT - 0.5, CUT, t)), dock = ramp(9.7, 11.8, t), m = links(t), come = 1 - ramp(0.4, 2.6, t), join = 1 - ramp(3.0, 4.5, t), inn = ramp(11.7, 12.7, t), sway = 0.02 * Math.sin(time * 1.3);
-      var pair = trans ? ramp(45, 51, m) : ramp(46, 50.5, m), last = trans ? ramp(41.8, 44.6, t) : 0, middle = trans ? -0.05 : 0.35, k, e, s, w, d, g, a, y, c, n, R = team[0];
+      trans = t >= CUT; mixed = t >= CUT2;                               // trans: every ribosome has a message of its own
+      var stay = ramp(0, 0.8, t) * (1 - ramp(LONG - 0.8, LONG, t)), show = stay * (mixed ? ramp(CUT2, CUT2 + 0.8, t) : trans ? ramp(CUT, CUT + 0.8, t) * (1 - ramp(CUT2 - 0.5, CUT2, t)) : 1 - ramp(CUT - 0.5, CUT, t)), dock = ramp(9.7, 11.8, t), m = links(t), come = 1 - ramp(0.4, 2.6, t), join = 1 - ramp(3.0, 4.5, t), inn = ramp(11.7, 12.7, t), sway = 0.02 * Math.sin(time * 1.3);
+      var pair = mixed ? 0 : trans ? ramp(45, 51, m) : ramp(46, 50.5, m), last = mixed ? ramp(58, 60.4, t) : trans ? ramp(41.8, 44.6, t) : 0, middle = trans ? -0.05 : 0.35, k, e, s, w, d, g, a, y, c, n, R = team[0];
       sac.forEach(function (o) { o.position.copy(st.mid); o.scale.setScalar(Math.max(1e-3, stay)); });
 
       /* the ribosomes. In cis the first comes with the message and the others join behind it; in trans two stand on messages of their own */
       team.forEach(function (o) {
-        var first = !trans && !o.r, behind = trans ? 2 * o.r : GAP * o.r, sc;
-        o.here = trans ? (o.r < 2 ? 1 : 0) : o.r ? ramp([0, 17.2, 32][o.r], [0, 21.5, 37.5][o.r], m) : 1; o.made = o.here ? Math.max(0, Math.min(NP, m - behind)) : 0; o.off = trans ? ramp(NP + 0.5 + behind, NP + 4.5 + behind, m) : 0;
-        o.a = trans ? [PLACE[0], PLACE[2], PLACE[1]][o.r] : o.r ? PLACE[o.r] : PLACE[0] - 0.25 * (1 - dock); o.b = first ? 0.98 + (DOCK - 0.98) * dock + sway * (1 - dock) : DOCK + 0.55 * (1 - o.here); o.c = first ? 0.30 - 0.22 * dock : 0.08;
+        var first = !trans && !o.r, behind = mixed ? 0 : trans ? 2 * o.r : GAP * o.r, sc;
+        o.here = trans ? (o.r < 2 || mixed ? 1 : 0) : o.r ? ramp([0, 17.2, 32][o.r], [0, 21.5, 37.5][o.r], m) : 1; o.made = o.here ? Math.max(0, Math.min(NP, m - behind)) : 0; o.off = trans ? ramp(NP + 0.5 + behind, NP + 4.5 + behind, m) : 0;
+        o.a = mixed ? PLACE[o.r] : trans ? [PLACE[0], PLACE[2], PLACE[1]][o.r] : o.r ? PLACE[o.r] : PLACE[0] - 0.25 * (1 - dock); o.b = first ? 0.98 + (DOCK - 0.98) * dock + sway * (1 - dock) : DOCK + 0.55 * (1 - o.here); o.c = first ? 0.30 - 0.22 * dock : 0.08;
         sc = show * (first ? 1 : ramp(0, 0.3, o.here)) * (1 - ramp(0.55, 1, o.off));
         put(o.small, o.a + 0.35 * o.off - 0.45 * (1 - o.here), o.b + 0.75 * o.off + 0.35 * (1 - o.here), o.c, sc * (first ? ramp(0.6, 1.6, t) : 1));
         put(o.large, o.a - (first ? 1.1 * join : 0) - 0.3 * o.off, o.b - (first ? 0.12 * join : 0) + 0.6 * o.off, o.c + (first ? 0.1 * join : 0), sc * (first ? ramp(2.4, 3.2, t) : 1));
       });
-      if (trans) { thread(message[0], team[0], m, 0, 2.6, 1.35, 0, time, show); thread(message[1], team[1], m - 2, 0, 2.6, 1.35, 0, time + 2, show); }
+      if (team[2].beads) [team[2].beads, team[2].thread].forEach(function (g) { g.mesh.material.uniforms.uTint.value.setRGB(mixed ? 1.05 : 1, mixed ? 0.62 : 1, mixed ? 1.6 : 1); });   // in the last scene the third is a different protein
+      if (mixed) team.forEach(function (o) { thread(message[o.r], o, m, 0, 3.4, 1.57, 0, time + 2 * o.r, show); });
+      else if (trans) { thread(message[0], team[0], m, 0, 2.6, 1.35, 0, time, show); thread(message[1], team[1], m - 2, 0, 2.6, 1.35, 0, time + 2, show); }
       else { thread(message[0], R, m, 0.8 * ramp(16.5, 21, m) + 0.8 * ramp(31.5, 37, m), 0.85, 2.6, come, time, show); thread(message[1], R, m, 0, 0.85, 2.6, 0, time, 0); }
+      if (!mixed) thread(message[2], R, m, 0, 0.85, 2.6, 0, time, 0);
 
       team.forEach(function (o) {
         /* carriers bring the links, one after the other */
-        var busy = o.made > 0.2 && o.made < NP && !(t > 8.5 && t < 12.6) && o.here > 0.95 ? 1 : 0, side = o.r === 1 ? 1 : -1, cut = ramp(18, 22.5, o.made), out = o.r || trans ? 1 : inn, free = 0.85 * ramp(0, 0.6, o.off), loose, len, far, turn1, e1;
+        var busy = o.made > 0.2 && o.made < NP && !(t > 8.5 && t < 12.6) && o.here > 0.95 ? 1 : 0, side = o.r === 1 ? 1 : -1, cut = ramp(18, 22.5, o.made), out = o.r || trans ? 1 : inn, free = 0.85 * ramp(0, 0.6, o.off), loose, len, far, turn1, e1,
+          during = mixed && o.r === 0, after = mixed && o.r === 1, coil = after ? SIG : TWO, turns;      // which parts fold on the way: both, none, or (as in the scenes before) the first
         for (n = 0; n < 2; n++) {
           d = ((t - 5.2) / 1.1 + n / 2 + o.r * 0.3) % 1; if (d < 0) d += 1; g = 1 - ramp(0, 0.42, d); s = ramp(0.62, 1, d); w = 0.055 * show * busy * ramp(0, 0.12, d) * (1 - ramp(0.88, 1, d)); a = o.a + 0.05 + 0.4 * g - 0.42 * s; y = o.b + 0.03 + 0.28 * g + 0.3 * s; c = o.c + 0.13 + 0.35 * g + 0.3 * s;
           o.carrier.ball(n * 3, at(a, y + 0.055, c, tmp), w); o.carrier.ball(n * 3 + 1, at(a, y, c, tmp), w * 0.85); o.carrier.ball(n * 3 + 2, at(a + 0.05, y + 0.03, c, tmp), w * 0.8); o.gift.ball(n, at(a, y - 0.06, c, tmp), d < 0.55 ? w * 0.75 : 0);
@@ -1131,23 +1141,23 @@ h1::after { content: none; }
         o.carrier.done(); o.gift.done();
 
         /* the first part: it hangs under the channel while it grows, moves on when the next links come, and then finds its partner */
-        e1 = (o.made - TWO + 1) * DP - TUNNEL; inside(o, Math.min(Math.max(0.34, e1 + 0.1), 0.68), side); h0[0] = x2[0]; h0[1] = x2[1]; h0[2] = 0.13; w = o.r < 2 ? pair : 0; a = middle - side * 0.112;
+        e1 = (o.made - coil + 1) * DP - TUNNEL; inside(o, Math.min(Math.max(0.34, e1 + 0.1), 0.68), side); h0[0] = x2[0]; h0[1] = x2[1]; h0[2] = 0.13; w = mixed ? last : o.r < 2 ? pair : 0; a = mixed ? o.a : middle - side * 0.112;
         h0[0] += (a - h0[0]) * w; h0[1] += (-0.66 + 0.008 * Math.sin(time * 1.2) - h0[1]) * w; h0[2] += (0.16 - h0[2]) * w; at(h0[0], h0[1], h0[2], o.hub[0]);
         /* the second part: a loose coil between the channel and the first part, until it is free and folds */
-        var fromX = o.a, fromY = TOP - 0.13; w = ramp(0.3, 1, o.off); fromX += (h0[0] - side * 0.16 - fromX) * w; fromY += (h0[1] + 0.36 - fromY) * w; h1[0] = middle - side * 0.118; h1[1] = -0.42 + 0.008 * Math.sin(time * 1.2); h1[2] = 0.13; at(h1[0], h1[1], h1[2], o.hub[1]);
-        len = Math.max(0.05, e1 + free - 0.17); far = Math.hypot(h0[0] - fromX, h0[1] - fromY); loose = Math.min(0.12 + 0.05 * w, Math.sqrt(Math.max(0, len * len - far * far)) / (PI2 * 2.5));
+        var fromX = o.a, fromY = TOP - 0.13; w = ramp(0.3, 1, o.off); fromX += (h0[0] - side * 0.16 - fromX) * w; fromY += (h0[1] + (after ? 0.5 : 0.36) - fromY) * w; o.fold = [0, 0]; h1[0] = mixed ? o.a : middle - side * 0.118; h1[1] = -0.42 + 0.008 * Math.sin(time * 1.2); h1[2] = 0.13; at(h1[0], h1[1], h1[2], o.hub[1]);
+        len = Math.max(0.05, e1 + free - 0.17); far = Math.hypot(h0[0] - fromX, h0[1] - fromY); turns = after ? 2.3 + 0.35 * Math.max(0, len - 1) : 2.5; loose = Math.min(after ? 0.12 + 0.1 * Math.min(1, len / 2) : 0.12 + 0.05 * w, Math.sqrt(Math.max(0, len * len - far * far)) / (PI2 * turns));
 
         for (k = 0; k < NP; k++) {
           d = (Math.min(o.made, k < SIG ? 19 : 99) - k) * DP + (k < SIG ? 0 : free); e = d - TUNNEL; a = o.a; y = o.b - Math.max(0, d); c = o.c - 0.02; s = 0.037;
           if (e > 0) {
             inside(o, e, side);
-            if (k >= TWO && e > 0.17) { g = Math.min(1, (e - 0.17) / len); turn1 = g * PI2 * 2.5; w = Math.min(1, 6 * g, 5 * (1 - g)) * loose; x2[0] = fromX + (h0[0] - fromX) * g + w * Math.sin(turn1 + time * 0.5); x2[1] = fromY + (h0[1] - fromY) * g + 0.5 * w * Math.cos(turn1 * 0.8 + time * 0.4); x2[2] = 0.12 + w * Math.cos(turn1 + time * 0.5); }
+            if (k >= coil && !during && e > 0.17) { g = Math.min(1, (e - 0.17) / len); turn1 = g * PI2 * turns; w = Math.min(1, 6 * g, 5 * (1 - g)) * loose; x2[0] = fromX + (h0[0] - fromX) * g + w * Math.sin(turn1 + time * 0.5); x2[1] = fromY + (h0[1] - fromY) * g + 0.5 * w * Math.cos(turn1 * 0.8 + time * 0.4); x2[2] = 0.12 + w * Math.cos(turn1 + time * 0.5); }
             /* the first chain comes out into the cytosol until its ribosome has docked */
             a = o.a - 0.42 * e + 0.05 * Math.min(1, e * 5) * Math.sin(8 * e + time * 1.2); y = o.b - TUNNEL - 0.42 * e; c = o.c + 0.06 * Math.min(1, e * 5) * Math.cos(8 * e + time);
             a += (x2[0] + 0.02 * Math.sin(9 * e + time) - a) * out; y += (x2[1] - y) * out; c += (x2[2] - c) * out;
           }
           if (k < SIG) { a += side * 0.55 * cut; y -= 0.12 * cut; s *= 1 - ramp(20, 23.5, o.made); }
-          else { w = k < TWO ? ramp(0.2, 0.42, e) * out : ramp((NP - k) / (NP - TWO) * 0.5, 0.5 + (NP - k) / (NP - TWO) * 0.5, last); g = k < TWO ? h0 : h1; a += (g[0] + knot[k][0] - a) * w; y += (g[1] + knot[k][1] - y) * w; c += (g[2] + knot[k][2] - c) * w; s += 0.011 * w; }
+          else { w = k < TWO ? (after ? last : ramp(0.2, 0.42, e) * out) : during ? ramp(0.2, 0.42, e) : ramp((NP - k) / (NP - TWO) * 0.5, 0.5 + (NP - k) / (NP - TWO) * 0.5, last); g = k < TWO ? h0 : h1; o.fold[k < TWO ? 0 : 1] += w / (k < TWO ? TWO - SIG : NP - TWO); a += (g[0] + knot[k][0] - a) * w; y += (g[1] + knot[k][1] - y) * w; c += (g[2] + knot[k][2] - c) * w; s += 0.011 * w; }
           at(a, y, c, o.pos[k]); w = show * Math.max(0, Math.min(1, o.made - k)) * (o.r && !trans ? ramp(0.4, 0.9, o.here) : 1); o.beads.ball(k, o.pos[k], s * w);
           if (k) o.thread.rod(k - 1, o.pos[k - 1], o.pos[k], k === SIG && cut > 0.02 ? 0 : 0.016 * w * (k < SIG ? 1 - ramp(20, 23.5, o.made) : 1));
         }
@@ -1160,13 +1170,13 @@ h1::after { content: none; }
       w = trans ? 0 : ramp(22, 26, m) * (1 - ramp(33, 36, m)); put(help, PLACE[0] + 0.27 + 0.4 * (1 - w), -0.62, 0.1, show * Math.max(0.001, w) * 0.8);
       if (t < STEPS[1].at) at(R.a, R.b, R.c, focus); else if (t < STEPS[2].at) focus.copy(R.pos[3]); else if (t < STEPS[3].at) at(R.a, R.b - 0.2, 0, focus); else if (t < STEPS[4].at) focus.copy(R.hub[0]); else if (t < STEPS[5].at) at(0, DOCK, 0, focus); else at(middle, -0.55, 0, focus);
     }
-    STEPS.forEach(function (s) { if (s.near) s.view = { p: at(s.near[0], s.near[1], 0), r: s.near[2] }; });
+    STEPS.forEach(function (s) { if (s.near) s.view = { p: at(s.near[0], s.near[1], 0), r: s.near[2] }; if (s.marks) s.marks = s.marks.map(function (m) { return { p: at(m[0], -1.17, 0.1), text: m[1] }; }); });
     return { next: { id: 'golgi', text: 'Continue to the Golgi' }, steps: STEPS, long: LONG, objects: st.objects, fixed: [], view: { p: at(0, 0.12, 0), r: 1.62, turn: turn, tilt: tilt }, set: set, focus: focus, top: at(0, 1.52, 0), side: at(1.78, 0, 0),
       /* for the tests: heights on the stage, compared with the two faces of the upper membrane */
       state: function () {
         function h(p) { return p.clone().sub(st.mid).dot(up); } function wide(l) { var m = l[Math.floor(l.length / 2)]; return Math.max.apply(null, l.map(function (p) { return p.distanceTo(m); })); }
-        var A = team[0], B = team[1], all = [], rna = message[0].node.concat(trans ? message[1].node : []); team.forEach(function (o) { all = all.concat(o.pos.slice(0, Math.floor(o.made))); });
-        return { message: Math.min.apply(null, rna.map(h)), messages: trans ? 2 : 1, first: h(A.pos[SIG]), above: TOP, below: TOP - THICK, long: NP, made: team.map(function (o) { return o.made; }), here: team.map(function (o) { return o.here * (1 - o.off); }), srp: srp.scale.x > 0.01 ? h(srp.position) : 9,
+        var A = team[0], B = team[1], all = [], rna = message[0].node.concat(trans ? message[1].node : [], mixed ? message[2].node : []); team.forEach(function (o) { all = all.concat(o.pos.slice(0, Math.floor(o.made))); });
+        return { message: Math.min.apply(null, rna.map(h)), messages: mixed ? 3 : trans ? 2 : 1, fold: team.map(function (o) { return o.fold; }), first: h(A.pos[SIG]), above: TOP, below: TOP - THICK, long: NP, made: team.map(function (o) { return o.made; }), here: team.map(function (o) { return o.here * (1 - o.off); }), srp: srp.scale.x > 0.01 ? h(srp.position) : 9,
           size: wide(A.pos.slice(SIG, TWO)), size2: wide(A.pos.slice(TWO)), apart: A.hub[0].distanceTo(B.hub[0]), lowest: all.length ? Math.min.apply(null, all.map(h)) : 0, bad: all.concat(rna).some(function (n) { return !isFinite(n.x + n.y + n.z); }) };
       } };
   };
@@ -1313,6 +1323,7 @@ h1::after { content: none; }
     wruck: ['Wruck et al., Nature Communications 2025', '10.1038/s41467-025-61500-y'],
     buhr: ['Buhr et al., Molecular Cell 2016', '10.1016/j.molcel.2016.01.008'],
     panasenko: ['Panasenko et al., Nature Structural & Molecular Biology 2019', '10.1038/s41594-018-0179-5'],
+    shiber: ['Shiber et al., Nature 2018', '10.1038/s41586-018-0462-y'],
     liutkute: ['Liutkute et al., Biomolecules 2020', '10.3390/biom10010097'],
     robinson: ['Robinson and Bulleid, Cells 2020', '10.3390/cells9091994'],
     zhaov: ['Zhao et al., Biophysical Journal 2020', '10.1016/j.bpj.2020.06.037'],
@@ -1397,13 +1408,21 @@ h1::after { content: none; }
     for (i = 0; i < film.steps.length; i++) if (t >= film.steps[i].at) n = i;
     if (n === step) return; step = n; if (moving) view.look(film.steps[n].view || film.view, 1500); $('bubble').querySelector('p').textContent = film.steps[n].text;
     dots.forEach(function (d, k) { if (k === n) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current'); });
-    read(false); $('bubble').querySelector('.more').hidden = !film.steps[n].more; size();
+    read(false); $('bubble').querySelector('.more').hidden = !film.steps[n].more;
+    var tag = $('bubble').querySelector('.tag'); if (!tag) { tag = el('span', '', 'tag'); $('bubble').insertBefore(tag, $('bubble').querySelector('p')); } tag.textContent = film.steps[n].tag || ''; tag.hidden = !film.steps[n].tag; size();
   }
   /* the arrow in the whole cell: it points at the first part of the route whose film has not been seen */
   function guide() {
     var s = $('start'), id = next(), p = !sel && open && id && !view.busy() && view.opened() && view.screen(id), text = id === ROUTE[0] ? 'Start here' : 'Continue here';
     s.hidden = !p; if (!p) return; if (s.textContent !== text) s.textContent = text; s.setAttribute('aria-label', text + ': ' + WORDS[id].name); s.dataset.id = id;
     s.style.transform = 'translate(' + (p.x - s.offsetWidth / 2).toFixed(1) + 'px,' + Math.max(48, p.y - p.r * 0.62 - s.offsetHeight - 10).toFixed(1) + 'px)';
+  }
+  /* small names on the stage, for a step that has them */
+  var marks = [];
+  function mark() {
+    var want = film && step >= 0 && view.playing() >= 0 && film.steps[step].marks || [];
+    want.forEach(function (m, i) { var e = marks[i], p = view.screen(m.p); if (!e) { e = marks[i] = el('span', '', 'mark'); $('labels').appendChild(e); } if (e.textContent !== m.text) e.textContent = m.text; e.hidden = !p; if (p) e.style.transform = 'translate(' + (p.x - e.offsetWidth / 2).toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)'; });
+    for (var i = want.length; i < marks.length; i++) marks[i].hidden = true;
   }
   function tall() { return window.innerWidth < 700; }
   /* It stands above the part on a phone and to the right of it on a wide screen, and follows the part when the cell turns. */
@@ -1480,7 +1499,7 @@ $('view').classList.toggle('hit', !!(tapped(id, at) && view.playing() < 0 && tap
     (function loop(now) {
       requestAnimationFrame(loop);                                      // first, so that one failed picture does not stop the next
       var dt = was ? Math.max(0, Math.min(0.1, (now - was) / 1000)) : 0; was = now;   // the first time can lie before the start
-      if (view.frame(now, dt)) { label(); advance(); follow(dt); guide(); }
+      if (view.frame(now, dt)) { label(); advance(); follow(dt); guide(); mark(); }
     })(performance.now());
     window.Cell = { view: view, choose: choose, state: function () { return { sel: sel, open: open, names: names, moving: moving }; } };
   }

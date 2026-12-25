@@ -36,11 +36,13 @@ h1::after { content: none; }
 #bubble .how { display: block; min-height: 42px; margin: 11px 0 3px; padding: 8px 16px; border-radius: 21px; background: #0b5a6e; color: #fff; font-size: 16px; font-weight: 500; }
 #bubble .how + .how { background: none; color: #0b5a6e; box-shadow: inset 0 0 0 1.5px #a9c3ca; margin-top: 7px; }
 #bubble .how:hover, #bubble .how + .how:hover { color: #fff; background: #0c2f38; }
-#bubble .dots { display: flex; margin: 6px -38px -10px -9px; } #bubble .dots button { flex: none; width: 24px; height: 36px; display: grid; place-content: center; }
+#bubble .dots { display: flex; margin: 6px -38px -10px -9px; } #bubble .dots button { flex: 0 1 24px; min-width: 0; padding: 0; height: 36px; display: grid; place-content: center; }
 #bubble .dots button::before { content: ''; width: 9px; height: 9px; border-radius: 5px; background: #b4c5ca; } #bubble .dots button[aria-current]::before { width: 20px; background: #0b7485; }
-#bubble .dots button.more { width: auto; white-space: nowrap; margin-left: auto; padding: 0 10px; font-size: 15px; font-weight: 500; color: #0b5a6e; text-decoration: underline; text-underline-offset: 3px; } #bubble .dots button.more::before { content: none; }
+#bubble .dots button.more { flex: none; width: auto; white-space: nowrap; margin-left: auto; padding: 0 10px; font-size: 15px; font-weight: 500; color: #0b5a6e; text-decoration: underline; text-underline-offset: 3px; } #bubble .dots button.more::before { content: none; }
 #bubble.wide { max-width: min(400px, calc(100vw - 24px)); max-height: calc(100vh - 130px); overflow-y: auto; overscroll-behavior: contain; } #bubble.wide i { display: none; }
 #bubble .text { margin: 8px -26px 0 0; padding-top: 8px; border-top: 1px solid #d5e0e3; } #bubble .text p { font-size: 15px; margin-bottom: 8px; } #bubble .text .from { font-size: 13px; color: #51606b; } #bubble .text a { color: #0b5a6e; }
+#bubble .tag { display: inline-block; margin: 2px 0 5px; padding: 2px 10px 3px; border-radius: 11px; background: #f6e3b0; color: #4a3705; font-size: 13px; font-weight: 500; line-height: 1.3; }
+#labels .mark::after { content: none; } #labels .mark { background: #f6e3b0; color: #33270a; font-weight: 500; }
 #bubble.pop { animation: pop .28s cubic-bezier(.3, 1.5, .6, 1); }
 @keyframes pop { from { opacity: 0; scale: .82; } }
 @media (prefers-reduced-motion: reduce) { #bubble.pop { animation: none; } }

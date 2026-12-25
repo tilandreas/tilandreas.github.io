@@ -45,6 +45,8 @@ Read as abstracts: the others; of Warner 1963 only the title. Keep these limits 
 - A disome is, for this lab, two ribosomes whose growing chains pair up: in cis on one message (leading and lagging), or in trans on two.
 - Pairing of growing chains in the ER is proposed, not shown. For lamin the evidence for cis is indirect; for trans in a homodimer it is PheA in
   E. coli, a preprint. No rule for cis or trans is known.
+- The lab wants it to be plain that these are different paths, not one recipe, and that a protein can mix them: hence `tag` in the steps and the
+  last scene with three proteins and their `marks`.
 - What decides between folding during and after synthesis is only partly known, and many proteins do both.
 - The LDL receptor is not a clean example of folding after synthesis: a 2020 paper revised that.
 

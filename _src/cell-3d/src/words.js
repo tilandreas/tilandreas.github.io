@@ -36,6 +36,7 @@
     wruck: ['Wruck et al., Nature Communications 2025', '10.1038/s41467-025-61500-y'],
     buhr: ['Buhr et al., Molecular Cell 2016', '10.1016/j.molcel.2016.01.008'],
     panasenko: ['Panasenko et al., Nature Structural & Molecular Biology 2019', '10.1038/s41594-018-0179-5'],
+    shiber: ['Shiber et al., Nature 2018', '10.1038/s41586-018-0462-y'],
     liutkute: ['Liutkute et al., Biomolecules 2020', '10.3390/biom10010097'],
     robinson: ['Robinson and Bulleid, Cells 2020', '10.3390/cells9091994'],
     zhaov: ['Zhao et al., Biophysical Journal 2020', '10.1016/j.bpj.2020.06.037'],

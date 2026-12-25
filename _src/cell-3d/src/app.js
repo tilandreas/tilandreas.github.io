@@ -68,13 +68,21 @@
     for (i = 0; i < film.steps.length; i++) if (t >= film.steps[i].at) n = i;
     if (n === step) return; step = n; if (moving) view.look(film.steps[n].view || film.view, 1500); $('bubble').querySelector('p').textContent = film.steps[n].text;
     dots.forEach(function (d, k) { if (k === n) d.setAttribute('aria-current', 'step'); else d.removeAttribute('aria-current'); });
-    read(false); $('bubble').querySelector('.more').hidden = !film.steps[n].more; size();
+    read(false); $('bubble').querySelector('.more').hidden = !film.steps[n].more;
+    var tag = $('bubble').querySelector('.tag'); if (!tag) { tag = el('span', '', 'tag'); $('bubble').insertBefore(tag, $('bubble').querySelector('p')); } tag.textContent = film.steps[n].tag || ''; tag.hidden = !film.steps[n].tag; size();
   }
   /* the arrow in the whole cell: it points at the first part of the route whose film has not been seen */
   function guide() {
     var s = $('start'), id = next(), p = !sel && open && id && !view.busy() && view.opened() && view.screen(id), text = id === ROUTE[0] ? 'Start here' : 'Continue here';
     s.hidden = !p; if (!p) return; if (s.textContent !== text) s.textContent = text; s.setAttribute('aria-label', text + ': ' + WORDS[id].name); s.dataset.id = id;
     s.style.transform = 'translate(' + (p.x - s.offsetWidth / 2).toFixed(1) + 'px,' + Math.max(48, p.y - p.r * 0.62 - s.offsetHeight - 10).toFixed(1) + 'px)';
+  }
+  /* small names on the stage, for a step that has them */
+  var marks = [];
+  function mark() {
+    var want = film && step >= 0 && view.playing() >= 0 && film.steps[step].marks || [];
+    want.forEach(function (m, i) { var e = marks[i], p = view.screen(m.p); if (!e) { e = marks[i] = el('span', '', 'mark'); $('labels').appendChild(e); } if (e.textContent !== m.text) e.textContent = m.text; e.hidden = !p; if (p) e.style.transform = 'translate(' + (p.x - e.offsetWidth / 2).toFixed(1) + 'px,' + p.y.toFixed(1) + 'px)'; });
+    for (var i = want.length; i < marks.length; i++) marks[i].hidden = true;
   }
   function tall() { return window.innerWidth < 700; }
   /* It stands above the part on a phone and to the right of it on a wide screen, and follows the part when the cell turns. */
@@ -151,7 +159,7 @@ $('view').classList.toggle('hit', !!(tapped(id, at) && view.playing() < 0 && tap
     (function loop(now) {
       requestAnimationFrame(loop);                                      // first, so that one failed picture does not stop the next
       var dt = was ? Math.max(0, Math.min(0.1, (now - was) / 1000)) : 0; was = now;   // the first time can lie before the start
-      if (view.frame(now, dt)) { label(); advance(); follow(dt); guide(); }
+      if (view.frame(now, dt)) { label(); advance(); follow(dt); guide(); mark(); }
     })(performance.now());
     window.Cell = { view: view, choose: choose, state: function () { return { sel: sel, open: open, names: names, moving: moving }; } };
   }
