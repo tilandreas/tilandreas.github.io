@@ -67,6 +67,7 @@
   function mark(i, j, label, kind, d, below) { return { at: Dive.atlasAt(i, j), d: d, label: label, kind: kind, below: below }; }
   var THREE = [mark(4, 5, 'Thinner', '', 0.08), mark(7, 7, 'Medium', '', 0.08, true), mark(10, 9, 'Thicker', '', 0.08, true)], ALLHOLES = [];
   for (var h = 0; h < 81; h++) ALLHOLES.push({ at: Dive.holeAt(h % 9, Math.floor(h / 9)), d: 0.078, thin: true });
+  var GOODHOLES = ALLHOLES.filter(function (m, h) { var x = h % 9, y = Math.floor(h / 9); return x > 0 && y > 0 && x < 8 && y < 8; }).map(function (m) { return { at: m.at, d: m.d, thin: true, kind: 'ok' }; });
   var HOLES3 = [{ at: Dive.holeAt(4, 4), d: 0.1, label: '1' }, { at: Dive.holeAt(6, 3), d: 0.1, label: '2' }, { at: Dive.holeAt(3, 6), d: 0.1, label: '3', below: true }];
   var BEST = [[7, 7], [6, 8], [8, 6], [7, 8], [6, 7], [8, 7], [5, 9], [9, 5], [7, 6]].map(function (p) { return mark(p[0], p[1], '', 'ok', 0.064); });
   function zoom(level, msg) { return function (d) { state(msg || 'Moving the stage …', 1); dive.show(level, {}, d); }; }
@@ -127,27 +128,27 @@
       { t: 'The grid is inside the Glacios, a 200 kV electron microscope. Is it any good? Let’s look.', tags: [['Glacios', [30, 86, -128]]] }] },
     { name: 'Computer', ch: 3, spot: 'desk', beats: [
       { t: 'Nobody looks into the microscope. We steer it from this computer.', tags: [['Computer', [-34, 32.5, -142]]] },
-      { t: 'The picture is in the middle, the tools are below. Top right, the program says what it is doing.', dive: 'grid', see: { blank: true }, st: 'Grid 12 loaded' }] },
+      { t: 'We use the program EPU. This is a simple version of it: the picture, and EPU’s tasks below.', dive: 'grid', see: { blank: true }, st: 'Grid 12 loaded' }] },
     { name: 'Atlas', ch: 3, spot: 'scope', beats: [
-      { t: 'First a map of the whole grid. Press Atlas.', tool: 'Atlas', dive: 'grid', see: { blank: true }, st: 'Grid 12 loaded', during: 'The stage moves, and the program joins many small pictures.', act: function (d) { state('Taking the atlas …', 1); dive.show('grid', { reveal: true }, d); } },
+      { t: 'First a map of the whole grid. In the task Atlas, we press Acquire.', tool: 'Atlas', go: 'Acquire', dive: 'grid', see: { blank: true }, st: 'Grid 12 loaded', during: 'The stage moves, and the program joins many small pictures.', act: function (d) { state('Taking the atlas …', 1); dive.show('grid', { reveal: true }, d); } },
       { t: 'Read the greys. Dark: thick ice. Very bright: no ice, or no foil.', dive: 'grid', see: { marks: [mark(12, 11, 'Too thick', 'no', 0.2), mark(8, 3, 'Torn', 'no', 0.2), mark(7, 7, 'Good', 'ok', 0.24, true)] } },
       { t: 'Many even, grey squares? Keep the grid. Almost all dark? Take the next one.', dive: 'grid', pair: [['good', 'grid', 'keep it'], ['black', 'grid', 'next grid']] }] },
     { name: 'Squares', ch: 3, spot: 'scope', beats: [
-      { t: 'Click on 3 squares: thinner, medium and thicker ice. So we learn which is best.', go: 'Click on them', dive: 'grid', marks: THREE, act: function (d) { d(); } },
-      { t: 'Go to the medium one. The stage drives there by itself.', go: 'Click on it', dive: 'grid', see: { marks: THREE }, click: Dive.atlasAt(7, 7), st: '3 squares marked', during: 'The stage is moving …', act: zoom('square') },
-      { t: 'Now set the height. Press Height: the stage tilts, and the program looks if the picture shifts.', tool: 'Height', dive: 'square', during: 'Tilt left, tilt right. When nothing shifts, the height is right.', act: function (d) { state('Finding the height …', 1); dive.show('square', { wobble: true }, d); } },
+      { t: 'In Square Selection, we add 3 squares: thinner, medium and thicker ice. Which is best?', tool: 'Square Selection', go: 'Add them', dive: 'grid', marks: THREE, act: function (d) { d(); } },
+      { t: 'We choose the medium one: Move stage to grid square.', go: 'Move stage', dive: 'grid', see: { marks: THREE }, click: Dive.atlasAt(7, 7), st: '3 squares marked', during: 'The stage is moving …', act: zoom('square') },
+      { t: 'Now the height. In Auto Functions, we start Auto-eucentric by stage tilt.', tool: 'Auto Functions', go: 'Start', dive: 'square', during: 'Tilt left, tilt right. When nothing shifts, the height is right.', act: function (d) { state('Finding the height …', 1); dive.show('square', { wobble: true }, d); } },
       { t: 'Look at the square. It must be whole. No cracks!', dive: 'square', st: 'Height found', pair: [['good', 'square', 'whole'], ['broken', 'square', 'cracked']] },
       { t: 'Is it clean? Frost and crystals hide the protein.', dive: 'square', pair: [['good', 'square', 'clean'], ['frost', 'square', 'frost']] }] },
     { name: 'Holes', ch: 3, spot: 'scope', beats: [
-      { t: 'Press Holes. The program finds them all by itself.', tool: 'Holes', dive: 'square', during: 'Every circle is a hole that it found.', act: function (d) { state('Finding holes …', 1); dive.show('square', { marks: ALLHOLES }); later(1600, d); } },
-      { t: '3 holes are enough for a check. Click on them.', go: 'Click on them', dive: 'square', see: { marks: ALLHOLES }, st: '81 holes found', marks: HOLES3, act: function (d) { d(); } },
+      { t: 'In Hole Selection, we measure one hole. Then Find Holes finds all the others.', tool: 'Hole Selection', go: 'Find Holes', dive: 'square', during: 'Every circle is a hole that EPU found.', act: function (d) { state('Finding holes …', 1); dive.show('square', { marks: ALLHOLES }); later(1600, d); } },
+      { t: 'For a check, 3 are enough. Not at the bars, where the ice is often bad.', go: 'Keep 3', dive: 'square', see: { marks: ALLHOLES }, st: '81 holes found', marks: HOLES3, act: function (d) { d(); } },
       { t: 'Now go to hole 1.', go: 'Click on it', dive: 'square', see: { marks: HOLES3 }, click: Dive.holeAt(4, 4), st: '3 holes marked', during: 'Closer …', act: zoom('hole') },
       { t: 'One hole. We want proteins everywhere in it, not only at the edge.', dive: 'hole', pair: [['good', 'hole', 'all over'], ['thin', 'hole', 'edge only']] }] },
-    { name: 'Focus', ch: 3, spot: 'scope', beats: [
-      { t: 'Press Focus. The program focuses beside the hole, so that the beam spares our protein.', tool: 'Focus', dive: 'hole', see: { marks: [{ at: [0.5, 0.5], d: 0.3 }] }, during: 'It focuses on the foil, not on the protein.', act: function (d) { state('Focusing …', 1); dive.show('hole', { marks: [{ at: [0.5, 0.5], d: 0.3 }, { at: [0.1, 0.12], d: 0.13, label: 'Focus here', kind: 'ok', below: true }] }); later(2400, d); } },
+    { name: 'Template', ch: 3, spot: 'scope', beats: [
+      { t: 'In Template Definition, we tell EPU where to focus and where to take the picture.', tool: 'Template', go: 'Define it', dive: 'hole', during: 'Focus on the foil, picture in the hole. They must not touch.', act: function (d) { var a = { at: [0.5, 0.5], d: 0.3, kind: 'ok', label: 'Acquisition' }, f = { at: [0.09, 0.13], d: 0.13, label: 'Autofocus', below: true }; state('Autofocus area added', 1); dive.show('hole', { marks: [f] }); var mine = run; later(1300, function () { if (mine !== run) return; state('Acquisition area added', 1); dive.show('hole', { marks: [f, a] }); later(1900, d); }); } },
       { t: 'We stay 2.5 µm out of focus on purpose. In perfect focus, proteins almost vanish.', dive: 'hole', st: 'Defocus −2.5 µm', pair: [['good', 'image', 'defocused'], ['focus', 'image', 'in focus']] }] },
     { name: 'Test image', ch: 3, spot: 'scope', beats: [
-      { t: 'Electrons harm the protein. So each place gets only one real picture. Press Image.', tool: 'Image', dive: 'hole', see: { marks: [{ at: [0.5, 0.5], d: 0.3 }] }, st: 'Defocus −2.5 µm', during: 'Beam on …', act: zoom('image', 'Taking a picture …') },
+      { t: 'Electrons harm the protein, so each place gets one real picture. Template Execution tries it.', tool: 'Template', go: 'Execute', dive: 'hole', see: { marks: [{ at: [0.5, 0.5], d: 0.3 }] }, st: 'Defocus −2.5 µm', during: 'Beam on …', act: zoom('image', 'Taking a picture …') },
       { t: 'There they are! Each small ring is one apoferritin, 12 nm wide.', dive: 'image', see: { flash: true }, st: 'Picture saved' },
       { t: 'The best picture: many proteins side by side, none on top of each other.', dive: 'image', pair: [['good', 'image', 'spread out'], ['many', 'image', 'crowded']] },
       { t: 'And enough of them. Empty pictures cost time.', dive: 'image', pair: [['good', 'image', 'enough'], ['few', 'image', 'too few']] },
@@ -156,11 +157,11 @@
       { t: 'This grid is good! We mark the best squares in the atlas. Here we collect data.', st: '9 squares marked', dive: 'grid', see: { marks: BEST } },
       { t: 'A bad grid helps too. It tells you what to change next time.', pair: [['thick', 'image', 'Blot longer', 'Too thick'], ['thin', 'hole', 'Blot shorter', 'Too thin']], go: 'Next' },
       { t: 'Not enough protein, or a mound in each square? This helps.', pair: [['few', 'image', 'More protein', 'Too few'], ['uneven', 'square', 'Treat again', 'Uneven']], go: 'Next' },
-      { t: 'The program can check all 12 grids by itself, in about 6 hours. Not all will be good, and that is normal.', go: 'Collect data' }] },
+      { t: 'With automatic screening, 12 grids take about 6 hours. Not all will be good. That is normal.', go: 'Collect data' }] },
     /* ---- scene 4: data collection. The numbers are those of Hamdi and others, apoferritin on a Glacios ---- */
     { name: 'Settings', ch: 4, spot: 'scope', beats: [
       { t: 'Now we collect the real data. Our best squares are still marked.', dive: 'grid', see: { marks: BEST }, st: '9 squares marked' },
-      { t: 'First the settings. They stay the same for all pictures.', tool: 'Settings', dive: 'grid', see: { marks: BEST }, st: '9 squares marked', act: function (d) { d(); } },
+      { t: 'First the settings. In EPU they are called presets, and they are in Preparation.', tool: 'Preparation', go: 'Open the presets', dive: 'grid', see: { marks: BEST }, st: '9 squares marked', act: function (d) { d(); } },
       { t: 'We go closer than before: 150 000×. One pixel is 0.96 Å, about as small as an atom.', dive: 'grid', sheet: 0 },
       { t: 'Big pixels cannot show small details.', dive: 'grid', sheet: 0, pair: [['good', 'image', 'small pixels'], ['coarse', 'image', 'big pixels']] }] },
     { name: 'Dose', ch: 4, spot: 'scope', beats: [
@@ -168,24 +169,28 @@
       { t: 'Too few electrons, and the picture is only noise.', dive: 'grid', sheet: 1, pair: [['good', 'image', 'right dose'], ['weak', 'image', 'too few']] },
       { t: 'Too many, and the beam destroys the protein.', dive: 'grid', sheet: 1, pair: [['good', 'image', 'right dose'], ['burnt', 'image', 'too many']] }] },
     { name: 'Movie', ch: 4, spot: 'scope', beats: [
-      { t: 'Each picture is really a short movie of 30 frames. Why?', dive: 'grid', sheet: 2 },
+      { t: 'Each picture is really a short movie of 30 frames. EPU calls them fractions. Why a movie?', dive: 'grid', sheet: 2 },
       { t: 'Because the ice moves a little when the beam hits it. Watch!', go: 'Play the movie', dive: 'image', during: 'It moves most at the beginning.', act: function (d) { var n = 0, mine = run; if (!calm()) (function tick() { if (mine !== run || n > 29) return; state('Frame ' + ++n + ' of 30', 1); later(110, tick); })(); dive.show('image', { drift: true }, d); } },
       { t: 'Afterwards the computer lines up the frames. If not, everything is smeared.', dive: 'image', pair: [['good', 'image', 'lined up'], ['smear', 'image', 'smeared']] }] },
     { name: 'Defocus', ch: 4, spot: 'scope', beats: [
-      { t: 'Every movie gets a slightly different defocus, from −0.8 to −1.6 µm.', dive: 'grid', sheet: 3 },
+      { t: 'In the template we give a list: every movie gets another defocus, from −0.8 to −1.6 µm.', dive: 'grid', sheet: 3 },
       { t: 'Each defocus hides some details. Together, the movies show them all.', dive: 'grid', sheet: 3, pair: [['low', 'image', 'finer detail', '−0.8 µm'], ['high', 'image', 'more contrast', '−1.6 µm']] }] },
+    { name: 'Holes', ch: 4, spot: 'scope', beats: [
+      { t: 'Now the holes, in all good squares. Find Holes again.', tool: 'Hole Selection', go: 'Find Holes', dive: 'square', during: 'All of them, square after square.', act: function (d) { state('Finding holes …', 1); dive.show('square', { marks: ALLHOLES }); later(1600, d); } },
+      { t: 'Filter Ice Quality takes out holes with bad ice. Holes at the bars go too.', dive: 'square', see: { marks: GOODHOLES }, st: '49 of 81 holes kept' }] },
     { name: 'Beam', ch: 4, spot: 'scope', beats: [
-      { t: 'Press Beam. We check that it lands right on the hole.', tool: 'Beam', dive: 'hole', during: 'It covers the hole and a rim of foil.', act: function (d) { state('Beam on …', 1); dive.show('hole', { marks: [{ at: [0.5, 0.5], d: 0.97, kind: 'ok', label: 'Beam', inside: true }] }); later(1900, d); } },
+      { t: 'In Template Definition, we place the beam on the hole.', tool: 'Template Definition', go: 'Place the beam', dive: 'hole', during: 'It covers the hole and a rim of foil.', act: function (d) { state('Beam on …', 1); dive.show('hole', { marks: [{ at: [0.5, 0.5], d: 0.97, kind: 'ok', label: 'Beam', inside: true }] }); later(1900, d); } },
       { t: 'The rim must be equally wide on all sides.', dive: 'hole', st: 'Beam centred', pair: [['beamok', 'beam', 'centred'], ['beamoff', 'beam', 'off centre']] }] },
     { name: 'Start', ch: 4, spot: 'scope', beats: [
-      { t: 'All set. Press Start!', tool: 'Start', dive: 'hole', st: '300 holes chosen', during: 'Move, focus, movie, next hole. All by itself.', act: collect },
+      { t: 'All set. In Automated Acquisition, we press Start!', tool: 'Automated Acquisition', go: 'Start', dive: 'hole', st: '300 holes chosen', during: 'Move, focus, movie, next hole. All by itself.', act: collect },
       { t: '300 movies take less than 12 hours, so it often runs at night.', dive: 'hole', wall: true, st: 'Movie 300 of 300' },
       { t: 'We still look in now and then: check focus and beam every 20 to 30 holes.', tags: [['Collecting', [30, 86, -128]]] }] },
     { name: 'Check', ch: 4, spot: 'scope', beats: [
-      { t: 'Press Check. It turns a picture into a pattern of rings, the power spectrum.', tool: 'Check', dive: 'image', act: function (d) { d(); } },
-      { t: 'Round rings, and many of them: the picture is sharp. Oval rings: correct the lenses.', dive: 'image', pair: [['rings', 'fft', 'round'], ['oval', 'fft', 'oval']] },
-      { t: 'Rings on two sides only? The picture drifted. Leave it out.', dive: 'image', pair: [['rings', 'fft', 'all round'], ['cut', 'fft', 'cut off']] },
-      { t: 'And did we hit the hole?', dive: 'image', pair: [['good', 'image', 'in the hole'], ['missed', 'image', 'half on foil']] },
+      { t: 'While EPU collects, a second program like cryoSPARC Live checks every picture.', dive: 'image', live: true, st: 'Movie 57 checked' },
+      { t: 'It turns a picture into a pattern of rings. This is the power spectrum.', dive: 'image', live: true, wall: 'rings', st: 'Movie 57 checked' },
+      { t: 'Round rings, and many of them: the picture is sharp. Oval rings: correct the lenses.', dive: 'image', live: true, pair: [['rings', 'fft', 'round'], ['oval', 'fft', 'oval']] },
+      { t: 'Rings on two sides only? The picture drifted. Leave it out.', dive: 'image', live: true, pair: [['rings', 'fft', 'all round'], ['cut', 'fft', 'cut off']] },
+      { t: 'And did we hit the hole?', dive: 'image', live: true, pair: [['good', 'image', 'in the hole'], ['missed', 'image', 'half on foil']] },
       { t: 'Done! 300 movies hold about 210 000 proteins. Next, the computer sorts them.', go: 'Sort the proteins' }] },
     /* ---- scene 5: 2D classification, in cryoSPARC's order of work ---- */
     { name: 'Import', ch: 5, spot: 'desk', beats: [
@@ -331,10 +336,11 @@ function refine(list) { return function (d) { var mine = run, A = ['16', '7', '5
     });
   }
 
-  /* ---------- the program: a made-up one, with the tools that every screening program has ---------- */
-  var SETS = { 3: ['Screening', 'Atlas', 'Height', 'Holes', 'Focus', 'Image'], 4: ['Data collection', 'Squares', 'Settings', 'Beam', 'Start', 'Check'], 5: ['Processing', 'Import', 'Pick', 'Extract', 'Classify', 'Select'], 6: ['3D map', 'Build', 'Refine', 'Copies', 'Cut', 'Check'] }, TOOLS = [], tools = {}, shown = 0;
-  function toolset(ch) {
-    if (shown === ch) return; shown = ch; $('title').textContent = SETS[ch][0]; TOOLS = SETS[ch].slice(1); tools = {}; $('tools').textContent = ''; dive.top = ch === 4 ? 150000 : 0; dive.plain = ch > 4;
+  /* ---------- the program: EPU in scenes 3 and 4, with its tasks and their order but not its screens; a made-up one afterwards ---------- */
+  var SETS = { 3: ['EPU, simplified', 'Atlas', 'Square Selection', 'Auto Functions', 'Hole Selection', 'Template'], 4: ['EPU, simplified', 'Preparation', 'Hole Selection', 'Template Definition', 'Automated Acquisition'], live: ['Live processing', 'Import', 'Pick', 'Extract', 'Classify', 'Select'], 5: ['Processing', 'Import', 'Pick', 'Extract', 'Classify', 'Select'], 6: ['3D map', 'Build', 'Refine', 'Copies', 'Cut', 'Check'] }, TOOLS = [], tools = {}, shown = 0;
+  function toolset(ch, live) {
+    dive.top = ch === 4 ? 150000 : 0; dive.plain = ch > 4; if (live) ch = 'live';
+    if (shown === ch) return; shown = ch; $('title').textContent = SETS[ch][0]; TOOLS = SETS[ch].slice(1); tools = {}; $('tools').textContent = ''; $('tools').style.gridTemplateColumns = 'repeat(' + TOOLS.length + ', minmax(0, 1fr))';
     TOOLS.forEach(function (t) { tools[t] = el('button', { type: 'button', className: 'tool', textContent: t, tabIndex: -1 }); $('tools').append(tools[t]); });
   }
   [['Magnification', '150 000×'], ['Dose', '28 e⁻/Å²'], ['Movie', '30 frames'], ['Defocus', '−0.8 to −1.6 µm']].forEach(function (x) { $('sheet').append(el('p', {}, [el('span', { textContent: x[0] }), el('b', { textContent: x[1] })])); });
@@ -364,10 +370,11 @@ function refine(list) { return function (d) { var mine = run, A = ['16', '7', '5
   function state(text, busy) { $('state').textContent = text; $('state').className = busy ? 'busy' : ''; }
   dive.moved = function (p) { port = p; lens(); var s = $('pc').style; s.left = p.x + 'px'; s.width = p.w + 'px'; s.top = p.y - $('pctop').offsetHeight + 'px'; s.height = p.h + $('pctop').offsetHeight + $('tools').offsetHeight + 'px'; };
   function program(b, press) {                             // b: the beat, or nothing to close the program
-    var on = !!(b && b.dive); if (on) toolset(TOUR[b.step].ch); $('sheet').hidden = !(on && b.sheet >= 0 && !b.pair); $('wall').hidden = true; if (on && b.wall === true) wall(true); else if (on && b.wall === 'fsc' && !b.pair) { $('wall').hidden = false; Ice.paint($('wall'), 'fsc', {}, 1, 600); } else if (on && b.wall && !b.pair) { $('wall').hidden = false; Classes.wall($('wall'), b.wall); }
+    var on = !!(b && b.dive); if (on) toolset(TOUR[b.step].ch, b.live); $('sheet').hidden = !(on && b.sheet >= 0 && !b.pair); $('wall').hidden = true; if (on && b.wall === true) wall(true); else if (on && (b.wall === 'fsc' || b.wall === 'rings') && !b.pair) { $('wall').hidden = false; Ice.paint($('wall'), b.wall === 'fsc' ? 'fsc' : 'fft', {}, 1, 600); } else if (on && b.wall && !b.pair) { $('wall').hidden = false; Classes.wall($('wall'), b.wall); }
     [].forEach.call($('sheet').children, function (p, k) { p.className = k === b.sheet ? 'on' : ''; });
     document.body.classList.toggle('beside', on && !b.pair); $('pc').hidden = !on; if (!on) return;
-    dive.bars = { top: $('pctop').offsetHeight, bottom: $('tools').offsetHeight }; $('pc').classList.toggle('off', !!b.pair); state(b.st || 'Ready');
+    dive.bars = { top: $('pctop').offsetHeight, bottom: $('tools').offsetHeight }; if (port) dive.moved(port);      // measured only now: a hidden window has no height
+    $('pc').classList.toggle('off', !!b.pair); state(b.st || 'Ready');
     TOOLS.forEach(function (t) { var hot = b.tool === t; tools[t].classList.toggle('use', hot); tools[t].disabled = !hot; tools[t].onclick = hot ? press : null; });
     function rest() { var p = $('pc').getBoundingClientRect(); move([p.width * 0.72, p.height * 0.6], 0); }
     rest(); setTimeout(rest, 120);                         // again once the window has its size
@@ -380,10 +387,11 @@ function refine(list) { return function (d) { var mine = run, A = ['16', '7', '5
     later(700, function () { $('mouse').classList.add('down'); later(220, function () { $('mouse').classList.remove('down'); f(); }); });
   }
   function use(b, f) {
-    if (b.tool) { var r = tools[b.tool].getBoundingClientRect(); return clickAt([r.left + r.width / 2, r.top + r.height / 2], function () { tools[b.tool].classList.remove('use'); f(); }); }
+    if (b.tool) { var r = tools[b.tool].getBoundingClientRect(); return clickAt([r.left + r.width / 2, r.top + r.height / 2], function () { tools[b.tool].classList.remove('use'); if (b.marks) one(0); else f(); }); }
     if (b.click) return clickAt(dive.at(b.click[0], b.click[1]), f);
     if (!b.marks) return f();
-    (function one(k) { if (k === b.marks.length) return later(500, f); clickAt(dive.at(b.marks[k].at[0], b.marks[k].at[1]), function () { dive.show(b.dive, { marks: b.marks.slice(0, k + 1) }); state(k + 1 + (k ? ' places' : ' place') + ' marked'); one(k + 1); }); })(0);
+    one(0);
+    function one(k) { if (k === b.marks.length) return later(500, f); clickAt(dive.at(b.marks[k].at[0], b.marks[k].at[1]), function () { dive.show(b.dive, { marks: b.marks.slice(0, k + 1) }); state(k + 1 + (k ? ' places' : ' place') + ' marked'); one(k + 1); }); }
   }
 
   /* ---------- good and bad ice: one picture at a time ---------- */

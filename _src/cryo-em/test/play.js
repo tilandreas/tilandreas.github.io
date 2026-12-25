@@ -53,7 +53,7 @@ const three = fs.readFileSync(path.join(root, '../fplc-3d/node_modules/three/bui
   await tap('#back'); await snap('menu'); assert.strictEqual(await p.locator('#scenes button').count(), 6); await scene(2); assert.strictEqual(await name(), 'Clip');
   await tap('#next'); await tap('#next'); await tap('#open'); await scene(3); assert.strictEqual(await name(), 'Glacios');   // also in the middle of a movement
   await tap('#next'); await still(); await tap('#next'); await still(); assert.strictEqual(await p.evaluate(() => game.dive.depth()), 0); await tap('#open'); await scene(1); assert.strictEqual(await name(), 'Hello');
-  await tap('#open'); await scene(4); assert.strictEqual(await name(), 'Settings'); assert.strictEqual(await p.locator('#title').textContent(), 'Data collection'); await tap('#open'); await scene(5); assert.strictEqual(await name(), 'Import'); await tap('#open'); await scene(6); assert.strictEqual(await name(), 'Idea'); await tap('#open'); await scene(1);
+  await tap('#open'); await scene(4); assert.strictEqual(await name(), 'Settings'); assert.strictEqual(await p.locator('#title').textContent(), 'EPU, simplified'); await tap('#open'); await scene(5); assert.strictEqual(await name(), 'Import'); await tap('#open'); await scene(6); assert.strictEqual(await name(), 'Idea'); await tap('#open'); await scene(1);
   await tap('#open'); await tap('#shutMenu'); assert.strictEqual(await name(), 'Hello');
   assert.deepStrictEqual(errors, []); await b.close(); console.log(mode + ': went through all six scenes, no errors');
 })().catch(e => { console.error(e); process.exit(1); });

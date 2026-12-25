@@ -52,20 +52,20 @@ The page's Sources window says what is published, what is simulated and what is 
   instrument. Handling, ethane and warnings: Passmore & Russo (10.1016/bs.mie.2016.04.011).
 - Screening is for the lab's Glacios: Sawh-Gopal and others (10.3791/66007), table 1 for a Glacios with a Falcon 3EC:
   ×210 grid, ×2600 square, ×6700 hole, ×120 000 image, 2.5 µm defocus; 3 to 5 squares and holes; about 6 hours for 12
-  grids, automatic. Apoferritin on a Glacios: Hamdi and others (10.1371/journal.pone.0232540). The lab's camera and
-  software are not known yet: the magnifications (`MAG` in `src/dive.js`) may differ.
+  grids, automatic. Apoferritin on a Glacios: Hamdi and others (10.1371/journal.pone.0232540). The lab's camera is
+  not known yet: the magnifications (`MAG` in `src/dive.js`) may differ.
 - Clipping and loading: Franken and others (10.1016/j.xpro.2022.101696), steps 40 to 44 and 63 to 64: C-clips into the
   tools first (the lab confirmed this order), cool down, ring-grid-C-clip sandwich, turn over to check, cassette into the NanoCab, dock. How grids must sit in
   the cassette is common practice and marked as not checked. The lab says C-ring and clipper, so the page does too. The nine movements are `gear` in `src/scene.js`, in order;
   each beat knows how many are done, so Back and the menu can put the room in the right state.
-- The screening program is made up, on purpose: no copy of EPU, SerialEM or Leginon. Its five tools (Atlas, Height, Holes,
-  Focus, Image) and what they do follow the Glacios protocol above: height by tilting the stage, automatic hole finding,
-  focusing beside the target. A beat uses it with `tool`, `click`, `marks` and `st`. If the lab says which program it
-  uses, the names of the tools can follow that program.
+- The lab uses EPU. Scenes 3 and 4 follow Thompson and others (10.1038/s41596-018-0084-8), a standard procedure for EPU:
+  Atlas, Square Selection, eucentric height by stage tilt, Hole Selection with Find Holes and Filter Ice Quality, Template
+  Definition with an autofocus and an acquisition area, Template Execution, presets in Preparation, Automated Acquisition.
+  We use its task names and their order, never its screens. Names differ a little between versions of EPU; the lab's
+  version is not known. A beat uses the program with `tool`, `click`, `marks` and `st`.
 - Data collection: Hamdi and others (10.1371/journal.pone.0232540), apoferritin on a Glacios with a Falcon 3EC: 150 000×,
   0.96 Å pixels, 28 e/Å², 30 frames, −0.8 to −1.6 µm, 300 movies in under 12 hours, 211 177 proteins picked, 2.7 Å. Beam on
-  the hole and checks every 20 to 30 holes: Passmore & Russo. The lab is finding out which program it uses: then change
-  `SETS` in `src/app.js` (the tools of scenes 3 and 4) and the bubbles that name a tool.
+  the hole and checks every 20 to 30 holes: Passmore & Russo.
 - 2D classification: the order of work of cryoSPARC in Fromm and others (10.1107/S2059798326006327), apoferritin frozen on a
   GP2 and collected on a Glacios: motion correction and defocus, bad movies out, picking, extraction, 2D classification;
   750 421 proteins in, 693 767 kept. A box twice as wide as the protein: Hamdi (256 pixels of 0.96 Å). Many different
