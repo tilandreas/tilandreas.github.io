@@ -44,10 +44,12 @@
 
   /* ---------- the tour ---------- */
   function mark(i, j, label, kind, d, below) { return { at: Dive.atlasAt(i, j), d: d, label: label, kind: kind, below: below }; }
-  /* the seven movements of clipping and loading, in this order; the room counts them */
+  /* the nine movements of clipping and loading, in this order; the room counts them */
   function gear(name) { var f = function (d) { if (room.ok) room.gear[name](d); else d(); }; f.gear = true; return f; }
+  /* the scenes of the menu. To add one: a line here, and its steps in TOUR with the same number as ch */
+  var SCENES = [['Freezing', 'From a drop of protein to a frozen grid'], ['Clipping and loading', 'Ring, cassette and autoloader'], ['Screening', 'On the Glacios: is the grid any good?']];
   var TOUR = [
-    /* ---- chapter 1: freezing ---- */
+    /* ---- scene 1: freezing ---- */
     { name: 'Hello', ch: 1, spot: 'room', beats: [
       { t: 'Hi! Let’s freeze a protein, so that an electron microscope can see it.', go: 'Start', tags: [['Plunge-freezer', [0, 50, 7]]] },
       { t: 'We want ice as clear as glass. Not crystals.', pair: [['good', 'image', 'like glass'], ['crystal', 'image', 'crystals']] }] },
@@ -76,51 +78,52 @@
       { t: 'Now into the grid box. Stay low, in the cold gas.', go: 'Move it', at: [4.7, 13.4, 2.6], during: 'Low and quick.', act: function (d) { D('stow', d); }, tags: [] },
       { t: 'Lift it into the room, and frost lands on it.', pair: [['good', 'hole', 'kept low'], ['frost', 'hole', 'frost']] },
       { t: 'Keep it below −160 °C from now on. If it warms up, crystals grow and never go away.', pair: [['good', 'image', 'kept cold'], ['crystal', 'image', 'warmed']] },
-      { t: 'Your grid is frozen! But is it any good? Let’s find out.', go: 'Screen the grid' }] },
-    /* ---- chapter 2: screening ---- */
-    { name: 'Glacios', ch: 2, spot: 'scope', beats: [
-      { t: 'Is the grid any good? We check it in the Glacios, a 200 kV electron microscope.', tags: [['Glacios', [30, 86, -128]]] }] },
+      { t: 'Your grid is frozen! Next we get it ready for the microscope.', go: 'Clip the grid' }] },
+    /* ---- scene 2: clipping and loading ---- */
     { name: 'Clip', ch: 2, spot: 'clip', beats: [
-      { t: 'The microscope’s robot cannot hold a bare grid. So we clip each grid into a stiff ring.', spot: 'station', tags: [['Ring', [60, 4.6, 15.5]], ['C-clip tool', [57.4, 9.6, 12.8]], ['Cassette', [62.8, 7.5, 13.8]]] },
-      { t: 'Careful! We work in liquid nitrogen. It burns skin. Cool all the tools first.', warn: true, spot: 'station' },
+      { t: 'The microscope’s robot cannot hold a bare grid. So each grid gets a stiff ring around it.', spot: 'station', tags: [['Ring', [60, 4.6, 15.5]], ['Clipper', [60, 6.5, 16.6]], ['Cassette', [62.8, 7.5, 13.8]]] },
+      { t: 'First the clipper. The springy C-ring goes into its open end.', spot: 'clipper', go: 'Put the C-ring in', at: [59.6, 6.95, 16.2], during: 'It sits flat, all the way in.', act: gear('clipper'), tags: [['C-ring', [60.45, 6.05, 17.1]]] },
+      { t: 'Now make everything cold. Careful! Liquid nitrogen burns skin. Wear safety glasses.', warn: true, spot: 'station', go: 'Pour liquid nitrogen', during: 'Wait until it stops boiling hard.', act: gear('cool'), tags: [] },
       { t: 'The ring lies in the holder. The grid goes flat into it.', go: 'Lay it in', at: [60, 4.95, 15.5], during: 'Gently. Hold it by the rim.', spot: 'clip', act: gear('lay'), tags: [['Ring', [59.84, 4.3, 15.5]]] },
-      { t: 'A springy C-clip locks the grid in. Press the tool straight down.', go: 'Press', at: [60, 4.95, 15.5], during: 'Ring, grid, C-clip: like a sandwich.', spot: 'clip', act: gear('press') },
+      { t: 'Put the clipper straight onto the grid and press. The C-ring locks it in.', go: 'Press', at: [60, 4.95, 15.5], during: 'Ring, grid, C-ring: like a sandwich.', spot: 'clip', act: gear('press') },
       { t: 'Turn it over to check. Nothing may fall out!', go: 'Turn it over', at: [60, 4.95, 15.5], during: 'It holds!', spot: 'clip', act: gear('flip') },
-      { t: 'The grid is flat, and the clip sits all the way in. A bent grid is hard to focus.', pair: [['clipok', 'clip', 'flat, locked'], ['clipbad', 'clip', 'bent, loose']] }] },
+      { t: 'The grid is flat, and the C-ring sits all the way in. A bent grid is hard to focus.', pair: [['clipok', 'clip', 'flat, locked'], ['clipbad', 'clip', 'bent, loose']] }] },
     { name: 'Cassette', ch: 2, spot: 'cassette', beats: [
       { t: 'The cassette has 12 places. Write down which grid goes where!', go: 'Put it in', at: [60, 4.9, 15.5], during: 'Into place 12.', act: gear('slot'), tags: [['12 places', [62.8, 6.1, 14.5]]] },
       { t: 'Every grid sits straight and all the way in, so that the robot can take it.', pair: [['slotok', 'slot', 'straight'], ['slotbad', 'slot', 'crooked']] }] },
     { name: 'Autoloader', ch: 2, spot: 'cab', beats: [
       { t: 'The cassette travels in the NanoCab, a small can with liquid nitrogen.', spot: 'cab', go: 'Put it in', at: [66, 10, 14], during: 'Quick, and keep it cold. Then the lid.', act: gear('cab'), tags: [['NanoCab', [82, 11, 13]]] },
-      { t: 'Now we dock the NanoCab on the Glacios.', spot: 'cab', go: 'Dock it', at: [82, 13, 13], during: 'The autoloader pulls the cassette in. No damp air gets inside.', act: gear('dock') },
+      { t: 'Now we dock the NanoCab on the Glacios, our electron microscope.', spot: 'cab', go: 'Dock it', at: [82, 13, 13], during: 'The autoloader pulls the cassette in. No damp air gets inside.', act: gear('dock') },
       { t: 'Look inside! A robot arm takes one grid at a time and puts it in the beam.', spot: 'inside', cut: true, go: 'Load grid 12', at: [400, 5.4, -1], during: 'From the cassette, into the microscope.', act: gear('arm'), tags: [['Cassette', [392.8, 4.4, 1]], ['Microscope', [406.4, 9.4, 2]]] }] },
-    { name: 'Atlas', ch: 2, spot: 'scope', beats: [
+    /* ---- scene 3: screening ---- */
+    { name: 'Glacios', ch: 3, spot: 'scope', beats: [
+      { t: 'The grid is inside the Glacios, a 200 kV electron microscope. Is it any good? Let’s look.', tags: [['Glacios', [30, 86, -128]]] }] },
+    { name: 'Atlas', ch: 3, spot: 'scope', beats: [
       { t: 'First a map. Many small pictures together show the whole grid. We call it the atlas.', dive: 'grid', see: { reveal: true } },
       { t: 'Read the greys. Dark: thick ice. Very bright: no ice, or no foil.', dive: 'grid', see: { marks: [mark(12, 11, 'Too thick', 'no', 0.2), mark(8, 3, 'Torn', 'no', 0.2), mark(7, 7, 'Good', 'ok', 0.24, true)] } },
       { t: 'Many even, grey squares? Keep the grid. Almost all dark? Take the next one.', dive: 'grid', pair: [['good', 'grid', 'keep it'], ['black', 'grid', 'next grid']] }] },
-    { name: 'Squares', ch: 2, spot: 'scope', beats: [
+    { name: 'Squares', ch: 3, spot: 'scope', beats: [
       { t: 'We look at 3 squares: thinner, medium and thicker ice. So we learn which is best.', dive: 'grid', see: { marks: [mark(4, 5, 'Thinner', '', 0.08), mark(7, 7, 'Medium', '', 0.08, true), mark(10, 9, 'Thicker', '', 0.08, true)] } },
       { t: 'Let’s go into the medium one.', go: 'Zoom in', dive: 'grid', see: { marks: [mark(7, 7, '', '', 0.08)] }, during: 'Closer …', act: function (d) { dive.show('square', {}, d); } },
       { t: 'One square, full of holes. It must be whole. No cracks!', dive: 'square', pair: [['good', 'square', 'whole'], ['broken', 'square', 'cracked']] },
       { t: 'Is it clean? Frost and crystals hide the protein.', dive: 'square', pair: [['good', 'square', 'clean'], ['frost', 'square', 'frost']] }] },
-    { name: 'Holes', ch: 2, spot: 'scope', beats: [
+    { name: 'Holes', ch: 3, spot: 'scope', beats: [
       { t: 'Now we pick 3 holes in this square.', go: 'Zoom in', dive: 'square', see: { marks: [{ at: Dive.holeAt(4, 4), d: 0.1, label: '1' }, { at: Dive.holeAt(6, 3), d: 0.1, label: '2' }, { at: Dive.holeAt(3, 6), d: 0.1, label: '3', below: true }] }, during: 'Closer …', act: function (d) { dive.show('hole', {}, d); } },
       { t: 'One hole. We want proteins everywhere in it, not only at the edge.', dive: 'hole', pair: [['good', 'hole', 'all over'], ['thin', 'hole', 'edge only']] }] },
-    { name: 'Test image', ch: 2, spot: 'scope', beats: [
+    { name: 'Test image', ch: 3, spot: 'scope', beats: [
       { t: 'Electrons harm the protein. So each place gets only one real picture.', go: 'Take a picture', dive: 'hole', see: { marks: [{ at: [0.5, 0.5], d: 0.3 }] }, during: 'Closer …', act: function (d) { dive.show('image', {}, d); } },
       { t: 'There they are! Each small ring is one apoferritin, 12 nm wide.', dive: 'image', see: { flash: true } },
       { t: 'We stay 2.5 µm out of focus on purpose. In perfect focus, proteins almost vanish.', dive: 'image', pair: [['good', 'image', 'defocused'], ['focus', 'image', 'in focus']] },
       { t: 'The best picture: many proteins side by side, none on top of each other.', dive: 'image', pair: [['good', 'image', 'spread out'], ['many', 'image', 'crowded']] },
       { t: 'And enough of them. Empty pictures cost time.', dive: 'image', pair: [['good', 'image', 'enough'], ['few', 'image', 'too few']] },
       { t: 'Last check: is it really clear ice? Stripes mean crystals.', dive: 'image', pair: [['good', 'image', 'clear'], ['crystal', 'image', 'crystals']] }] },
-    { name: 'Decide', ch: 2, spot: 'scope', beats: [
+    { name: 'Decide', ch: 3, spot: 'scope', beats: [
       { t: 'This grid is good! We mark the best squares. Here we collect data.', dive: 'grid', see: { marks: [[7, 7], [6, 8], [8, 6], [7, 8], [6, 7], [8, 7], [5, 9], [9, 5], [7, 6]].map(function (p) { return mark(p[0], p[1], '', 'ok', 0.064); }) } },
       { t: 'A bad grid helps too. It tells you what to change next time.', pair: [['thick', 'image', 'Blot longer', 'Too thick'], ['thin', 'hole', 'Blot shorter', 'Too thin']], go: 'Next' },
       { t: 'Not enough protein, or a mound in each square? This helps.', pair: [['few', 'image', 'More protein', 'Too few'], ['uneven', 'square', 'Treat again', 'Uneven']], go: 'Next' },
       { t: '12 grids take about 6 hours. Not all will be good, and that is normal. Well done!', go: 'Good and bad ice', end: true }] }
   ];
   var BEATS = []; TOUR.forEach(function (s, i) { s.beats.forEach(function (b, k) { b.step = i; b.k = k; b.i = BEATS.length; b.done = s.beats.slice(0, k).some(function (x) { return x.act; }); b.gear = BEATS.filter(function (x) { return x.act && x.act.gear; }).length; BEATS.push(b); }); });
-  var CH2 = TOUR.map(function (t) { return t.ch; }).indexOf(2);
   /* where the camera stands once a movement is over */
   var AFTER = { 'Pick up': 'freezer', Sample: 'grid', 'Blot and plunge': 'splash' };
 
@@ -131,14 +134,14 @@
   function D(name) { var a = [].slice.call(arguments, 1); if (room.ok) return room[name].apply(room, a); a.reverse().some(function (f) { if (typeof f === 'function') { f(); return true; } }); }
 
   function say(text, warn) { $('words').textContent = text; $('bubble').classList.toggle('warn', !!warn); if (!calm()) { $('bubble').classList.remove('pop'); void $('bubble').offsetWidth; $('bubble').classList.add('pop'); } }
-  function cards(list) { var c = $('cards'); c.textContent = ''; c.className = list.length === 1 ? 'one' : TOUR[BEATS[S.at].step].ch === 2 ? 'big' : ''; list.forEach(function (x) { c.append(x); }); frame(); }
+  function cards(list) { var c = $('cards'); c.textContent = ''; c.className = list.length === 1 ? 'one' : TOUR[BEATS[S.at].step].ch > 1 ? 'big' : ''; list.forEach(function (x) { c.append(x); }); frame(); }
   /* the room moves up, so that what matters is never behind the bubble */
   function frame() { room.pad = $('ui').offsetHeight + 8; room.head = $('top').offsetHeight; dive.pad = $('talk').offsetHeight + $('nav').offsetHeight + 30; dive.head = room.head; dive.wake(); }
   function first(step) { return TOUR[step].beats[0].i; }
-  /* Back goes one bubble back; on the very first bubble its place is taken by a way straight to chapter 2 */
+  /* Back goes one bubble back; on the very first bubble its place is taken by the list of scenes */
   function buttons(go, act) {
     var n = $('next'), b = $('back'); n.hidden = b.hidden = !go; n.textContent = go || ''; n.onclick = act || null;
-    b.textContent = S.at ? 'Back' : 'Skip to screening'; b.onclick = S.at ? back : function () { show(first(CH2), true); };
+    b.textContent = S.at ? 'Back' : 'Choose a scene'; b.onclick = S.at ? back : function () { menu(true); };
   }
   function pins(list, hot) { return room.ok ? room.hot((list || []).map(function (t) { return { label: t[0], at: t[1], tag: true }; }).concat(hot || [])) : []; }
 
@@ -172,7 +175,7 @@
   }
   function back() { if (S.at) show(S.at - 1, true); }
   function progress(at) {
-    $('name').textContent = TOUR[at].name; var ol = $('steps'); ol.textContent = ''; ol.setAttribute('aria-label', 'Chapter ' + TOUR[at].ch + ', ' + TOUR[at].name);
+    $('name').textContent = TOUR[at].name; var ol = $('steps'); ol.textContent = ''; ol.setAttribute('aria-label', 'Scene ' + TOUR[at].ch + ', ' + TOUR[at].name);
     TOUR.forEach(function (t, k) { if (t.ch === TOUR[at].ch) ol.append(el('li', { className: k < at ? 'done' : k === at ? 'now' : '' })); });
   }
 
@@ -217,9 +220,12 @@
   $('leave').onclick = function () { $('book').hidden = true; room.paused = !!BEATS[S.at].dive; if (BEATS[S.at].end) show(0, true); };
   $('ice').onclick = function () { $('menu').hidden = true; library(); };
 
-  /* ---------- the menu: go to any step ---------- */
-  function menu(open) { $('menu').hidden = !open; room.paused = open || !!BEATS[S.at].dive; if (open) { [].forEach.call(document.querySelectorAll('#menu [data-step]'), function (b) { b.setAttribute('aria-current', +b.dataset.step === BEATS[S.at].step); }); $('shutMenu').focus({ preventScroll: true }); } }
-  TOUR.forEach(function (t, k) { $('list' + t.ch).append(el('button', { type: 'button', className: 'stepbtn', textContent: t.name, 'data-step': k, onclick: function () { $('menu').hidden = true; show(first(k), true); } })); });
+  /* ---------- the menu: go to any scene ---------- */
+  function menu(open) { $('menu').hidden = !open; room.paused = open || !!BEATS[S.at].dive; if (open) { [].forEach.call($('scenes').children, function (b, k) { b.setAttribute('aria-current', k + 1 === TOUR[BEATS[S.at].step].ch); }); $('shutMenu').focus({ preventScroll: true }); } }
+  SCENES.forEach(function (c, k) {
+    var start = TOUR.map(function (t) { return t.ch; }).indexOf(k + 1);
+    $('scenes').append(el('button', { type: 'button', className: 'scene', onclick: function () { $('menu').hidden = true; show(first(start), true); } }, [el('i', { textContent: k + 1 }), el('b', { textContent: c[0] }), el('span', { textContent: c[1] })]));
+  });
   $('open').onclick = function () { menu(true); }; $('shutMenu').onclick = function () { menu(false); };
 
   /* ---------- sources, in three short pages ---------- */

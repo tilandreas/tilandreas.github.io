@@ -7,7 +7,7 @@
 
   /* eye, target, vertical field of view on a wide screen */
   var SPOTS = {
-    room: [[-30, 46, 92], [2, 17, 0], 46], freezer: [[16, 36, 56], [1, 21, 0], 42], clip: [[60.7, 6.1, 17.6], [60.02, 4.5, 15.45], 25], station: [[63.4, 10.4, 23.5], [61, 5, 14.2], 32], cassette: [[63.4, 8.6, 21.6], [61.65, 5, 14.6], 30], cab: [[70, 27, 45], [73.5, 6, 13], 36], inside: [[402, 8, 24], [400, 1.2, -1], 39], screen: [[33, 25, 40], [33, 9, 9], 40],
+    room: [[-30, 46, 92], [2, 17, 0], 46], freezer: [[16, 36, 56], [1, 21, 0], 42], clip: [[60.7, 6.1, 17.6], [60.02, 4.5, 15.45], 25], station: [[63.4, 10.4, 23.5], [61, 5, 14.2], 32], clipper: [[60.5, 7.15, 19.9], [60.05, 6.0, 16.5], 27], cassette: [[63.4, 8.6, 21.6], [61.65, 5, 14.6], 30], cab: [[70, 27, 45], [73.5, 6, 13], 36], inside: [[402, 8, 24], [400, 1.2, -1], 39], screen: [[33, 25, 40], [33, 9, 9], 40],
     ethane: [[7, 33, 24], [0, 13, 2], 34], glow: [[-46, 25, 38], [-46, 9, -4], 40], dish: [[24.25, 1.75, 22.35], [24.02, 0.3, 21.02], 28],
     side: [[8.5, 28, 17], [0.4, 25.2, 2], 34], grid: [[1.55, 24.25, 2.95], [0, 23.93, 2], 26], shutter: [[13, 21, 25], [0, 17, 2], 40],
     splash: [[3.6, 16.3, 9], [0, 13.1, 2], 38], pool: [[6.5, 24, 15], [1.6, 11.6, 2], 34], scope: [[20, 34, -40], [33, 16, -165], 60]
@@ -159,15 +159,16 @@
     var cb = group(64, 0, 14); lathe([[0, 0], [10.4, 0], [11, 0.8], [11, 6.6], [10.2, 7.2], [9.6, 6.8], [9.6, 1.2], [0, 1.2]], foam, 0, 0, 0, cb);
     var n3 = solid(new T.CircleGeometry(9.6, 48), mat(0xa9d3dd, 0.08, 0, { transparent: true, opacity: 0.55 }), 0, 3.4, 0, cb); n3.rotation.x = -Math.PI / 2;
     cyl(1.5, 2.6, dark, -4, 2.5, 1.5, cb); cyl(0.3, 0.5, steel, -4, 4, 1.5, cb);
-    var POST = [-4, 4.27, 1.5], SLOT = [-1.2, 5.33, 0.62], gold = mat(0xe0ab3a, 0.32, 0.7), silver = mat(0xdfe7ea, 0.2, 0.9);
+    var POST = [-4, 4.27, 1.5], SLOT = [-1.2, 5.33, 0.62], gold = mat(0xe0ab3a, 0.32, 0.7), silver = mat(0xdfe7ea, 0.2, 0.9), cblue = mat(0x1f6fd0, 0.35, 0.2);   // the C-ring is blue so that it can be told from the ring
     function hoop(r, t, m, arc) { var h = new T.Mesh(new T.TorusGeometry(r, t, 12, 56, arc || 6.2832), m); h.rotation.x = Math.PI / 2; h.castShadow = true; return h; }
-    var clip = group(POST[0], POST[1], POST[2], cb), clipGrid = makeGrid(), cclip = hoop(0.142, 0.013, silver, 5.7); clip.add(hoop(0.172, 0.026, gold));       // ring, grid and C-clip, one on the other
+    var clip = group(POST[0], POST[1], POST[2], cb), clipGrid = makeGrid(), cclip = hoop(0.142, 0.017, cblue, 5.6); clip.add(hoop(0.172, 0.026, gold));       // ring, grid and C-clip, one on the other
     clipGrid.rotation.x = -Math.PI / 2; put(clipGrid, 0, 0, 0, clip); put(cclip, 0, 0.026, 0, clip);
     var twC = group(0, 0, 0, cb); prongs(twC, steel); twC.rotation.set(-0.3, 0, -0.75);
-    var tool = group(0, 0, 0, cb); cyl(0.17, 1.6, silver, 0, 0.8, 0, tool); cyl(0.42, 3.4, dark, 0, 3.3, 0, tool); cyl(0.46, 0.4, teal, 0, 1.7, 0, tool); put(hoop(0.142, 0.013, silver, 5.7), 0, -0.01, 0, tool);
-    var TOOL = [-6.6, 4.3, -1.2];
+    var tool = group(0, 0, 0, cb); cyl(0.17, 1.6, silver, 0, 0.8, 0, tool); cyl(0.42, 3.4, dark, 0, 3.3, 0, tool); cyl(0.46, 0.4, teal, 0, 1.7, 0, tool); put(hoop(0.142, 0.017, cblue, 5.6), 0, -0.01, 0, tool);
+    var cring = tool.children[3], mouth = solid(new T.CircleGeometry(0.125, 32), black, 0, -0.002, 0, tool); mouth.rotation.x = Math.PI / 2; var TOOL = [-6.6, 4.3, -1.2], SHOW = [-4.1, 6.05, 2.4], TILT = -1.25, TURN = 0.7;           // SHOW: held up, with its open end towards us
     var cas = group(0, 0, 0, cb); box(1.5, 3.9, 1.5, steel, -1.2, 4, -0.2, cas, 0.15); box(0.5, 1.4, 0.5, dark, -1.2, 6.5, -0.2, cas, 0.1);
-    for (var sl = 0; sl < 12; sl++) { box(0.62, 0.075, 0.1, black, -1.2, 2.35 + sl * 0.27, 0.56, cas, 0.02); if (sl < 11) put(hoop(0.172, 0.026, gold), -1.2, 2.35 + sl * 0.27, 0.5, cas); }
+    var others = group(0, 0, 0, cas);
+    for (var sl = 0; sl < 12; sl++) { box(0.62, 0.075, 0.1, black, -1.2, 2.35 + sl * 0.27, 0.56, cas, 0.02); if (sl < 11) put(hoop(0.172, 0.026, gold), -1.2, 2.35 + sl * 0.27, 0.5, others); }
     var mine = put(hoop(0.172, 0.026, gold), -1.2, SLOT[1], 0.5, cas);
 
     /* the NanoCab: a small insulated can that carries the cassette to the microscope */
@@ -208,12 +209,12 @@
     /* ---------- cold vapour ---------- */
     var puff = tex(64, 64, function (c) { var g = c.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,255,255,0.5)'); g.addColorStop(1, 'rgba(255,255,255,0)'); c.fillStyle = g; c.fillRect(0, 0, 64, 64); });
     var fog = []; for (var i = 0; i < 46; i++) { var sp = new T.Sprite(new T.SpriteMaterial({ map: puff, color: 0xcdeef5, transparent: true, opacity: 0, depthWrite: false })); sp.userData = { a: i * 2.4, t: i / 46, v: 0.1 + (i % 7) * 0.012 }; S.add(sp); fog.push(sp); }
-    var cold = 1, burst = 0;
+    var cold = 1, burst = 0, boxFog = 0;
     function vapour(dt, now) {
       fog.forEach(function (s, i) {
         var u = s.userData; u.t = (u.t + dt * u.v) % 1;
         var r = 2.5 + u.t * 9.5, y = 12.6 + Math.sin(u.t * 3.14) * 1.7 - Math.max(0, u.t - 0.6) * 20;
-        s.position.set(Math.cos(u.a + now * 0.05) * r, y, 2 + Math.sin(u.a + now * 0.05) * r * 0.9); s.scale.setScalar(3 + u.t * 6 + burst * 2);
+        s.position.set(Math.cos(u.a + now * 0.05) * r, y, 2 + Math.sin(u.a + now * 0.05) * r * 0.9); s.scale.setScalar(3 + u.t * 6 + burst * 2); if (boxFog && i % 2) s.position.set(64 + Math.cos(u.a) * r, 4 + Math.sin(u.t * 3.14) * 2.4, 14 + Math.sin(u.a) * r);
         s.material.opacity = cold * Math.sin(u.t * 3.14) * (0.13 + burst * 0.12);
       });
     }
@@ -354,26 +355,32 @@
     function lin(c) { return c.convertSRGBToLinear(); }
     var seen = []; S.traverse(function (o) { var m = o.material; if (m && m.color && seen.indexOf(m) < 0) { seen.push(m); lin(m.color); } });
     lin(S.background); lin(S.fog.color);
-    /* clipping and loading. n: how many of the seven movements below are done */
+    /* clipping and loading. n: how many of the nine movements below are done */
     var geared = 0; this.gearDone = function () { return geared; };
     function gearPose(n) {
-      geared = n;
-      clip.visible = n < 4; clip.position.set(POST[0], POST[1], POST[2]); clip.rotation.x = 0; clipGrid.position.y = n ? 0.012 : 1.25; clipGrid.position.x = n ? 0 : 0.35; cclip.visible = n > 1;
-      twC.visible = !n; twC.position.set(POST[0] + 0.48, POST[1] + 1.25, POST[2]); tool.position.set(TOOL[0], TOOL[1], TOOL[2]); tool.children[3].visible = n < 2;
-      mine.visible = n > 3; if (n > 4) cas.position.set(CASIN[0], CASIN[1], CASIN[2]); else cas.position.set(0, 0, 0); if (n > 4) lid.position.set(0, 9.8, 0); else lid.position.set(-1, 0, 11);
-      cab.visible = n < 6; cas.visible = n < 6; capsule.visible = n > 5; capsule.position.z = 47; lampMat.color.set(n > 5 ? 0x7fd6a4 : 0xe3b341).convertSRGBToLinear();
-      arms.turn = n > 6 ? 0 : 1; arms.out = 0; arms.held = false; load1.position.set(n > 6 ? 6.6 : -5.7, ONE, 0); beamMat.opacity = n > 6 ? 0.3 : 0; armTo();
+      geared = n; boxFog = n > 1 && n < 8 ? 1 : 0;
+      n3.position.y = n > 1 ? 3.4 : 1.3; others.visible = n > 1;                                                        // liquid nitrogen in the box, and grids only when it is cold
+      clip.visible = n < 6; clip.position.set(POST[0], POST[1], POST[2]); clip.rotation.x = 0; clipGrid.visible = n > 1; clipGrid.position.y = n > 2 ? 0.012 : 1.25; clipGrid.position.x = n > 2 ? 0 : 0.35; cclip.visible = n > 3;
+      twC.visible = n === 2; twC.position.set(POST[0] + 0.48, POST[1] + 1.25, POST[2]);
+      var p = n ? TOOL : SHOW; tool.position.set(p[0], p[1], p[2]); tool.rotation.set(n ? 0 : TILT, 0, n ? 0 : TURN); cring.visible = n < 4; cring.position.y = n ? -0.01 : -0.85;
+      mine.visible = n > 5; if (n > 6) cas.position.set(CASIN[0], CASIN[1], CASIN[2]); else cas.position.set(0, 0, 0); if (n > 6) lid.position.set(0, 9.8, 0); else lid.position.set(-1, 0, 11);
+      cab.visible = n < 8; cas.visible = n < 8; capsule.visible = n > 7; capsule.position.z = 47; lampMat.color.set(n > 7 ? 0x7fd6a4 : 0xe3b341).convertSRGBToLinear();
+      arms.turn = n > 8 ? 0 : 1; arms.out = 0; arms.held = false; load1.position.set(n > 8 ? 6.6 : -5.7, ONE, 0); beamMat.opacity = n > 8 ? 0.3 : 0; armTo();
     }
     gearPose(0);
     function wait(sec, then) { run(sec, function () {}, then); }
     function glide(o, p, sec, then) { var a = o.position.clone(), b = new T.Vector3().fromArray(p); run(sec, function (k) { o.position.lerpVectors(a, b, k); }, then); }
     this.gear = {
+      clipper: function (then) {                            // the C-ring goes into the open end of the clipper
+        run(1.5, function (k) { cring.position.y = -0.85 + 0.84 * k; }, function () { wait(0.7, function () { num(1, 0, 1, function (k) { tool.rotation.set(TILT * k, 0, TURN * k); }); glide(tool, TOOL, 1.2, then); }); });
+      },
+      cool: function (then) { burst = 1; run(2.4, function (k) { n3.position.y = 1.3 + 2.1 * k; boxFog = Math.min(1, k * 2); }, function () { others.visible = clipGrid.visible = twC.visible = true; if (then) then(); }); },
       lay: function (then) {
         run(1.4, function (k) { clipGrid.position.set(0.35 * (1 - k), 1.25 + (0.012 - 1.25) * k, 0); twC.position.set(POST[0] + 0.48 - 0.35 * k, POST[1] + 1.25 - 1.238 * k, POST[2]); }, function () { glide(twC, [POST[0] + 3, POST[1] + 5, POST[2]], 0.9, function () { twC.visible = false; if (then) then(); }); });
       },
       press: function (then) {
         glide(tool, [POST[0], POST[1] + 1.1, POST[2]], 1.2, function () { glide(tool, [POST[0], POST[1] + 0.035, POST[2]], 0.6, function () {
-          cclip.visible = true; tool.children[3].visible = false; wait(0.4, function () { glide(tool, [POST[0], POST[1] + 2.4, POST[2]], 0.8, function () { glide(tool, TOOL, 0.7, then); }); });
+          cclip.visible = true; cring.visible = false; wait(0.4, function () { glide(tool, [POST[0], POST[1] + 2.4, POST[2]], 0.8, function () { glide(tool, TOOL, 0.7, then); }); });
         }); });
       },
       flip: function (then) { num(POST[1], POST[1] + 0.75, 0.6, function (y) { clip.position.y = y; }, function () { num(0, Math.PI * 2, 2.2, function (a) { clip.rotation.x = a; }, function () { clip.rotation.x = 0; num(POST[1] + 0.75, POST[1], 0.5, function (y) { clip.position.y = y; }, then); }); }); },

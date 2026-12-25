@@ -158,7 +158,7 @@
     if (o.bad) { var g2 = c.createLinearGradient(-R, -R, R, R); g2.addColorStop(0.35, 'rgba(0,0,0,0)'); g2.addColorStop(0.5, 'rgba(0,0,0,0.5)'); g2.addColorStop(0.56, 'rgba(255,255,255,0.4)'); g2.addColorStop(0.72, 'rgba(0,0,0,0)'); c.fillStyle = g2; c.fillRect(-R, -R, 2 * R, 2 * R); }
     c.restore(); disc(c, 0, 0, 1);
     c.save(); if (o.bad) { c.translate(-s * 0.075, -s * 0.06); c.rotate(0.5); }
-    c.lineCap = 'round'; [['#45606a', 0.05], ['#e9f0f2', 0.034]].forEach(function (k) { c.beginPath(); c.arc(0, 0, s * 0.31, -1.2, 4.35); c.strokeStyle = k[0]; c.lineWidth = s * k[1]; c.stroke(); });
+    c.lineCap = 'round'; [['#0c2f38', 0.056], ['#4b9bf0', 0.036]].forEach(function (k) { c.beginPath(); c.arc(0, 0, s * 0.31, -1.2, 4.35); c.strokeStyle = k[0]; c.lineWidth = s * k[1]; c.stroke(); });
     c.restore(); c.restore();
   };
   draw.slot = function (c, s, o) {

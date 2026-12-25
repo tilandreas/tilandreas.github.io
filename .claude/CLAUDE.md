@@ -68,7 +68,8 @@ per tool, with a link and a short description.
 ## Cryo-EM game (sample, not on the site)
 
 - Sources: `_src/cryo-em/`; read its `README.md`. A first-person 3D walk-through, so far
-  plunge-freezing (Leica GP2) and screening (clipping, autoloader, Glacios). It guides students through a standard protocol with good and bad examples; they choose nothing.
+  plunge-freezing (Leica GP2) and screening (clipping, autoloader, Glacios). It guides students through a standard protocol with good and bad examples; they choose nothing,
+  but can jump between the scenes from the menu.
   A robot explains it in short speech bubbles, and nothing may scroll on a phone. It is built to `dist/` and kept as a private artifact titled "Cryo-EM: freeze and screen" until the lab approves it.
 - It replaces the plan in `_src/lab-world/PLAN.md` for a pixel-art cryo-EM bench that stops at the grid.
 

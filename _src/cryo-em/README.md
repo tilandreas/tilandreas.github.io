@@ -1,7 +1,7 @@
 # Cryo-EM: freeze and screen
 
-A first-person 3D walk-through of cryo-EM for students who are new to it. This is a sample with two
-chapters, plunge-freezing and screening. **It is not on the site.** The lab tries it as a private artifact first; `build.py` writes only to
+A first-person 3D walk-through of cryo-EM for students who are new to it. This is a sample with three
+scenes: freezing, clipping and loading, screening. **It is not on the site.** The lab tries it as a private artifact first; `build.py` writes only to
 `dist/`, which Git ignores.
 
 ## What was agreed with the lab (25 December 2026)
@@ -16,7 +16,7 @@ chapters, plunge-freezing and screening. **It is not on the site.** The lab trie
   speech bubble, labels sit on the things themselves, and pictures come as cards. Keep a bubble under about 90
   characters. `test/fit.js` fails when anything is cut off or needs scrolling.
 - Many good and bad examples, always marked as simulated or real.
-- Still to build, each as a chapter in `TOUR`: data collection, 2D classification, a short 3D
+- Still to build, each as a scene: a line in `SCENES` and its steps in `TOUR` with the next number as `ch`, and the menu follows: data collection, 2D classification, a short 3D
   reconstruction, model building. Then the door from the EM suite of the lab world.
 
 ## Files
@@ -51,8 +51,8 @@ The page's Sources window says what is published, what is simulated and what is 
   grids, automatic. Apoferritin on a Glacios: Hamdi and others (10.1371/journal.pone.0232540). The lab's camera and
   software are not known yet: the magnifications (`MAG` in `src/dive.js`) may differ.
 - Clipping and loading: Franken and others (10.1016/j.xpro.2022.101696), steps 40 to 44 and 63 to 64: C-clips into the
-  tools, cool down, ring-grid-C-clip sandwich, turn over to check, cassette into the NanoCab, dock. How grids must sit in
-  the cassette is common practice and marked as not checked. The seven movements are `gear` in `src/scene.js`, in order;
+  tools first (the lab confirmed this order), cool down, ring-grid-C-clip sandwich, turn over to check, cassette into the NanoCab, dock. How grids must sit in
+  the cassette is common practice and marked as not checked. The lab says C-ring and clipper, so the page does too. The nine movements are `gear` in `src/scene.js`, in order;
   each beat knows how many are done, so Back and the menu can put the room in the right state.
 - If the lab sends its own numbers, change `PROTOCOL` in `src/model.js`, the bubbles in `src/app.js` and the Sources window.
 - Blot time against ice thickness and the amount of protein are illustrative.
