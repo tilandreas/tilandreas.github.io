@@ -3,9 +3,9 @@
 The page is `virtual-lab/cell-3d/index.html`, written by the build from the files here. It is a 3D model of an animal
 cell, cut open: turn it, zoom in, and tap a part to read what it does.
 
-**Where it stands (25 December 2026):** level 1, the whole cell, as a first look at the design. The page is not in the
-list on the Virtual lab page yet. Later levels, agreed as an idea but not built: going inside the organelles, the
-molecular machines, and real structures from the Protein Data Bank. A guided journey after one protein is on hold.
+**Where it stands (25 December 2026):** live, and listed on the Virtual lab page. The whole cell, and four films in a row: nucleus, rough ER,
+Golgi and plasma membrane, from DNA to a protein at work. Ideas for later: films for the other parts, such as the mitochondria, and real
+structures from the Protein Data Bank.
 
 The lab's wishes for the look: little text, the picture and the function first. A part is explained only in a speech bubble, and only
 after a click; names on the model are off until someone turns them on. The function is shown as a short film:
@@ -73,8 +73,7 @@ The tests need Python with Playwright and a Chrome; `CHROME` can name the progra
 
 ## Open points
 
-- Every step of the films names its papers behind “Read more”. The lab still has to check texts and films before
-  the page is linked for students. The one-sentence texts of the parts are general textbook knowledge.
+- Every step of the films names its papers behind “Read more”. The one-sentence texts of the parts are general textbook knowledge.
 - The films are simplified; the notes at the top of `nucleus.js`, `rer.js`, `golgi.js` and `surface.js` say how.
 - Shapes, colours, numbers and places are illustrative, and small things are drawn far too large.
 - About 1.8 million triangles on a computer and 1.2 million on a phone. A slow device gets a plainer picture by itself, and at last a
