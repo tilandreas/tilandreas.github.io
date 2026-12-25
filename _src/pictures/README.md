@@ -8,7 +8,7 @@ GitHub Pages does not publish this folder.
 What nature made is pale grey. One accent colour, blue, marks the part being studied or designed. The ground is micrograph grey, `#cfcfcc`.
 To change the accent, change it everywhere: `ACCENT` with its two lighter tones in `render.py` (then draw the pictures again), `--accent` in
 `assets/css/site.css` and in `_src/fplc-3d/src/page.html` (then build that page), `assets/images/favicon.svg`, `data-low` and `data-high` in
-`index.html` (the shaded and the lit blue of the virus on the landing page), and a new screenshot for `landing-still.webp`.
+`index.html` (the inner and the outer blue of the virus on the landing page), and a new screenshot for `landing-still.webp`.
 
 ## What is shown
 

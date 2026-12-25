@@ -18,8 +18,8 @@ Static site for soerensenlab.com, served by GitHub Pages from the `main` branch 
 - Browsers keep files for ten minutes. The pages ask for `site.css` and `landing.js` with a number that is new with every
   publication; the tools ask for `site.css?v=2`. After a change of `site.css` that the tools need, raise that number in
   their sources and build them.
-- The opening is `assets/js/landing.js`: plain WebGL 2, no library. It draws the virus of `assets/models/capsid.bin`
-  60 times and lays a simulated micrograph over it, which a click clears. Place and size of the virus stand in
+- The opening is `assets/js/landing.js`: plain WebGL 2, no library. It draws the unit in `assets/models/capsid.bin`,
+  one sixtieth of the virus, 60 times and lays a simulated micrograph over it, which a click clears. Place and size of the virus stand in
   `site.css` under `.landing canvas`. It must keep working by keyboard, with reduced motion (nothing moves), without
   WebGL (a still picture) and without JavaScript (the menu is open).
 - Look ("Micrograph", chosen by the owner in December 2026): the colours are CSS variables at the top of

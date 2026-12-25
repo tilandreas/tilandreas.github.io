@@ -88,7 +88,8 @@ session that has the repository.
 - **Text:** edit the page's HTML file.
 - **Contact details:** in `_data/contact.yml`, take away the `#` before a line and change the words. Until then About us shows no contact block.
 - **Colours:** edit the variables at the top of `assets/css/site.css`. The FPLC trainer has its own set in `_src/fplc-3d/src/page.html`. The grey
-  also stands in `assets/js/landing.js`, `index.html` and `_layouts/base.html`, and the accent in the pictures: see `_src/pictures/README.md`.
+  also stands in `assets/js/landing.js`, `index.html`, `_layouts/base.html`, `_src/lab-world/src/page.html`, `_src/fplc-3d/build.py` and in the
+  picture `landing-still.webp`. For the accent see `_src/pictures/README.md`.
 - **Pictures:** put the file in `assets/images/`, with a lower-case name and hyphens. The structures are drawn by the scripts in `_src/pictures/`,
   each in two sizes: the second file name ends in `-small`.
 - **Photo of a person:** in `about.html`, put `<img src="assets/images/person-name.jpg" width="800" height="1000" alt="">` in place of the word
