@@ -85,7 +85,7 @@ def standalone(three=''):
     """One file that needs nothing beside it: the site's stylesheet and fonts go in, links to the site become full addresses."""
     css = (repo / 'assets/css/site.css').read_text(encoding='utf-8')
     font = lambda m: 'url(data:font/woff2;base64,' + base64.b64encode((repo / 'assets/fonts' / m[1]).read_bytes()).decode() + ')'
-    put('<link rel="stylesheet" href="../../assets/css/site.css">', '<style>' + re.sub(r'url\(\.\./fonts/([^)]+)\)', font, css) + '</style>')
+    put('<link rel="stylesheet" href="../../assets/css/site.css?v=2">', '<style>' + re.sub(r'url\(\.\./fonts/([^)]+)\)', font, css) + '</style>')
     put('<link rel="icon" href="../../assets/images/favicon.svg" type="image/svg+xml">\n', '')
     put(THREE, three)
     global page

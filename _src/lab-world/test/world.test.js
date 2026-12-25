@@ -65,7 +65,7 @@ for (const s of data.stations) {
 ok(f.objects.filter(o => o.kind.station).length === 5, 'no bench without a station');
 const texts = Object.values(data.talks).concat(data.stations.flatMap(s => [s.short, ...s.text]).concat(data.rooms.flatMap(r => Object.values(r.objects).flatMap(o => o.text || []))));
 for (const t of texts) ok(!/\d/.test(t.replace(/\b3D\b/g, '')), 'a number needs a source or a mark, and these texts have neither: ' + t);
-for (const m of html.matchAll(/(?:href|src)="(\.\.\/[^"#]*)"/g)) { const t = path.join(site, m[1]); ok(fs.existsSync(t.endsWith('/') ? t + 'index.html' : t), 'link leads to a file: ' + m[1]); }
+for (const m of html.matchAll(/(?:href|src)="(\.\.\/[^"#]*)"/g)) { const t = path.join(site, m[1].split('?')[0]); ok(fs.existsSync(t.endsWith('/') ? t + 'index.html' : t), 'link leads to a file: ' + m[1]); }
 ok(!/(?:src|<link[^>]*href)\s*=\s*["']https?:/i.test(html), 'the page loads nothing from another host');
 for (const m of html.matchAll(/https?:\/\/([^"'\s)]+)/g)) ok(m[1].startsWith('doi.org/') || m[1].startsWith('www.w3.org/'), 'the only outside addresses are the sources it cites: ' + m[1]);
 

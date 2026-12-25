@@ -1,0 +1,12 @@
+# The contact details on About us. To fill one in, take away the # at the start of its lines and change the words.
+# What is not filled in is not shown, and with nothing filled in the whole block stays away.
+
+#address: |
+#  Department, University
+#  Street 1, City, Country
+
+#email: name@university.edu
+
+#elsewhere:
+#  - { title: ORCID, url: "https://orcid.org/0000-0000-0000-0000" }
+#  - { title: GitHub, url: "https://github.com/name" }

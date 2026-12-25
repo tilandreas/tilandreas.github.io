@@ -142,6 +142,7 @@
         });
       }
       label(g, lx + lw / 2, 22, 'vector'); label(g, fx + fw / 2, 22, 'your fragment'); label(g, rx + rw / 2, 22, 'vector');
+      label(g, 6, TOP + 6, '5′'); label(g, 6, BOT + 8, '3′'); label(g, W - 6, TOP + 6, '3′'); label(g, W - 6, BOT + 8, '5′');
       if (step === 'ends') {
         if (way === 'restriction') {
           [[fx + 4, C.gold], [fx + fw - 16, C.flame]].forEach(function (q) { g.append(svg('rect', { x: q[0], y: TOP, width: 12, height: 17, fill: q[1], opacity: 0.95 })); });

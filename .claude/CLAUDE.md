@@ -7,15 +7,33 @@ Static site for soerensenlab.com, served by GitHub Pages from the `main` branch 
   root (`index.html`, `research.html`, `virtual-lab.html`, `about.html`) hold only their front matter and
   their own content. Their file names are their web addresses.
 - `_layouts/base.html` is the `<head>` of every page. `_layouts/page.html` adds the header, the title and
-  the footer, and is the default layout; `index.html` uses `base`. The menu is `_data/navigation.yml`, and
-  the contact footer of About us is `_includes/contact.html`.
-- Styles are classes in `assets/css/site.css`, not inline; `assets/css/landing.css` is for `index.html`
-  only. Scripts, fonts, images and the landing video are in the other folders under `assets/`.
-- Look: the colours are CSS variables at the top of `site.css`: `--navy` `#0c2f38`, `--teal` `#0b5a6e`,
-  `--link` `#0b7485`, `--gold` `#e3b341`, `--ink` `#16242e`, `--ink-soft` `#51606b`, `--line` `#cbd5da`,
-  `--footer-text` `#9fb6bc`, and the backgrounds `--bg-white` `#ffffff`, `--bg-pale` `#f4f7f8` and
-  `--bg-mist` `#e7edf0`. Font Outfit, served from this repository. Page titles are uppercase with a short
-  gold rule under them.
+  the footer from `_includes/`, and is the layout of every page but the landing page, which uses `base` alone.
+  The contact block of About us shows what is filled in in `_data/contact.yml`, and nothing while that is empty.
+- The menu is `_data/navigation.yml`. An entry with `landing_only: true`, such as the 3D cell, stands on the
+  landing page alone.
+- What the owner wants (25 December 2026): landing page, Research, Virtual lab and About us as separate pages. The
+  landing page shows no text but "Sørensen lab"; a click brings the menu, with the 3D cell in it. Nothing to drag.
+- Styles are classes in `assets/css/site.css`, not inline, one file for every page. Its fonts, colours and base
+  also serve the tools under `virtual-lab/`; the rest is meant for the pages, so a tool must not use its class names.
+- Browsers keep files for ten minutes. The pages ask for `site.css` and `landing.js` with a number that is new with every
+  publication; the tools ask for `site.css?v=2`. After a change of `site.css` that the tools need, raise that number in
+  their sources and build them. Pictures have no number, so give a new picture a new file name.
+- `404.html` is what a wrong address shows. It appears at any depth, so `root: true` makes its links count from the root.
+- The opening is `assets/js/landing.js`: plain WebGL 2, no library. It draws the unit in `assets/models/capsid.bin`,
+  one sixtieth of the virus, 60 times and lays a simulated micrograph over it, which a click clears. Place and size of the virus stand in
+  `site.css` under `.landing canvas`. It must keep working by keyboard, with reduced motion (nothing moves), without
+  WebGL (a still picture) and without JavaScript (the menu is open).
+- Look ("Micrograph", chosen by the owner in December 2026): the colours are CSS variables at the top of
+  `site.css`: `--grey` `#cfcfcc` under every picture, `--paper` `#f1f1ee` for reading, `--black` `#121311`,
+  `--quiet` `#4a4c49` and one accent, `--accent` `#2f4bff`, for the part being studied. The accent is a field,
+  a line or a focus ring; as text only large, in the menu of the landing page. Font Archivo, served from this
+  repository: headlines wide (119%) and in sentence case. No capitals, bars under titles, round pictures, shadows
+  or gradients. Write `text-decoration-thickness` on its own: Safari before 26.2 drops `underline 3px`.
+- The structures are real entries of the Protein Data Bank, drawn by `_src/pictures/`; read its `README.md`
+  before you change or add one. They are other groups' work and stand in for the lab's own: caption each with
+  "Structure by", its paper and its entry, and never word it as if the lab had solved it. Entry 37YC holds only the
+  variable domains of the antibody fragments. The landing page has no caption, so the last caption of the Research
+  page credits its picture and says that the micrograph is simulated: keep that sentence.
 - Files and folders whose names start with `_` or `.` are not published, and `_config.yml` has no
   `include:` that changes this. That is why sources live under `_src/` and these notes under `.claude/`.
 - A file without front matter is copied to the site as it is. The built pages under `virtual-lab/` depend
@@ -28,8 +46,10 @@ Static site for soerensenlab.com, served by GitHub Pages from the `main` branch 
 
 Practice tools that let students try a technique before they stand at the bench. Each tool is one static
 page under `virtual-lab/`, with its sources under `_src/`. The menu's Virtual lab page is `virtual-lab.html`
-in the root, which is separate from that folder. It lists the tools: one `<div class="resource">`
-per tool, with a link and a short description.
+in the root, which is separate from that folder. It lists the tools: one `<article class="bench">`
+per tool, with a picture (4:3, 1440 by 1080), a link and a short description. The cell in 3D also stands in the menu of
+the landing page, as "3D cell": take a new picture of it (`assets/images/tool-cell-3d.webp`) when its look changes. It has a
+look of its own, dark teal with gold and the font Outfit, which stays in `site.css` and `assets/fonts/` only for that page.
 
 ## Lab world
 
@@ -70,9 +90,10 @@ per tool, with a link and a short description.
 - Lab editor: `python3 build.py --editor` makes a visual editor that is kept as a private artifact titled
   "Lab editor – Sørensen lab". When a message starts with "Changes from the lab editor", save it to a file, run
   `python3 editor/apply.py FILE`, rebuild, run all tests, publish, and update the artifact. See the `README.md`.
-- `virtual-lab.html` links to it and names the stations that are open. So do `diamond` and `notebookNone` in
-  `src/talks.json`, and `src/page.html` ("Where the facts come from") says how many are still being built. Update all of
-  them when one opens: no test does. Not yet tried on a real phone.
+- `virtual-lab.html` links to it, shows a picture of the 3D view (`assets/images/tool-lab-world-3d.webp`) and names the
+  stations that are open. So do `diamond` and `notebookNone` in `src/talks.json`, and `src/page.html` ("Where the facts
+  come from") says how many are still being built. Update all of them when one opens: no test does. Not yet tried on a
+  real phone.
 
 ## FPLC 3D trainer
 
@@ -98,10 +119,10 @@ request, and look at the page in a browser as well (add `shots` to a `walk.py` c
 Never edit `virtual-lab/fplc-3d/index.html` by hand. Change `_src/fplc-3d/src/`, rebuild, and commit the
 sources and the built files together.
 
-The page brings its own header and styles. From the site it uses `assets/css/site.css` (for the font) and
-`assets/images/favicon.svg`; `build.py` holds both paths, so change them there if those files move. Its own
-colour variables come after `site.css` and win over it: here `--teal` is `#0b7485`, which the site calls
-`--link`, and `--deep` is the site's `--navy`.
+The page brings its own header and styles, with the site's look. From the site it uses `assets/css/site.css` (for the
+font) and `assets/images/favicon.svg`; `build.py` holds both paths, so change them there if those files move. It keeps
+its own small set of colour variables, because the version for a Claude artifact is built without `site.css`: when a
+colour of the site changes, change it in `src/page.html` as well.
 
 ### Rules for this trainer
 
@@ -134,6 +155,15 @@ container stand.
 - The module layout follows the manual's example configuration, not the lab's own instrument.
 - An earlier 2D "FPLC run trainer" (a manual run with valves and a chromatogram) exists outside this
   repository. Its model was the basis of the removed `src/engine.js`.
+
+## The cell in 3D
+
+- Page: `virtual-lab/cell-3d/`, written by the build. Sources: `_src/cell-3d/`; read its `README.md`, which also says where
+  the work stands. Listed in `virtual-lab.html`.
+- A realistic animal cell, cut open. Every element has an id in `src/anatomy.js`, a text in `src/words.js` and a place for the
+  camera. It shares `three.min.js` with the FPLC trainer.
+- Commands, from `_src/cell-3d/`: `python3 build.py`, `python3 test/walk.py` with `phone`, `desktop` (each also in halves, `look` and `films`), `nowebgl` and `live`, and
+  `python3 test/shots.py` for pictures. Never edit the built page by hand.
 
 # Skerry Flight
 

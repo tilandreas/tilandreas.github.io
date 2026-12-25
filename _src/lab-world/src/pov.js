@@ -8,6 +8,7 @@
   var T, HIGH = 2.75, EYE = 1.56, WIDE = 0.27, DOOR = 2.15, SPEED = 2.9, TURN = 2.1;
   var PIXELS = 3.6e6, REST = 30000, READING = 5000;   // the most pixels to draw; how long things go on swaying when nobody touches the picture, and beside a text
   var ACCENT = { 'write-up': '#c9a274', 'mol-bio': '#2f9a9b', 'growth': '#e8954a', 'cold-room': '#51a3d1', 'gel-room': '#7a5cd6', 'em-suite': '#4fa36a', 'corridor': '#0c2f38' };
+  var LETTERS = "600 60px Archivo, system-ui, sans-serif";   // on the signs over the doors: the font of the site
   var YAW = { up: 0, left: Math.PI / 2, down: Math.PI, right: -Math.PI / 2 };   // yaw 0 looks up on the map, to -z
 
   function col(c) { return new T.Color(c).convertSRGBToLinear(); }
@@ -123,7 +124,7 @@
     function open(x, y) { var c = floor.cell(x, y); return !!c && c.ch !== '#' && c.ch !== ' '; }
     function roomOf(x, y) { var c = floor.cell(x, y); return (c && c.room) || 'corridor'; }
     var FLOORS = { 'floor-wood': 'wood', 'floor-cold': '#cfe4ee', 'floor-lab': '#e3eaec', 'floor-corridor': '#cdd8dd', 'floor-door': '#b4c2c9' };
-    var windows = [];
+    var windows = [], signs = [];
     function shell() {
       var S = Math.max(screen.width, screen.height) > 1100 ? 96 : 64, x, y, d;   // pixels of the floor picture per square
       var walls = {}, kit = Kit(mats);
@@ -214,7 +215,8 @@
         });
       }
       function sign(words, colour, x, z, s, side, w, h, y) {   // s: which way it looks, up or down the map; side: to the left or the right instead
-        var m = new T.Mesh(new T.PlaneGeometry(w || 1.5, h || 0.3), new T.MeshBasicMaterial({ map: picture(w ? 448 : 640, 128, function (g, w, h) { g.fillStyle = '#7c8f99'; g.fillRect(0, 0, w, h); g.fillStyle = '#fbfcfc'; g.fillRect(4, 4, w - 8, h - 8); g.fillStyle = colour; g.fillRect(4, 4, 34, h - 8); g.fillStyle = '#16242e'; g.font = '500 62px Outfit, system-ui, sans-serif'; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText(words, w / 2 + 17, h / 2 + 4, w - 76); }) }));
+        var plate = function (g, w, h) { g.fillStyle = '#7c8f99'; g.fillRect(0, 0, w, h); g.fillStyle = '#fbfcfc'; g.fillRect(4, 4, w - 8, h - 8); g.fillStyle = colour; g.fillRect(4, 4, 34, h - 8); g.fillStyle = '#121311'; g.font = LETTERS; g.textBaseline = 'middle'; g.textAlign = 'center'; g.fillText(words, w / 2 + 17, h / 2 + 4, w - 76); };
+        var m = new T.Mesh(new T.PlaneGeometry(w || 1.5, h || 0.3), new T.MeshBasicMaterial({ map: picture(w ? 448 : 640, 128, plate) })); signs.push([m.material.map, plate]);
         m.position.set(x, y || 2.46, z); m.rotation.y = side ? side * Math.PI / 2 : s < 0 ? Math.PI : 0; scene.add(m);
       }
 
@@ -346,11 +348,11 @@
     }
     /* Close to a wall one would see nothing but its colour: the eye stays a step behind the student there, as far as there is room. */
     function above(x, z, y) { var c = floor.cell(Math.floor(x), Math.floor(z)), t = c && c.obj && things.filter(function (k) { return k.o === c.obj; })[0]; return !c || c.ch === '#' || c.ch === ' ' || !!t && (t.relief ? t.relief.at(x, z) : t.high) > y; }
-    function room() {
+    function room() {   // how far back the eye wants to be, and how far it can be
       var s = Math.sin(me.yaw), c = Math.cos(me.yaw), l = 0, b = 0;
       while (l < 0.95 && !above(me.x - s * l, me.z - c * l, 1.4)) l += 0.05;
-      while (b < 0.95 - l && !above(me.x + s * (b + 0.25), me.z + c * (b + 0.25), 1.3)) b += 0.05;
-      return b;
+      while (b < 0.7 && !above(me.x + s * (b + 0.25), me.z + c * (b + 0.25), 1.3)) b += 0.05;
+      return [Math.min(0.95 - l, b), b];
     }
     function eye() { return [me.x + Math.sin(me.yaw) * back, me.z + Math.cos(me.yaw) * back]; }
     function step(dt) {
@@ -501,9 +503,9 @@
       marks.forEach(function (m) {
         var q = m.userData.o, is = o.state(q.kind.station), a = (q.x + q.w / 2) * S, b = (q.y + 0.5) * S, r = is === 'next' ? 10 : 7;
         mini.fillStyle = is === 'done' ? '#2f9a63' : is === 'coming' ? '#75868f' : '#e3a51f'; mini.beginPath(); mini.moveTo(a, b - r); mini.lineTo(a + r, b); mini.lineTo(a, b + r); mini.lineTo(a - r, b); mini.fill();
-        if (is === 'next') { mini.strokeStyle = '#0c2f38'; mini.lineWidth = 2; mini.stroke(); }
+        if (is === 'next') { mini.strokeStyle = '#121311'; mini.lineWidth = 2; mini.stroke(); }
       });
-      mini.save(); mini.translate(me.x * S, me.z * S); mini.rotate(-me.yaw); mini.fillStyle = 'rgba(11,90,110,.25)'; mini.beginPath(); mini.moveTo(0, 0); mini.arc(0, 0, 26, -Math.PI / 2 - 0.65, -Math.PI / 2 + 0.65); mini.fill(); mini.fillStyle = '#d9402f'; mini.beginPath(); mini.moveTo(0, -10); mini.lineTo(7, 7); mini.lineTo(0, 3); mini.lineTo(-7, 7); mini.fill(); mini.restore();
+      mini.save(); mini.translate(me.x * S, me.z * S); mini.rotate(-me.yaw); mini.fillStyle = 'rgba(47,75,255,.22)'; mini.beginPath(); mini.moveTo(0, 0); mini.arc(0, 0, 26, -Math.PI / 2 - 0.65, -Math.PI / 2 + 0.65); mini.fill(); mini.fillStyle = '#2f4bff'; mini.beginPath(); mini.moveTo(0, -10); mini.lineTo(7, 7); mini.lineTo(0, 3); mini.lineTo(-7, 7); mini.fill(); mini.restore();
     }
 
     /* ---------- the picture: every frame while something moves, now and then for the diamonds, not at all when out of sight
@@ -534,7 +536,10 @@
       var active = stage ? glide(dt) : step(dt); if (active) stirred = now;   // what is on its way counts as play
       var calm = o.calm(), still = calm || now - stirred > (o.reading() ? READING : rest30);
       if (!still) clock += dt;
-      if (!stage) { var want = room(); if (Math.abs(want - back) > 0.002) { back = calm ? want : near(back, want, 6, dt); active = true; } }
+      if (!stage) {
+        var space = room(); if (Math.abs(space[0] - back) > 0.002) { back = calm ? space[0] : near(back, space[0], 6, dt); active = true; }
+        back = Math.max(0, Math.min(back, space[1]));   // in a quick turn there may be a wall behind already
+      }
       if (cover.x !== cover.tx || cover.y !== cover.ty) {
         cover.x = calm || Math.abs(cover.tx - cover.x) < 0.5 ? cover.tx : near(cover.x, cover.tx, 9, dt); cover.y = calm || Math.abs(cover.ty - cover.y) < 0.5 ? cover.ty : near(cover.y, cover.ty, 9, dt); lens(); active = true;
       }
@@ -564,6 +569,8 @@
     }
 
     shell(); furnish();
+    // the font of the signs may arrive later than the lab
+    if (document.fonts && document.fonts.load) document.fonts.load(LETTERS).then(function () { signs.forEach(function (q) { var c = q[0].image; q[1](c.getContext('2d'), c.width, c.height); q[0].needsUpdate = true; }); wake(); }, function () { /* the letters of the system will do */ });
     scene.traverse(function (m) { if (m.material && m.material.isMeshStandardMaterial) m.material.envMapIntensity = 0.58; });
     gl.shadowMap.autoUpdate = false; gl.shadowMap.needsUpdate = true;   // nothing that casts a shadow moves
     return {
@@ -592,6 +599,7 @@
       push: function (l) { move(-Math.sin(me.yaw) * l, -Math.cos(me.yaw) * l); },
       high: function (q) { return things.filter(function (k) { return k.o === q; })[0].high; },
       drawn: function (px, py) { cam.updateMatrixWorld(); var r = new T.Raycaster(); r.setFromCamera({ x: px * 2 - 1, y: 1 - py * 2 }, cam); var h = r.intersectObjects(scene.children, true).filter(function (k) { return k.object.visible && !k.object.isSprite && !(k.object.material.transparent); })[0]; return h ? [h.point.x, h.point.y, h.point.z] : null; },   // for the tests: what the picture really shows there, exact but slow
+      eye: function () { return [cam.position.x, cam.position.z]; },   // for the tests
       yaw: YAW, info: function () { return { calls: gl.info.render.calls, triangles: gl.info.render.triangles, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures, programs: gl.info.programs.length, frame: gl.info.render.frame }; }
     };
   }

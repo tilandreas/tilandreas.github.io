@@ -194,6 +194,11 @@
               "view": "cell"
             },
             {
+              "t": "Getting the plasmid in is its own method: lithium acetate, single-stranded carrier DNA and PEG, with a heat shock. It is the standard high-efficiency way to transform this organism.",
+              "src": "gietz2007",
+              "view": "cell"
+            },
+            {
               "t": "The switch is the sugar. GAL1 and GAL10 lie head to head, separated by 680 base pairs, and a stretch of about 75 base pairs roughly midway between them turns both of them on when galactose is there.",
               "src": "west1984",
               "view": "switch"
@@ -207,11 +212,6 @@
               "t": "The lab's own route: grow at 30 degrees to an OD600 of 1 to 2, then add sterile galactose to 2 per cent and leave it 16 to 24 hours. Twenty degrees for longer suits targets that tend to aggregate, and membrane proteins.",
               "src": "protocols",
               "view": "course"
-            },
-            {
-              "t": "Getting the plasmid in is its own method: lithium acetate, single-stranded carrier DNA and PEG, with a heat shock. It is the standard high-efficiency way to transform this organism.",
-              "src": "gietz2007",
-              "view": "fate"
             },
             {
               "t": "Getting the protein out takes force, because of the cell wall. Bead-beating with glass beads in short bursts with ice in between, or a cryomill; a sonicator alone will not do it.",
@@ -589,7 +589,7 @@
           "host": "E. coli",
           "name": "Smaller bands below the right one",
           "view": "gel",
-          "gel": "-SS-",
+          "gel": "-BS-",
           "text": [
             {
               "t": "A band at the right size with a staircase of shorter ones under it. Proteases are cutting your protein, usually after the cells are broken rather than before.",

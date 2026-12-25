@@ -27,7 +27,7 @@
       var top = by - FH + 1;
       for (var j = 0; j < FH; j++) {
         var w = halfWidth(j), y = top + j, off = Math.round(lean * (FH - j) / FH * 6);
-        var liquid = j >= FH - Math.max(2, Math.round(level * 7));   // a flask is never filled more than about a fifth
+        var liquid = j >= FH - Math.max(1, Math.round(level * 3));   // the lowest row is the glass; two more are about a fifth of the flask, and it is never filled further
         var body = liquid ? [C.glass, C.mist, C.agar, C.agar][cloud] : C.navy;   // clear medium, then cloudier and browner
         for (var i = -w; i <= w; i++) {
           var edge = i <= -w || i >= w || j === FH - 1 || j === 0;
@@ -39,7 +39,7 @@
         }
         if (j > 1 && j < 6) dot(cx + off - w + 1, y, C.white);   // the highlight down the neck
       }
-      if (done.grow && level > 0.5) for (var f = 0; f < 3; f++) dot(cx + Math.round(lean * 3) - 6 + f * 6, by - 6, C.gold);   // induced
+      if (done.grow && level > 0.5) for (var f = 0; f < 3; f++) dot(cx + Math.round(lean * 3) - 6 + f * 6, by - 2, C.gold);   // induced
     }
     /* The harvest tube. Once it has been spun, the cells are a pellet at the bottom of it. */
     function tube(cx, by, filled, caught) {
@@ -268,7 +268,7 @@
         lanes.forEach(function (n, i) {
           var x = 70 + i * 44;
           [21, 33, 52].forEach(function (y) { g.append(svg('rect', { x: x, y: y, width: 30, height: 3, fill: C.steel, opacity: 0.6 })); });
-          if (i >= 1) g.append(svg('rect', { x: x, y: 41, width: 30, height: 6, fill: i === 3 ? C.steel : C.gold }));
+          if (i >= 1) g.append(svg('rect', { x: x, y: 41, width: 30, height: i === 3 ? 3 : 6, fill: C.gold, opacity: i === 3 ? 0.6 : 1 }));   // a little of it always ends up in the pellet
           label(g, x + 15, 80, n);
         });
         label(g, 150, 10, 'your band, in gold');

@@ -3,18 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+{%- if page.root %}{% comment %} The page for wrong addresses is shown at any depth, so its links and files count from the root. {% endcomment %}
+<base href="/">
+{%- endif %}
 <title>{% if page.title %}{{ page.title }} – {% endif %}{{ site.title }}</title>
 {%- if page.description %}
 <meta name="description" content="{{ page.description | escape }}">
 {%- endif %}
+<meta name="theme-color" content="#cfcfcc">
 <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css">
-{%- if page.stylesheet %}
-<link rel="stylesheet" href="{{ page.stylesheet }}">
-{%- endif %}
+<link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+{%- comment %} The number is new with every publication: browsers keep files for ten minutes, and nobody should see a new page with old styles. {% endcomment %}
+<link rel="stylesheet" href="assets/css/site.css?v={{ site.time | date: "%s" }}">
 </head>
-<body>
+<body class="site">
 {{ content }}
 </body>
 </html>

@@ -107,7 +107,7 @@
     for (i = 0; i <= n; i++) { v.push(S.uv(i / 160 * S.total)); max = Math.max(max, v[i]); }
     g.strokeStyle = '#c3ced4'; g.lineWidth = 1; g.beginPath(); g.moveTo(px, py + 0.5); g.lineTo(px + pw, py + 0.5); g.stroke();
     g.strokeStyle = INK; g.lineWidth = 2; g.beginPath(); v.forEach(function (u, j) { g[j ? 'lineTo' : 'moveTo'](px + j / 160 * pw, py - u / Math.max(17, max * 1.15) * ph); }); g.stroke();
-    g.fillStyle = SOFT; g.font = '13px Outfit, system-ui, sans-serif'; g.textAlign = 'left'; g.fillText('UV after the column, against volume', px, py - ph - 4);
+    g.fillStyle = SOFT; g.font = '13px Archivo, system-ui, sans-serif'; g.textAlign = 'left'; g.fillText('UV after the column, against volume', px, py - ph - 4);
     /* the name of a peak, once most of it is out */
     g.textAlign = 'center';
     KINDS[S.kind].feed.forEach(function (f) {

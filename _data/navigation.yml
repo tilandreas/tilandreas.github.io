@@ -1,4 +1,5 @@
-# The menu, on the landing page and at the top of every other page.
+# The menu. The landing page shows every entry; the header and the footer of the other pages leave out the ones marked "landing_only".
 - { title: Research, url: research.html }
 - { title: Virtual lab, url: virtual-lab.html }
+- { title: 3D cell, url: virtual-lab/cell-3d/, landing_only: true }
 - { title: About us, url: about.html }

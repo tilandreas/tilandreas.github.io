@@ -41,8 +41,8 @@ are generic machines of a type, as in the FPLC trainer.
   the guide. Machines the lab did not supply are drawn to match.
 - Pixel art is kept as text in `_src/lab-world/art/`, palette characters per pixel, so every pixel is reviewable
   in a diff. Up to sixty-two colours, listed in `palette.txt`.
-- The banner of the site stays at the top, and the lab fills the rest of the window. The page title and its gold rule
-  show while it loads, and on the plain page of a browser that cannot draw.
+- Header, type and colours follow the site. The lab fills the window under the header; the page title shows while it loads,
+  and on the plain page of a browser that cannot draw.
 
 ## Controls
 
@@ -243,8 +243,8 @@ The rules already in `.claude/CLAUDE.md` for the FPLC trainer apply unchanged to
   `include:`, so `_src/` and `.claude/` stay off the published site. And the built page carries no front
   matter, so Jekyll copies it verbatim as a static file rather than wrapping it in the page layout,
   which is what a full-width canvas needs; it links `assets/css/site.css` and
-  `assets/images/favicon.svg` and sets its own header so the site's sticky header does not fight the
-  world.
+  `assets/images/favicon.svg` and sets its own header, lower than the site's and in one row, so that as much
+  as possible is left for the lab.
 - The lab in 3D is WebGL, through three.js; the map, and the benches without 3D, are Canvas 2D. The dialogue, tour and
   quiz are DOM. The map is drawn when something moves. The 3D view is drawn while somebody plays and comes to rest by itself.
 - The map is data: a tile grid, a collision layer and a list of talkable objects, in one file per room,
@@ -289,8 +289,8 @@ from any published game, and `virtual-lab.html` links to it.
 | 3 | The lab editor, and the link from `virtual-lab.html` | merged, live |
 | 4 | The supplied sprite style, and the cloning bench | merged, live |
 | 5 | Protein expression station | merged, live |
-| 6 | The lab in 3D (`src/pov.js`, `src/models.js`), with the map as the second view | on a branch, for the lab to try |
-| 6b | The lab fills the window, and the two benches in 3D (`src/plasmid3d.js`, `src/flask3d.js`) | on the same branch |
+| 6 | The lab in 3D (`src/pov.js`, `src/models.js`), with the map as the second view | merged, live |
+| 6b | The lab fills the window, and the two benches in 3D (`src/plasmid3d.js`, `src/flask3d.js`) | merged, live |
 | 7 | SDS-PAGE station | to do |
 | 8 | Cryo-EM station | to do |
 
@@ -320,20 +320,22 @@ without the lab's say-so.
 Where things stand on 25 December 2026, at the end of the session that made the lab fill the window and put the two
 benches into 3D.
 
-- **`main` is live** and carries the lab world with the first look, the cloning bench, the protein expression
+- **`main` is live** and carries the lab world in 3D over the whole window, the cloning bench, the protein expression
   bench, the FPLC trainer and the editor.
 - **The protein expression station is merged and live**, published on 24 December 2026, with the bench
   machinery split out into `src/bench.js`. All tests pass; nobody has looked at it on a phone.
 - The lab keeps two private pages of its own, updated by hand from this repository with the artifact tools:
   the **lab world preview** (`325fa3a9-567d-423f-822b-4f810e4b8a4d`, built by `python3 build.py --preview`) and
   the **lab editor** (`c8593b31-2c9d-4de3-b6bc-e6fbf622607d`, built by `python3 build.py --editor`). Update both
-  after a change, so the lab can try it before it goes live. Both were updated with the expression station.
+  after a change, so the lab can try it before it goes live. Both were updated with the lab in 3D.
+- **The new look of the site** (25 December 2026) is in the page and in the editor: header, title, type, colours,
+  buttons and cards. The texts, the art and what the diagrams show are the same.
 
-- **The 3D view, the lab that fills the window and the two benches in 3D** were built on 25 December 2026 on a branch and
-  are not merged. They have a preview page of their own, "Lab world 3D – preview", so the two pages above still show the
-  lab as it is live. Update them once it is merged. All of it has been seen only in headless Chrome without a graphics
-  card. On a real phone, look at: speed, the thumb controls together with looking around, Android's Back button (it should
-  close a text or a bench first), and an iPad, where Full screen only takes the banner away on purpose.
+- **The 3D view, the lab that fills the window and the two benches in 3D** were built and went live on 25 December 2026,
+  in the new look of the site. The lab tried them on a page of their own, "Lab world 3D – preview"
+  (`245bb677-a512-45b8-a81f-8e3255ae7c81`), which is no longer needed. The tests have seen all of it only in headless Chrome
+  without a graphics card. On a real phone, look at: speed, the thumb controls together with looking around, Android's Back
+  button (it should close a text or a bench first), and an iPad, where Full screen only takes the banner away on purpose.
 
 ### Starting a session on this
 

@@ -116,7 +116,12 @@ with sync_playwright() as pw:
             place(15, 21, 'up'); p.keyboard.down('ArrowLeft'); p.wait_for_timeout(5600); p.keyboard.up('ArrowLeft'); js(f"LabWorld.pov().face({find('o.kind.station === ' + repr('cloning'))})"); still()
             js("document.getElementById('act').click()"); still(); a = js("LabWorld.pov().info().frame"); p.wait_for_timeout(1500); e = js("LabWorld.pov().info().frame"); ok(p.locator('#battle').is_visible() and e - a >= 3, 'the scene at a bench moves after a long walk', e - a); p.keyboard.press('Escape'); still(); js("LabWorld.close()")
         # ---------- a wall: one is told, and sees more of it than its colour
-        place(18, 28, 'right'); p.locator('#world').focus(); p.keyboard.down('ArrowUp'); p.wait_for_timeout(300 if calm else 2200); ok('No way through' in (label() or ''), 'the picture says that there is no way through', label()); p.keyboard.up('ArrowUp'); still()
+        place(19, 29, 'right'); p.locator('#world').focus(); p.keyboard.down('ArrowUp'); p.wait_for_timeout(1800 if calm else 2200); ok('No way through' in (label() or ''), 'the picture says that there is no way through', label()); p.keyboard.up('ArrowUp'); still()
+        inside = []
+        for x, y, d in ((19, 29, 'right'), (11, 19, 'left'), (29, 9, 'right'), (1, 21, 'left'), (14, 14, 'down')):   # with the nose to a wall, and then round in one go: the eye must not stay behind in the wall
+            place(x, y, d); js("LabWorld.pov().push(0.6)"); js("LabWorld.pov().turnBy(0, 0)"); p.wait_for_timeout(900)
+            inside += js("(async () => { const P = LabWorld.pov(), F = LabWorld.floor, out = []; P.turnBy(Math.PI, 0); for (let i = 0; i < 5; i++) { await new Promise(requestAnimationFrame); await new Promise(requestAnimationFrame); const e = P.eye(); if (!F.walkable(Math.floor(e[0]), Math.floor(e[1]))) out.push(e.map(v => +v.toFixed(2))); } return out; })()")
+        ok(inside == [], 'the eye is never inside a wall, not even in a quick turn', inside)
         p.locator('#flip').click(); p.wait_for_timeout(100); place(12, 19, 'up'); place(11, 19, 'left'); p.locator('#flip').click(); p.wait_for_timeout(200); d = js("LabWorld.pov().direction()"); ok(d != 'left', 'the 3D view does not open on a wall', d)
         # ---------- on the map: no label during a walk, and the keys belong to what a click has opened
         p.locator('#flip').click(); p.wait_for_timeout(150); place(15, 21, 'up'); ok(label() == 'Cloning bench', 'the map names what is beside the student', label())

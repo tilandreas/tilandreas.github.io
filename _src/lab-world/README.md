@@ -32,6 +32,9 @@ does not publish. `PLAN.md` says what the lab world is, what it is not, and what
 - `src/world.js`: what is where, what you can walk on, shortest paths. No page access, so it runs in Node.
 - `src/app.js`: drawing the map, walking, talking, the station list, the line that says what to do next, full
   screen, and the switch between the two views. `src/page.html`: markup and styles, for both layouts.
+  Colours, font (Archivo) and side margins come from the site's `assets/css/site.css`, which the page loads first:
+  change them there. The accent colour is only for what is live or chosen, and for the focus. `site.css` also styles
+  class names of its own, such as `.left` and `.bench`: do not use those here or in the editor.
 - `src/pov.js`: the lab in 3D through the student's eyes: the building from `world.js`, the light, the camera, walking,
   what is ahead and what is under a tap. It knows no texts; `app.js` asks it and does the rest. A tap follows the line of
   sight over the real heights of the furniture (`Relief`), so that a tap between two machines goes to what one sees there.
