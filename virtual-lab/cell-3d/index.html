@@ -8,8 +8,8 @@
 <link rel="icon" href="../../assets/images/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="../../assets/css/site.css">
 <style>
-/* The model fills the window. On it lie a header, a card and a row of tools: the card to the right on a wide screen, and
-   along the bottom on a phone. */
+/* The model fills the window. On it lie a header, a row of tools, a list of the parts that opens on request, and one speech
+   bubble that points at the chosen part. */
 :root { color-scheme: dark; --deep: #071d23; --card: rgba(9, 38, 46, .93); --edge: rgba(170, 215, 222, .2); --text: #eef5f5; --soft: #b3cacf; --gold: #e3b341; }
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
@@ -27,43 +27,40 @@ header > * { pointer-events: auto; }
 a.brand:hover { color: var(--text); }
 h1 { margin: 0; padding: 0; font-size: 21px; font-weight: 600; line-height: 1.2; letter-spacing: 0; text-transform: none; color: var(--text); }
 h1::after { content: none; }
-#card { position: fixed; top: 66px; right: 18px; width: 356px; max-height: calc(100% - 84px); overflow-y: auto; background: var(--card); border: 1px solid var(--edge); border-radius: 14px; padding: 20px 22px; overscroll-behavior: contain; }
-#card h2 { margin: 0 0 8px; font-size: 25px; line-height: 1.15; font-weight: 600; letter-spacing: 0; text-transform: none; color: var(--text); outline: none; }
-#card h3 { margin: 16px 0 6px; font-size: 14px; font-weight: 500; color: var(--soft); letter-spacing: 0; text-transform: none; }
-#card p { margin: 0 0 10px; max-width: none; color: var(--text); }
-#card p.see { color: var(--soft); }
-#card p b { font-weight: 500; color: var(--gold); }
+/* what a part does, in a bubble that points at it */
+#bubble { position: fixed; left: 0; top: 0; width: max-content; max-width: min(290px, calc(100vw - 24px)); padding: 13px 46px 15px 18px; border-radius: 18px; background: #f7fbfb; color: #10262c; box-shadow: 0 10px 34px rgba(2, 14, 18, .45); }
+#bubble h2 { margin: 0 0 3px; font-size: 19px; line-height: 1.2; font-weight: 600; letter-spacing: 0; text-transform: none; color: #0c2f38; outline: none; }
+#bubble h2::after { content: none; }
+#bubble p { margin: 0; font-size: 16px; line-height: 1.4; color: #2b434a; max-width: none; }
+#bubble i { position: absolute; width: 20px; height: 20px; margin: -10px; background: #f7fbfb; border-radius: 3px; transform: rotate(45deg); }
+#bubble > * { position: relative; } #bubble > i { position: absolute; z-index: -1; } #bubble { isolation: isolate; }
+#bubble button { position: absolute; right: 4px; top: 4px; width: 40px; height: 40px; border-radius: 20px; font-size: 22px; line-height: 1; color: #51606b; }
+#bubble button:hover { color: #10262c; background: #e3ecee; }
+#bubble.pop { animation: pop .28s cubic-bezier(.3, 1.5, .6, 1); }
+@keyframes pop { from { opacity: 0; scale: .82; } }
+@media (prefers-reduced-motion: reduce) { #bubble.pop { animation: none; } }
+#list { position: fixed; left: 18px; bottom: 70px; width: min(430px, calc(100vw - 20px)); max-height: calc(100% - 140px); overflow-y: auto; overscroll-behavior: contain; background: var(--card); border: 1px solid var(--edge); border-radius: 14px; padding: 16px; }
+#list p { margin: 14px 0 0; font-size: 14px; line-height: 1.45; color: var(--soft); max-width: none; }
 .chips { display: flex; flex-wrap: wrap; gap: 7px; }
 .chip { min-height: 38px; padding: 6px 13px; border: 1px solid var(--edge); border-radius: 19px; font-size: 15px; text-align: left; line-height: 1.25; }
 .chip:hover { background: rgba(170, 215, 222, .14); }
-.nav { display: flex; gap: 8px; margin-top: 16px; }
-.btn { min-height: 42px; padding: 8px 15px; border: 1px solid var(--edge); border-radius: 9px; font-size: 15px; line-height: 1.2; }
-.btn:hover { background: rgba(170, 215, 222, .14); }
-.btn.main { flex: 1; background: var(--gold); border-color: var(--gold); color: #182226; font-weight: 500; }
-.btn.main:hover { background: #efc35a; }
-details { margin-top: 18px; border-top: 1px solid var(--edge); padding-top: 12px; color: var(--soft); font-size: 15px; }
-summary { cursor: pointer; min-height: 28px; }
-#card details p { color: var(--soft); margin: 8px 0 0; }
+.chip[aria-current] { border-color: var(--gold); }
 #tools { position: fixed; left: 18px; bottom: 18px; display: flex; flex-wrap: wrap; gap: 8px; }
 #tools button { min-height: 42px; min-width: 42px; padding: 8px 14px; border: 1px solid var(--edge); border-radius: 9px; background: var(--card); font-size: 15px; line-height: 1.2; }
 #tools button:hover { background: #14505e; }
-#tools button[aria-pressed=true] { border-color: var(--gold); }
+#tools button[aria-expanded=true], #tools button[aria-pressed=true] { border-color: var(--gold); }
 #labels { position: fixed; inset: 0; pointer-events: none; overflow: hidden; }
 #labels span { position: absolute; left: 0; top: 0; padding: 4px 9px 5px; border-radius: 7px; background: rgba(5, 24, 30, .74); font-size: 14px; line-height: 1.2; white-space: nowrap; }
 #labels span::after { content: ''; position: absolute; left: 50%; top: 100%; width: 1px; height: 15px; background: rgba(238, 245, 245, .75); }
-#tip { position: fixed; left: 0; top: 0; padding: 4px 10px; border-radius: 7px; background: #eef5f5; color: #10262c; font-size: 14px; font-weight: 500; pointer-events: none; white-space: nowrap; }
 #load, #fail { position: fixed; inset: 0; display: grid; place-content: center; text-align: center; padding: 24px; pointer-events: none; }
 #fail { place-content: start center; padding-top: 110px; }
 [hidden] { display: none !important; }
 @media (max-width: 820px) {
   header { padding: 11px 14px 26px; gap: 10px; } h1 { font-size: 18px; } .brand { font-size: 14px; }
-  #card { top: auto; right: 0; left: 0; bottom: 0; width: auto; max-height: none; height: 41%; border-radius: 16px 16px 0 0; border-width: 1px 0 0; padding: 15px 16px 22px; }
-  #card h2 { font-size: 22px; }
-  #tools { left: 10px; right: 10px; bottom: calc(41% + 9px); gap: 6px; } #tools button { padding: 6px 11px; min-height: 40px; min-width: 40px; font-size: 14px; }
+  #tools { left: 10px; right: 10px; bottom: 12px; gap: 6px; } #tools button { padding: 6px 9px; min-height: 42px; min-width: 40px; font-size: 14px; } #list { left: 10px; bottom: 62px; }
   #tIn, #tOut { display: none; }
   #labels span { font-size: 13px; padding: 3px 7px 4px; }
 }
-@media (max-height: 520px) and (min-width: 600px) { #card { top: 0; right: 0; left: auto; bottom: 0; width: 300px; height: auto; max-height: none; border-radius: 0; } #tools { bottom: 10px; right: 310px; } }
 </style>
 </head>
 <body>
@@ -71,17 +68,18 @@ summary { cursor: pointer; min-height: 28px; }
 <div id="labels" aria-hidden="true"></div>
 <header><a class="brand" href="../../index.html">Sørensen lab</a><h1>The cell in 3D</h1></header>
 <div id="load"><p>Building the cell…</p></div>
-<div id="fail" hidden><p>The 3D view cannot start in this browser. You can still read about every part in the list.</p></div>
+<div id="fail" hidden><p>The 3D view cannot start in this browser. You can still read about every part.</p></div>
 <div id="tools" role="group" aria-label="View">
+<button type="button" id="tList" aria-expanded="false" aria-controls="list">Parts</button>
 <button type="button" id="tHome">Whole cell</button>
 <button type="button" id="tOpen" aria-pressed="true">Cut open</button>
-<button type="button" id="tNames" aria-pressed="true">Names</button>
+<button type="button" id="tNames" aria-pressed="false">Names</button>
 <button type="button" id="tMove" aria-pressed="true">Motion</button>
 <button type="button" id="tIn" aria-label="Zoom in">+</button>
 <button type="button" id="tOut" aria-label="Zoom out">−</button>
 </div>
-<section id="card" aria-label="About the cell"></section>
-<div id="tip" hidden></div>
+<div id="list" role="group" aria-label="Parts of the cell" hidden></div>
+<section id="bubble" aria-label="About this part" hidden></section>
 <script src="../fplc-3d/three.min.js"></script>
 <script>
 /* The cell in 3D: the shape tools. Noise, surfaces from a formula, tubes, flat sacs and scattered copies.
@@ -690,8 +688,9 @@ summary { cursor: pointer; min-height: 28px; }
       if (to.turn !== undefined) { while (to.turn - cam.turn > Math.PI) to.turn -= 2 * Math.PI; while (to.turn - cam.turn < -Math.PI) to.turn += 2 * Math.PI; }
       if (!ms) { for (var k in to) cam[k] = to[k]; goal = null; } else { goal = { from: { x: cam.x, y: cam.y, z: cam.z, d: cam.d, turn: cam.turn, tilt: cam.tilt }, to: to, t: 0, ms: ms }; } dirty = true;
     }
-    this.home = function (ms, d) { fly({ x: 0, y: -0.9, z: 0.2, d: reach(small ? 10 : 11.3, 7.6) * (d || 1), turn: 0.3, tilt: 0.9 }, ms); };
+    this.home = function (ms, d) { fly({ x: 0, y: -0.9, z: 0.2, d: reach(small ? 10 : 11.3, 7.6) * (d || 1), turn: 0.3, tilt: free && free.h > free.w * 1.2 ? 0.66 : 0.9 }, ms); };
     this.go = function (id, ms) { var a = cell.anchors[id]; if (a) fly({ x: a.p.x, y: a.p.y, z: a.p.z, d: reach(a.r, a.r), turn: a.turn, tilt: a.tilt }, ms); };
+    this.busy = function () { return !!goal && goal.to.turn !== undefined; };
     this.zoom = function (k) { fly({ d: cam.d * k }, 260); };
     this.pick = function (id) { picked = id; dirty = true; };
     this.open = function (yes, now) { openGoal = yes ? 1 : 0; if (now) shared.uOpen.value = openGoal; dirty = true; };
@@ -723,7 +722,7 @@ summary { cursor: pointer; min-height: 28px; }
     var pv = new T.Vector3();
     this.screen = function (id) {
       var a = cell.anchors[id]; if (!a) return null; pv.copy(a.p).project(camera);
-      return Math.abs(pv.z) > 1 ? null : { x: (pv.x + 1) / 2 * size.w, y: (1 - pv.y) / 2 * size.h };
+      return Math.abs(pv.z) > 1 ? null : { x: (pv.x + 1) / 2 * size.w, y: (1 - pv.y) / 2 * size.h, r: a.r * size.h / 2 / lens() / cam.d };
     };
 
     /* ---------------------------------------------------------------- fingers, mouse and wheel */
@@ -797,94 +796,86 @@ summary { cursor: pointer; min-height: 28px; }
 
 </script>
 <script>
-/* The cell in 3D: the words. name: what it is called. text: what it does. see: what to look for in the model. know: one thing
-   more. General textbook cell biology, without numbers. No page access. */
+/* The cell in 3D: the words. For each part its name and one short sentence on what it does; the model should do the rest.
+   General textbook cell biology, without numbers. The order here is the order of the list. No page access. */
 (function (root) {
   'use strict';
   var WORDS = {
-    membrane: { name: 'Plasma membrane', group: 'Border', text: 'The border of the cell. It is a thin double layer of lipids with proteins in it. It keeps the contents in, and its proteins decide what may pass and which signals the cell can hear.',
-      see: 'Look at the cut edge. The two rows of beads are the heads of the lipids, which face the water on both sides. Their tails meet in the middle.', know: 'The small folds on the outside are microvilli. They give the cell more surface.' },
-    nucleus: { name: 'Nucleus', group: 'Nucleus', text: 'The place where the cell keeps its DNA. Genes are copied into RNA here, and the RNA is made ready before it leaves.',
-      see: 'One piece is taken out so that you can look in. The cut edge shows that the envelope is two membranes with a narrow gap between them.', know: 'The outer membrane of the nucleus continues into the endoplasmic reticulum.' },
-    pore: { name: 'Nuclear pores', group: 'Nucleus', text: 'The gates of the nucleus. Small molecules drift through. Large ones, such as proteins and messenger RNA, need transport proteins that take them across.',
-      see: 'Each ring in the envelope is one pore. A real pore is a large protein complex with eightfold symmetry.' },
-    chromatin: { name: 'Chromatin', group: 'Nucleus', text: 'DNA wound around proteins called histones. This packs very long DNA into a small nucleus, and it helps decide which genes can be read.',
-      see: 'Every tangle in its own colour is one chromosome. Between cell divisions, each chromosome keeps mostly to a region of its own.', know: 'The well-known X shape only appears when a cell gets ready to divide.' },
-    nucleolus: { name: 'Nucleolus', group: 'Nucleus', text: 'The ribosome workshop. Ribosomal RNA is made here and put together with proteins into the two parts of the ribosome.',
-      see: 'The dense, round body inside the nucleus. No membrane surrounds it.' },
-    rer: { name: 'Rough endoplasmic reticulum', group: 'Making and shipping', text: 'Flat membrane sacs where ribosomes make the proteins that will be sent out of the cell, put into membranes or delivered to certain organelles. The new proteins fold inside the sacs.',
-      see: 'The sheets curve around the nucleus. The grains on them are ribosomes, and they are what makes it “rough”.' },
-    ser: { name: 'Smooth endoplasmic reticulum', group: 'Making and shipping', text: 'A net of thin tubes without ribosomes. It makes lipids, stores calcium and, in liver cells, helps to break down drugs and other foreign substances.',
-      see: 'Follow the tubes. They branch and meet again, and they form one connected space.' },
-    golgi: { name: 'Golgi apparatus', group: 'Making and shipping', text: 'The sorting office. Proteins and lipids arrive from the endoplasmic reticulum, are modified on their way through the stack, and leave in vesicles for the right address.',
-      see: 'A stack of curved sacs. They change colour from the side where the cargo arrives (cis) to the side where it leaves (trans).' },
-    vesicle: { name: 'Transport vesicles', group: 'Making and shipping', text: 'Small membrane bubbles that carry cargo from one place to another. A vesicle buds off from one membrane and fuses with the next.',
-      see: 'Some of them travel along the microtubules. In a real cell, motor proteins pull them.' },
-    ribosome: { name: 'Free ribosomes', group: 'Making and shipping', text: 'Ribosomes read messenger RNA and build proteins from amino acids. The free ones mostly make proteins that work in the cytosol, the nucleus or the mitochondria.',
-      see: 'Some sit together in a small spiral. These are reading the same messenger RNA, the thin thread, one behind the other.', know: 'Free and bound ribosomes are the same machines. The protein being made decides where the ribosome goes.' },
-    mito: { name: 'Mitochondria', group: 'Energy and recycling', text: 'They turn the energy in food into ATP, the energy carrier that the cell uses for most of its work.',
-      see: 'Some are cut open. The inner membrane is folded into cristae, which make room for more of the proteins that produce ATP.', know: 'Mitochondria have a small amount of DNA of their own.' },
-    lysosome: { name: 'Lysosomes', group: 'Energy and recycling', text: 'The recycling stations. Enzymes in an acidic interior break down worn-out cell parts and material taken in from outside. The building blocks can be used again.',
-      see: 'You can look through the membrane at material that is being broken down.' },
-    peroxisome: { name: 'Peroxisomes', group: 'Energy and recycling', text: 'Small organelles that break down certain fatty acids. This makes hydrogen peroxide, which the enzyme catalase then renders harmless.',
-      see: 'Small, round and grainy, with one membrane.' },
-    endosome: { name: 'Endosomes', group: 'Energy and recycling', text: 'The reception for what the cell takes in. Here the material is sorted: some goes back to the surface and some goes on to the lysosomes.',
-      see: 'The small bubbles inside form when the membrane of the endosome buds inwards.' },
-    lipid: { name: 'Lipid droplets', group: 'Energy and recycling', text: 'Stores of fat. The cell uses them for energy or as material for new membranes.',
-      see: 'Smooth, shiny balls. They are covered by a single layer of lipids, not by a double membrane.' },
-    centrosome: { name: 'Centrosome', group: 'Skeleton and filling', text: 'The main starting point of the microtubules in many animal cells. Before a division it is copied, and the two copies organise the spindle that separates the chromosomes.',
-      see: 'Two small barrels, the centrioles, stand at right angles. Each is built from nine groups of three tubes.' },
-    microtubule: { name: 'Microtubules', group: 'Skeleton and filling', text: 'Hollow tubes of the protein tubulin. They are the roads of the cell: motor proteins carry vesicles and organelles along them.',
-      see: 'They run out from the centrosome towards the border of the cell.' },
-    actin: { name: 'Actin filaments', group: 'Skeleton and filling', text: 'Thin threads that give the cell its shape and let it move. They are constantly built up at one end and taken apart at the other.',
-      see: 'They form a dense mesh right under the plasma membrane.' },
-    filament: { name: 'Intermediate filaments', group: 'Skeleton and filling', text: 'Tough, rope-like threads that help the cell to withstand pulling and pushing.',
-      see: 'They run from the surface of the nucleus out into the cell.' },
-    cytosol: { name: 'Cytosol', group: 'Skeleton and filling', text: 'The fluid between the organelles. It is water with salts, small molecules and a great many proteins. Much of the chemistry of the cell happens here.',
-      see: 'Only a few specks are drawn. A real cell is far more crowded, and you would not be able to see through it.' }
+    nucleus: { name: 'Nucleus', text: 'Keeps the DNA, where genes are copied into RNA.' },
+    chromatin: { name: 'Chromatin', text: 'DNA wound around proteins, so that it fits in the nucleus.' },
+    nucleolus: { name: 'Nucleolus', text: 'Makes the parts of ribosomes.' },
+    pore: { name: 'Nuclear pores', text: 'Gates that control what goes in and out of the nucleus.' },
+    rer: { name: 'Rough endoplasmic reticulum', text: 'Makes and folds proteins for export and for membranes.' },
+    ser: { name: 'Smooth endoplasmic reticulum', text: 'Makes lipids and stores calcium.' },
+    ribosome: { name: 'Free ribosomes', text: 'Read messenger RNA and build proteins.' },
+    golgi: { name: 'Golgi apparatus', text: 'Modifies proteins, sorts them and sends them on.' },
+    vesicle: { name: 'Transport vesicles', text: 'Carry cargo from one membrane to another.' },
+    mito: { name: 'Mitochondria', text: 'Turn the energy in food into ATP.' },
+    lysosome: { name: 'Lysosomes', text: 'Break down worn-out parts, so they can be used again.' },
+    peroxisome: { name: 'Peroxisomes', text: 'Break down certain fatty acids.' },
+    endosome: { name: 'Endosomes', text: 'Sort what the cell takes in.' },
+    lipid: { name: 'Lipid droplets', text: 'Store fat.' },
+    membrane: { name: 'Plasma membrane', text: 'The border of the cell. It controls what passes.' },
+    centrosome: { name: 'Centrosome', text: 'The starting point of the microtubules.' },
+    microtubule: { name: 'Microtubules', text: 'Roads for the transport of vesicles and organelles.' },
+    actin: { name: 'Actin filaments', text: 'Give the cell its shape and let it move.' },
+    filament: { name: 'Intermediate filaments', text: 'Make the cell strong against pulling.' },
+    cytosol: { name: 'Cytosol', text: 'The crowded fluid between the organelles.' }
   };
-  var NOTE = ['This is a model of a typical animal cell, not of one particular cell type.',
-    'Small things are drawn much too large. At true size, ribosomes, pores, membranes and filaments would be too small to see in this view.',
-    'The colours are chosen to tell the parts apart. Most organelles have little colour of their own. The shapes, numbers and places are illustrative.',
-    'The texts are general textbook knowledge. The sources will be listed here before the page opens to students.'];
+  var NOTE = 'A typical animal cell. Small things are drawn much too large, and colours, shapes and numbers are illustrative. The texts are general textbook knowledge; sources will be added.';
   root.Words = { WORDS: WORDS, NOTE: NOTE };
 })(typeof self !== 'undefined' ? self : this);
 
 </script>
 <script>
-/* The cell in 3D: the page around the model. The card, the names on the model, the tools and the address. */
+/* The cell in 3D: the page around the model. The speech bubble, the names on the model, the list, the tools and the address. */
 (function () {
   'use strict';
-  var WORDS = window.Words.WORDS, IDS = Object.keys(WORDS), view = null, sel = null, names = true, open = true, calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches, moving = !calm;
+  var WORDS = window.Words.WORDS, IDS = Object.keys(WORDS), view = null, sel = null, names = false, open = true, calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches, moving = !calm;
   var MAIN = ['nucleus', 'mito', 'golgi', 'rer', 'ser', 'membrane', 'nucleolus', 'chromatin', 'lysosome', 'centrosome', 'peroxisome', 'lipid', 'endosome', 'vesicle', 'microtubule'];
   function $(id) { return document.getElementById(id); }
   function el(tag, text, cls, fn) { var e = document.createElement(tag); if (text) e.textContent = text; if (cls) e.className = cls; if (fn) { e.type = 'button'; e.addEventListener('click', fn); } return e; }
-  function fail() { $('load').hidden = true; $('fail').hidden = false; $('tools').hidden = true; }
+  function fail() { $('load').hidden = true; $('fail').hidden = false; $('tools').hidden = true; showList(true); bubble(); }
 
-  function chips(box, ids) { var c = el('div', '', 'chips'); ids.forEach(function (id) { c.appendChild(el('button', WORDS[id].name, 'chip', function () { choose(id, true); })); }); box.appendChild(c); }
-  function card() {
-    var c = $('card'), w = WORDS[sel], groups = {}, p, n, i, d; c.textContent = ''; c.scrollTop = 0;
-    if (w) {
-      c.appendChild(el('h2', w.name)).tabIndex = -1; c.appendChild(el('p', w.text));
-      [['In the model: ', w.see], ['Good to know: ', w.know]].forEach(function (x) { if (!x[1]) return; p = el('p', '', 'see'); p.appendChild(el('b', x[0])); p.appendChild(document.createTextNode(x[1])); c.appendChild(p); });
-      n = el('div', '', 'nav'); i = IDS.indexOf(sel);
-      n.appendChild(el('button', 'All parts', 'btn', function () { choose(null, true); }));
-      n.appendChild(el('button', 'Next: ' + WORDS[IDS[(i + 1) % IDS.length]].name, 'btn main', function () { choose(IDS[(i + 1) % IDS.length], true); })); c.appendChild(n);
-      return;
-    }
-    c.appendChild(el('h2', 'An animal cell')).tabIndex = -1;
-    c.appendChild(el('p', 'Turn the cell, zoom in, and tap a part to see what it does. You can also start from this list.'));
-    IDS.forEach(function (id) { (groups[WORDS[id].group] = groups[WORDS[id].group] || []).push(id); });
-    Object.keys(groups).forEach(function (g) { c.appendChild(el('h3', g)); chips(c, groups[g]); });
-    d = el('details'); d.appendChild(el('summary', 'About this model')); window.Words.NOTE.forEach(function (t) { d.appendChild(el('p', t)); }); c.appendChild(d);
+  function showList(on) { $('list').hidden = !on; $('tList').setAttribute('aria-expanded', on ? 'true' : 'false'); }
+  function fillList() {
+    var c = el('div', '', 'chips'); IDS.forEach(function (id) { var b = el('button', WORDS[id].name, 'chip', function () { choose(id, true); }); b.dataset.id = id; c.appendChild(b); });
+    $('list').appendChild(c); $('list').appendChild(el('p', window.Words.NOTE));
   }
   function choose(id, focus) {
-    sel = WORDS[id] ? id : null; card(); tag();
-    if (focus) $('card').querySelector('h2').focus({ preventScroll: true });
+    sel = WORDS[id] ? id : null; if (view) showList(false); bubble(); tag();
+    [].forEach.call($('list').querySelectorAll('.chip'), function (b) { if (b.dataset.id === sel) b.setAttribute('aria-current', 'true'); else b.removeAttribute('aria-current'); });
     try { history.replaceState(null, '', sel ? '#' + sel : location.pathname + location.search); } catch (e) { /* the address is only a convenience */ }
     if (!view) return;
-    view.pick(sel); if (sel && !open) setOpen(true);
-    if (sel) view.go(sel, calm ? 0 : 1500); else view.home(calm ? 0 : 1300);
+    wantFocus = !!focus; view.pick(sel); if (sel && !open) setOpen(true);
+    view.setFree(area()); if (sel) view.go(sel, calm ? 0 : 1500); else view.home(calm ? 0 : 1300);
+  }
+
+  /* ------------------------------------------------------------------ the speech bubble */
+  var wantFocus = false, box = [0, 0], tail = null;
+  function bubble() {
+    var b = $('bubble'), w = WORDS[sel]; b.textContent = ''; b.hidden = true; if (!w) return;
+    tail = el('i'); b.appendChild(tail); b.appendChild(el('h2', w.name)).tabIndex = -1; b.appendChild(el('p', w.text));
+    var x = el('button', '×', '', function () { choose(null); $('view').focus({ preventScroll: true }); }); x.setAttribute('aria-label', 'Close'); b.appendChild(x);
+    b.hidden = false; box = [b.offsetWidth, b.offsetHeight]; b.hidden = !!view;
+    if (!view) b.style.transform = 'translate(' + (window.innerWidth - box[0]) / 2 + 'px,160px)';
+  }
+  function tall() { return window.innerWidth < 700; }
+  /* It stands above the part on a phone and to the right of it on a wide screen, and follows the part when the cell turns. */
+  function follow() {
+    var b = $('bubble'), p, W = window.innerWidth, H = window.innerHeight, x, y, gap; if (!sel) return;
+    if (view.busy()) { b.hidden = true; return; }
+    p = view.screen(sel); if (!p) { b.hidden = true; return; }
+    gap = Math.max(26, Math.min(p.r * (tall() ? 0.5 : 0.85), Math.min(W, H) * (tall() ? 0.24 : 0.38)));
+    if (tall()) { x = p.x - box[0] / 2; y = p.y - gap - box[1]; } else { x = p.x + gap; y = p.y - gap * 0.2 - box[1] / 2; }
+    x = Math.max(12, Math.min(W - box[0] - 12, x)); y = Math.max(50, Math.min($('tools').getBoundingClientRect().top - box[1] - 14, y));
+    b.style.transform = 'translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
+    /* the tail sits on the edge that faces the part */
+    var dx = p.x - x - box[0] / 2, dy = p.y - y - box[1] / 2, flat = Math.abs(dx) / box[0] > Math.abs(dy) / box[1], in_ = 26;
+    tail.hidden = Math.abs(dx) < box[0] / 2 && Math.abs(dy) < box[1] / 2;
+    tail.style.left = (flat ? (dx > 0 ? box[0] : 0) : Math.max(in_, Math.min(box[0] - in_, box[0] / 2 + dx))) + 'px';
+    tail.style.top = (flat ? Math.max(in_, Math.min(box[1] - in_, box[1] / 2 + dy)) : (dy > 0 ? box[1] : 0)) + 'px';
+    if (b.hidden) { b.hidden = false; b.classList.remove('pop'); void b.offsetWidth; b.classList.add('pop'); if (wantFocus) { wantFocus = false; b.querySelector('h2').focus({ preventScroll: true }); } }
   }
   function press(id, on) { $(id).setAttribute('aria-pressed', on ? 'true' : 'false'); }
   function setOpen(on) { open = on; press('tOpen', on); view.open(on, calm); tag(); }
@@ -904,35 +895,38 @@ summary { cursor: pointer; min-height: 28px; }
   }
   /* the names let fingers through to the model, so that a drag can start on one; a tap on a name counts for its part */
   function named(at) { for (var id in tags) { var r = tags[id].box; if (!tags[id].hidden && at.x >= r[0] && at.x <= r[2] && at.y >= r[1] - 4 && at.y <= r[3] - 11) return id; } return null; }
-  /* the part of the window that the card and the tools leave free */
+  /* the part of the window where the cell, or the chosen part with room for its bubble, should stand */
   function area() {
-    var W = window.innerWidth, H = window.innerHeight, c = $('card').getBoundingClientRect(), t = $('tools').getBoundingClientRect();
-    return c.left > 40 ? { x: 0, y: 44, w: c.left, h: H - 44 } : { x: 0, y: 40, w: W, h: t.top - 40 };
+    var W = window.innerWidth, t = $('tools').getBoundingClientRect().top, y = sel && tall() ? 150 : 46, right = sel && !tall() ? Math.min(250, W * 0.22) : 0;
+    return { x: 0, y: y, w: W - right, h: Math.max(120, t - y) };
   }
 
   function start() {
     if (!window.THREE) return fail();
     view = new window.View($('view'), $('stage'), function (id, at) { id = named(at) || id; if (id) choose(id); else if (sel) choose(null); }, function (id, at) {
-      var t = $('tip'), n = at && named(at); $('view').classList.toggle('hit', !!(id || n)); t.hidden = !id || !!n; if (id) { t.textContent = WORDS[id].name; t.style.transform = 'translate(' + (at.x + 14) + 'px,' + (at.y + 16) + 'px)'; }
+$('view').classList.toggle('hit', !!(id || (at && named(at))));
     });
     if (!view.ok) { view = null; return fail(); }
     $('load').hidden = true; view.setFree(area()); view.home(0); view.move(moving); press('tMove', moving);
     view.still = function () { moving = false; press('tMove', false); };
     if (calm) view.open(true, true); else if (sel) { view.open(true, true); } else { view.home(0, 1.25); setTimeout(function () { view.open(true); view.home(2400); }, 700); }
     if (sel) { view.pick(sel); view.go(sel, 0); }
+    $('tList').onclick = function () { showList($('list').hidden); };
+    document.addEventListener('keydown', function (e) { if (e.key !== 'Escape') return; if (!$('list').hidden) showList(false); else if (sel) choose(null); });
+    $('view').addEventListener('pointerdown', function () { showList(false); });
     $('tHome').onclick = function () { choose(null); }; $('tOpen').onclick = function () { setOpen(!open); };
     $('tNames').onclick = function () { names = !names; press('tNames', names); if (!names) tag(); label(); };
     $('tMove').onclick = function () { moving = !moving; press('tMove', moving); view.move(moving); };
     $('tIn').onclick = function () { view.zoom(0.7); }; $('tOut').onclick = function () { view.zoom(1.4); };
     var was = 0, sizeT = null;
     window.addEventListener('resize', function () { clearTimeout(sizeT); sizeT = setTimeout(function () { view.setFree(area()); view.resize(); if (sel) view.go(sel, 0); else view.home(0); }, 80); });
-    (function loop(now) { var dt = was ? Math.min(0.1, (now - was) / 1000) : 0; was = now; if (view.frame(now, dt)) label(); requestAnimationFrame(loop); })(performance.now());
+    (function loop(now) { var dt = was ? Math.min(0.1, (now - was) / 1000) : 0; was = now; if (view.frame(now, dt)) { label(); follow(); } requestAnimationFrame(loop); })(performance.now());
     window.Cell = { view: view, choose: choose, state: function () { return { sel: sel, open: open, names: names, moving: moving }; } };
   }
 
   var h = location.hash.slice(1); if (WORDS[h]) sel = h;
   window.addEventListener('hashchange', function () { var id = location.hash.slice(1); if ((WORDS[id] ? id : null) !== sel) choose(id); });
-  card();
+  fillList(); bubble();
   requestAnimationFrame(function () { setTimeout(function () { try { start(); } catch (e) { view = null; fail(); console.error(e); } }, 20); });
 })();
 

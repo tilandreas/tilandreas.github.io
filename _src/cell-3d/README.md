@@ -7,14 +7,17 @@ cell, cut open: turn it, zoom in, and tap a part to read what it does.
 list on the Virtual lab page yet. Later levels, agreed as an idea but not built: going inside the organelles, the
 molecular machines, and real structures from the Protein Data Bank. A guided journey after one protein is on hold.
 
+The lab's wishes for the look: little text, the picture and the function first. A part is explained only in a speech bubble, and only
+after a click; names on the model are off until someone turns them on. Showing the functions in motion comes later.
+
 ## Files
 
 - `src/shapes.js`: tools for shapes. Noise, surfaces from a formula, tubes, flat sacs, scattered copies.
 - `src/anatomy.js`: what is in the cell, where it sits, its shape and colour, and where the camera stands for each part
   (`anchor`). Each section starts its own random series, so a change in one does not move the others.
 - `src/view.js`: materials, light, shadow, shading in corners, blur in the distance, camera, and finding what was tapped.
-- `src/words.js`: the texts, and the notes under "About this model".
-- `src/app.js` and `src/page.html`: the card, the names, the tools, markup and styles.
+- `src/words.js`: the texts, one short sentence for each part, and the note at the end of the list.
+- `src/app.js` and `src/page.html`: the speech bubble, the list, the names, the tools, markup and styles.
 
 An element needs the same id in `IDS` in `anatomy.js`, in `WORDS` in `words.js`, and an `anchor`. The tests check it.
 

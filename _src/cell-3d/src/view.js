@@ -145,8 +145,9 @@
       if (to.turn !== undefined) { while (to.turn - cam.turn > Math.PI) to.turn -= 2 * Math.PI; while (to.turn - cam.turn < -Math.PI) to.turn += 2 * Math.PI; }
       if (!ms) { for (var k in to) cam[k] = to[k]; goal = null; } else { goal = { from: { x: cam.x, y: cam.y, z: cam.z, d: cam.d, turn: cam.turn, tilt: cam.tilt }, to: to, t: 0, ms: ms }; } dirty = true;
     }
-    this.home = function (ms, d) { fly({ x: 0, y: -0.9, z: 0.2, d: reach(small ? 10 : 11.3, 7.6) * (d || 1), turn: 0.3, tilt: 0.9 }, ms); };
+    this.home = function (ms, d) { fly({ x: 0, y: -0.9, z: 0.2, d: reach(small ? 10 : 11.3, 7.6) * (d || 1), turn: 0.3, tilt: free && free.h > free.w * 1.2 ? 0.66 : 0.9 }, ms); };
     this.go = function (id, ms) { var a = cell.anchors[id]; if (a) fly({ x: a.p.x, y: a.p.y, z: a.p.z, d: reach(a.r, a.r), turn: a.turn, tilt: a.tilt }, ms); };
+    this.busy = function () { return !!goal && goal.to.turn !== undefined; };
     this.zoom = function (k) { fly({ d: cam.d * k }, 260); };
     this.pick = function (id) { picked = id; dirty = true; };
     this.open = function (yes, now) { openGoal = yes ? 1 : 0; if (now) shared.uOpen.value = openGoal; dirty = true; };
@@ -178,7 +179,7 @@
     var pv = new T.Vector3();
     this.screen = function (id) {
       var a = cell.anchors[id]; if (!a) return null; pv.copy(a.p).project(camera);
-      return Math.abs(pv.z) > 1 ? null : { x: (pv.x + 1) / 2 * size.w, y: (1 - pv.y) / 2 * size.h };
+      return Math.abs(pv.z) > 1 ? null : { x: (pv.x + 1) / 2 * size.w, y: (1 - pv.y) / 2 * size.h, r: a.r * size.h / 2 / lens() / cam.d };
     };
 
     /* ---------------------------------------------------------------- fingers, mouse and wheel */
