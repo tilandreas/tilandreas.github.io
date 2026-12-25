@@ -1,7 +1,9 @@
 /* The guided tour, one speech bubble at a time. The student chooses nothing: one button goes on, one goes back.
    A step is a list of beats. A beat is one bubble, and may bring
      pair   a good and a bad picture          tags   small labels pinned to things in the room
-     dive   the microscope picture behind it  act    a movement, started by the button
+     dive   the picture in the program        act    a movement, started by the button
+     tool   the tool that is pressed          click  the place in the picture that is clicked
+     marks  places that are clicked one by one  st   what the program reports
    Everything has to fit on a small phone without scrolling; test/fit.js checks every beat. Keep the texts short. */
 (function () {
   'use strict';
@@ -44,6 +46,11 @@
 
   /* ---------- the tour ---------- */
   function mark(i, j, label, kind, d, below) { return { at: Dive.atlasAt(i, j), d: d, label: label, kind: kind, below: below }; }
+  var THREE = [mark(4, 5, 'Thinner', '', 0.08), mark(7, 7, 'Medium', '', 0.08, true), mark(10, 9, 'Thicker', '', 0.08, true)], ALLHOLES = [];
+  for (var h = 0; h < 81; h++) ALLHOLES.push({ at: Dive.holeAt(h % 9, Math.floor(h / 9)), d: 0.078, thin: true });
+  var HOLES3 = [{ at: Dive.holeAt(4, 4), d: 0.1, label: '1' }, { at: Dive.holeAt(6, 3), d: 0.1, label: '2' }, { at: Dive.holeAt(3, 6), d: 0.1, label: '3', below: true }];
+  function zoom(level, msg) { return function (d) { state(msg || 'Moving the stage …', 1); dive.show(level, {}, d); }; }
+  function later(ms, f) { if (calm()) return f(); setTimeout(f, ms / dive.speed); }
   /* the nine movements of clipping and loading, in this order; the room counts them */
   function gear(name) { var f = function (d) { if (room.ok) room.gear[name](d); else d(); }; f.gear = true; return f; }
   /* the scenes of the menu. To add one: a line here, and its steps in TOUR with the same number as ch */
@@ -98,30 +105,38 @@
     /* ---- scene 3: screening ---- */
     { name: 'Glacios', ch: 3, spot: 'scope', beats: [
       { t: 'The grid is inside the Glacios, a 200 kV electron microscope. Is it any good? Let’s look.', tags: [['Glacios', [30, 86, -128]]] }] },
+    { name: 'Computer', ch: 3, spot: 'desk', beats: [
+      { t: 'Nobody looks into the microscope. We steer it from this computer.', tags: [['Computer', [-34, 32.5, -142]]] },
+      { t: 'The picture is in the middle, the tools are below. Top right, the program says what it is doing.', dive: 'grid', see: { blank: true }, st: 'Grid 12 loaded' }] },
     { name: 'Atlas', ch: 3, spot: 'scope', beats: [
-      { t: 'First a map. Many small pictures together show the whole grid. We call it the atlas.', dive: 'grid', see: { reveal: true } },
+      { t: 'First a map of the whole grid. Press Atlas.', tool: 'Atlas', dive: 'grid', see: { blank: true }, st: 'Grid 12 loaded', during: 'The stage moves, and the program joins many small pictures.', act: function (d) { state('Taking the atlas …', 1); dive.show('grid', { reveal: true }, d); } },
       { t: 'Read the greys. Dark: thick ice. Very bright: no ice, or no foil.', dive: 'grid', see: { marks: [mark(12, 11, 'Too thick', 'no', 0.2), mark(8, 3, 'Torn', 'no', 0.2), mark(7, 7, 'Good', 'ok', 0.24, true)] } },
       { t: 'Many even, grey squares? Keep the grid. Almost all dark? Take the next one.', dive: 'grid', pair: [['good', 'grid', 'keep it'], ['black', 'grid', 'next grid']] }] },
     { name: 'Squares', ch: 3, spot: 'scope', beats: [
-      { t: 'We look at 3 squares: thinner, medium and thicker ice. So we learn which is best.', dive: 'grid', see: { marks: [mark(4, 5, 'Thinner', '', 0.08), mark(7, 7, 'Medium', '', 0.08, true), mark(10, 9, 'Thicker', '', 0.08, true)] } },
-      { t: 'Let’s go into the medium one.', go: 'Zoom in', dive: 'grid', see: { marks: [mark(7, 7, '', '', 0.08)] }, during: 'Closer …', act: function (d) { dive.show('square', {}, d); } },
-      { t: 'One square, full of holes. It must be whole. No cracks!', dive: 'square', pair: [['good', 'square', 'whole'], ['broken', 'square', 'cracked']] },
+      { t: 'Click on 3 squares: thinner, medium and thicker ice. So we learn which is best.', go: 'Click on them', dive: 'grid', marks: THREE, act: function (d) { d(); } },
+      { t: 'Go to the medium one. The stage drives there by itself.', go: 'Click on it', dive: 'grid', see: { marks: THREE }, click: Dive.atlasAt(7, 7), st: '3 squares marked', during: 'The stage is moving …', act: zoom('square') },
+      { t: 'Now set the height. Press Height: the stage tilts, and the program looks if the picture shifts.', tool: 'Height', dive: 'square', during: 'Tilt left, tilt right. When nothing shifts, the height is right.', act: function (d) { state('Finding the height …', 1); dive.show('square', { wobble: true }, d); } },
+      { t: 'Look at the square. It must be whole. No cracks!', dive: 'square', st: 'Height found', pair: [['good', 'square', 'whole'], ['broken', 'square', 'cracked']] },
       { t: 'Is it clean? Frost and crystals hide the protein.', dive: 'square', pair: [['good', 'square', 'clean'], ['frost', 'square', 'frost']] }] },
     { name: 'Holes', ch: 3, spot: 'scope', beats: [
-      { t: 'Now we pick 3 holes in this square.', go: 'Zoom in', dive: 'square', see: { marks: [{ at: Dive.holeAt(4, 4), d: 0.1, label: '1' }, { at: Dive.holeAt(6, 3), d: 0.1, label: '2' }, { at: Dive.holeAt(3, 6), d: 0.1, label: '3', below: true }] }, during: 'Closer …', act: function (d) { dive.show('hole', {}, d); } },
+      { t: 'Press Holes. The program finds them all by itself.', tool: 'Holes', dive: 'square', during: 'Every circle is a hole that it found.', act: function (d) { state('Finding holes …', 1); dive.show('square', { marks: ALLHOLES }); later(1600, d); } },
+      { t: '3 holes are enough for a check. Click on them.', go: 'Click on them', dive: 'square', see: { marks: ALLHOLES }, st: '81 holes found', marks: HOLES3, act: function (d) { d(); } },
+      { t: 'Now go to hole 1.', go: 'Click on it', dive: 'square', see: { marks: HOLES3 }, click: Dive.holeAt(4, 4), st: '3 holes marked', during: 'Closer …', act: zoom('hole') },
       { t: 'One hole. We want proteins everywhere in it, not only at the edge.', dive: 'hole', pair: [['good', 'hole', 'all over'], ['thin', 'hole', 'edge only']] }] },
+    { name: 'Focus', ch: 3, spot: 'scope', beats: [
+      { t: 'Press Focus. The program focuses beside the hole, so that the beam spares our protein.', tool: 'Focus', dive: 'hole', see: { marks: [{ at: [0.5, 0.5], d: 0.3 }] }, during: 'It focuses on the foil, not on the protein.', act: function (d) { state('Focusing …', 1); dive.show('hole', { marks: [{ at: [0.5, 0.5], d: 0.3 }, { at: [0.1, 0.12], d: 0.13, label: 'Focus here', kind: 'ok', below: true }] }); later(2400, d); } },
+      { t: 'We stay 2.5 µm out of focus on purpose. In perfect focus, proteins almost vanish.', dive: 'hole', st: 'Defocus −2.5 µm', pair: [['good', 'image', 'defocused'], ['focus', 'image', 'in focus']] }] },
     { name: 'Test image', ch: 3, spot: 'scope', beats: [
-      { t: 'Electrons harm the protein. So each place gets only one real picture.', go: 'Take a picture', dive: 'hole', see: { marks: [{ at: [0.5, 0.5], d: 0.3 }] }, during: 'Closer …', act: function (d) { dive.show('image', {}, d); } },
-      { t: 'There they are! Each small ring is one apoferritin, 12 nm wide.', dive: 'image', see: { flash: true } },
-      { t: 'We stay 2.5 µm out of focus on purpose. In perfect focus, proteins almost vanish.', dive: 'image', pair: [['good', 'image', 'defocused'], ['focus', 'image', 'in focus']] },
+      { t: 'Electrons harm the protein. So each place gets only one real picture. Press Image.', tool: 'Image', dive: 'hole', see: { marks: [{ at: [0.5, 0.5], d: 0.3 }] }, st: 'Defocus −2.5 µm', during: 'Beam on …', act: zoom('image', 'Taking a picture …') },
+      { t: 'There they are! Each small ring is one apoferritin, 12 nm wide.', dive: 'image', see: { flash: true }, st: 'Picture saved' },
       { t: 'The best picture: many proteins side by side, none on top of each other.', dive: 'image', pair: [['good', 'image', 'spread out'], ['many', 'image', 'crowded']] },
       { t: 'And enough of them. Empty pictures cost time.', dive: 'image', pair: [['good', 'image', 'enough'], ['few', 'image', 'too few']] },
       { t: 'Last check: is it really clear ice? Stripes mean crystals.', dive: 'image', pair: [['good', 'image', 'clear'], ['crystal', 'image', 'crystals']] }] },
     { name: 'Decide', ch: 3, spot: 'scope', beats: [
-      { t: 'This grid is good! We mark the best squares. Here we collect data.', dive: 'grid', see: { marks: [[7, 7], [6, 8], [8, 6], [7, 8], [6, 7], [8, 7], [5, 9], [9, 5], [7, 6]].map(function (p) { return mark(p[0], p[1], '', 'ok', 0.064); }) } },
+      { t: 'This grid is good! We mark the best squares in the atlas. Here we collect data.', st: '9 squares marked', dive: 'grid', see: { marks: [[7, 7], [6, 8], [8, 6], [7, 8], [6, 7], [8, 7], [5, 9], [9, 5], [7, 6]].map(function (p) { return mark(p[0], p[1], '', 'ok', 0.064); }) } },
       { t: 'A bad grid helps too. It tells you what to change next time.', pair: [['thick', 'image', 'Blot longer', 'Too thick'], ['thin', 'hole', 'Blot shorter', 'Too thin']], go: 'Next' },
       { t: 'Not enough protein, or a mound in each square? This helps.', pair: [['few', 'image', 'More protein', 'Too few'], ['uneven', 'square', 'Treat again', 'Uneven']], go: 'Next' },
-      { t: '12 grids take about 6 hours. Not all will be good, and that is normal. Well done!', go: 'Good and bad ice', end: true }] }
+      { t: 'The program can check all 12 grids by itself, in about 6 hours. Not all will be good. Well done!', go: 'Good and bad ice', end: true }] }
   ];
   var BEATS = []; TOUR.forEach(function (s, i) { s.beats.forEach(function (b, k) { b.step = i; b.k = k; b.i = BEATS.length; b.done = s.beats.slice(0, k).some(function (x) { return x.act; }); b.gear = BEATS.filter(function (x) { return x.act && x.act.gear; }).length; BEATS.push(b); }); });
   /* where the camera stands once a movement is over */
@@ -136,7 +151,7 @@
   function say(text, warn) { $('words').textContent = text; $('bubble').classList.toggle('warn', !!warn); if (!calm()) { $('bubble').classList.remove('pop'); void $('bubble').offsetWidth; $('bubble').classList.add('pop'); } }
   function cards(list) { var c = $('cards'); c.textContent = ''; c.className = list.length === 1 ? 'one' : TOUR[BEATS[S.at].step].ch > 1 ? 'big' : ''; list.forEach(function (x) { c.append(x); }); frame(); }
   /* the room moves up, so that what matters is never behind the bubble */
-  function frame() { room.pad = $('ui').offsetHeight + 8; room.head = $('top').offsetHeight; dive.pad = $('talk').offsetHeight + $('nav').offsetHeight + 30; dive.head = room.head; dive.wake(); }
+  function frame() { room.pad = $('ui').offsetHeight + 8; room.head = $('top').offsetHeight; var low = document.body.classList.contains('beside') && matchMedia('(max-height: 480px) and (min-width: 540px)').matches; dive.right = low ? innerWidth * 0.46 : 0; dive.pad = low ? 6 : $('talk').offsetHeight + $('nav').offsetHeight + 30; dive.head = room.head; dive.wake(); }
   function first(step) { return TOUR[step].beats[0].i; }
   /* Back goes one bubble back; on the very first bubble its place is taken by the list of scenes */
   function buttons(go, act) {
@@ -159,16 +174,17 @@
     if (b.dive) dive.show(b.dive, b.pair ? { dark: true } : b.see); else dive.hide();
     progress(b.step); say(b.t, b.warn);
     cards(b.pair ? b.pair.map(function (p) { return card.apply(null, p); }) : []);
-    var label = b.go || (b.pair ? 'Got it' : 'Next');
+    var label = b.go || b.tool && 'Press ' + b.tool || (b.pair ? 'Got it' : 'Next');
     function next() {
       if (mine !== run) return; clearInterval(timer);
       if (b.end) return library();
       if (!b.act) return go(i + 1);
       mine = ++run; buttons(null); pins([]); cards([]); if (b.during) say(b.during); frame();
-      b.act(function () { if (mine === run) go(i + 1); });
+      later(b.tool || b.click || b.marks ? 400 : 0, function () { if (mine === run) use(b, act); });         // first let the window come to rest under the new bubble
+      function act() { if (mine === run) b.act(function () { if (mine === run) go(i + 1); }); }
     }
     function go(k) { show(k, BEATS[k].step !== b.step); }
-    buttons(label, next); frame();
+    program(b, next); buttons(label, next); frame();
     var nodes = pins(b.tags, b.act && b.at ? [{ label: b.go, at: b.at, act: next }] : []);
     if (b.cool) cool(nodes[0]);
     if (i) $('next').focus({ preventScroll: true });
@@ -205,6 +221,31 @@
         c.fillStyle = '#a9d5de'; c.font = '400 38px Outfit, sans-serif'; c.textAlign = 'left'; c.fillText(r[0], 46, y); c.fillStyle = '#fff'; c.font = '600 46px Outfit, sans-serif'; c.textAlign = 'right'; c.fillText(r[1], w - 46, y);
       });
     });
+  }
+
+  /* ---------- the program: a made-up one, with the tools that every screening program has ---------- */
+  var TOOLS = ['Atlas', 'Height', 'Holes', 'Focus', 'Image'], tools = {};
+  TOOLS.forEach(function (t) { tools[t] = el('button', { type: 'button', className: 'tool', textContent: t, tabIndex: -1 }); $('tools').append(tools[t]); });
+  function state(text, busy) { $('state').textContent = text; $('state').className = busy ? 'busy' : ''; }
+  dive.moved = function (p) { var s = $('pc').style; s.left = p.x + 'px'; s.width = p.w + 'px'; s.top = p.y - $('pctop').offsetHeight + 'px'; s.height = p.h + $('pctop').offsetHeight + $('tools').offsetHeight + 'px'; };
+  function program(b, press) {                             // b: the beat, or nothing to close the program
+    var on = !!(b && b.dive); document.body.classList.toggle('beside', on && !b.pair); $('pc').hidden = !on; if (!on) return;
+    dive.bars = { top: $('pctop').offsetHeight, bottom: $('tools').offsetHeight }; $('pc').classList.toggle('off', !!b.pair); state(b.st || 'Ready');
+    TOOLS.forEach(function (t) { var hot = b.tool === t; tools[t].classList.toggle('use', hot); tools[t].disabled = !hot; tools[t].onclick = hot ? press : null; });
+    function rest() { var p = $('pc').getBoundingClientRect(); move([p.width * 0.72, p.height * 0.6], 0); }
+    rest(); setTimeout(rest, 120);                         // again once the window has its size $('mouse').style.visibility = b.tool || b.click || b.marks ? '' : 'hidden';
+  }
+  function move(p, sec) { var m = $('mouse').style; m.transitionDuration = sec / dive.speed + 's'; m.transform = 'translate(' + p[0].toFixed(1) + 'px,' + p[1].toFixed(1) + 'px)'; }
+  /* move the pointer to a place on the screen, click, then go on */
+  function clickAt(p, f) {
+    if (calm()) return f(); var o = $('pc').getBoundingClientRect(); move([p[0] - o.left, p[1] - o.top], 0.6);
+    later(700, function () { $('mouse').classList.add('down'); later(220, function () { $('mouse').classList.remove('down'); f(); }); });
+  }
+  function use(b, f) {
+    if (b.tool) { var r = tools[b.tool].getBoundingClientRect(); return clickAt([r.left + r.width / 2, r.top + r.height / 2], function () { tools[b.tool].classList.remove('use'); f(); }); }
+    if (b.click) return clickAt(dive.at(b.click[0], b.click[1]), f);
+    if (!b.marks) return f();
+    (function one(k) { if (k === b.marks.length) return later(500, f); clickAt(dive.at(b.marks[k].at[0], b.marks[k].at[1]), function () { dive.show(b.dive, { marks: b.marks.slice(0, k + 1) }); state(k + 1 + (k ? ' places' : ' place') + ' marked'); one(k + 1); }); })(0);
   }
 
   /* ---------- good and bad ice: one picture at a time ---------- */

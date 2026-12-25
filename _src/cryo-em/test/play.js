@@ -15,8 +15,8 @@ const three = fs.readFileSync(path.join(root, '../fplc-3d/node_modules/three/bui
     if (u.includes('f.test')) return r.fulfill({ contentType: 'font/woff2', headers: { 'access-control-allow-origin': '*' }, body: font });
     return r.abort(); });
   if (mode === 'no3d') await p.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t) { return /webgl/.test(t) ? null : g.apply(this, arguments); }; });
-  let n = 0; fs.mkdirSync(path.join(root, 'shots'), { recursive: true });
-  const snap = async name => { if (shots) await p.screenshot({ path: path.join(root, 'shots', `${mode}-${String(++n).padStart(2, '0')}-${name}.png`) }); };
+  let n = 0; fs.mkdirSync(path.join(root, 'shots', process.env.DIR || ''), { recursive: true });
+  const snap = async name => { if (shots) await p.screenshot({ path: path.join(root, 'shots', process.env.DIR || '', `${mode}-${String(++n).padStart(2, '0')}-${name}.png`) }); };
   const still = async () => { if (mode !== 'no3d') await p.waitForFunction(() => game.room.paused || !game.room.busy(), null, { timeout: 60000 }); await p.waitForFunction(() => !game.dive.busy(), null, { timeout: 15000 }).catch(async () => { throw new Error('the zoom never came to rest: ' + await p.evaluate(() => JSON.stringify(game.dive.look())) + errors.join('\n')); }); };
   await p.goto('http://local.test/'); await p.waitForSelector('body.ready', { timeout: 60000 });
   await p.evaluate(s => { if (game.room.ok) { game.room.speed = s ? 5 : 15; game.dive.speed = s ? 2 : 6; if (!s) { game.room.lighter(0.25); } } }, shots);
@@ -32,6 +32,7 @@ const three = fs.readFileSync(path.join(root, '../fplc-3d/node_modules/three/bui
     // nothing to choose: one way on, one way back
     assert.strictEqual(await p.locator('#nav .btn:visible').count(), 2); assert.strictEqual(await p.locator('input').count(), 0);
     if (i === 8) { await press('#back'); assert.strictEqual(await p.evaluate(() => game.state().at), 7); await press('#next'); await p.waitForFunction(() => game.state().at === 8 && !document.getElementById('next').hidden, null, { timeout: 45000 }); }
+    const tool = await p.evaluate(i => game.beats[i].tool, i); if (tool) { assert.strictEqual(await p.locator('.tool.use').textContent(), tool); const b = await p.locator('.tool.use').boundingBox(); assert.ok(b.y + b.height <= (await p.locator('#ui').boundingBox()).y + 1, tool + ' is behind the bubble'); if (i % 2) { await p.locator('.tool.use').click({ timeout: 15000 }); continue; } }
     const act = await p.evaluate(i => game.beats[i].act && game.beats[i].step, i); await press('#next');
     if (shots && (act === 6 || act >= 8 && act <= 13)) for (let k = 0; k < 3; k++) { await p.waitForTimeout(350); await snap('moving'); }
   }
@@ -43,7 +44,7 @@ const three = fs.readFileSync(path.join(root, '../fplc-3d/node_modules/three/bui
   const scene = async n => { await tap('#scenes button:nth-child(' + n + ')'); await still(); };
   await tap('#back'); await snap('menu'); assert.strictEqual(await p.locator('#scenes button').count(), 3); await scene(2); assert.strictEqual(await name(), 'Clip');
   await tap('#next'); await tap('#next'); await tap('#open'); await scene(3); assert.strictEqual(await name(), 'Glacios');   // also in the middle of a movement
-  await tap('#next'); await still(); assert.strictEqual(await p.evaluate(() => game.dive.depth()), 0); await tap('#open'); await scene(1); assert.strictEqual(await name(), 'Hello');
+  await tap('#next'); await still(); await tap('#next'); await still(); assert.strictEqual(await p.evaluate(() => game.dive.depth()), 0); await tap('#open'); await scene(1); assert.strictEqual(await name(), 'Hello');
   await tap('#open'); await tap('#shutMenu'); assert.strictEqual(await name(), 'Hello');
   assert.deepStrictEqual(errors, []); await b.close(); console.log(mode + ': went through all three scenes, no errors');
 })().catch(e => { console.error(e); process.exit(1); });

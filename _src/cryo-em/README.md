@@ -54,6 +54,10 @@ The page's Sources window says what is published, what is simulated and what is 
   tools first (the lab confirmed this order), cool down, ring-grid-C-clip sandwich, turn over to check, cassette into the NanoCab, dock. How grids must sit in
   the cassette is common practice and marked as not checked. The lab says C-ring and clipper, so the page does too. The nine movements are `gear` in `src/scene.js`, in order;
   each beat knows how many are done, so Back and the menu can put the room in the right state.
+- The screening program is made up, on purpose: no copy of EPU, SerialEM or Leginon. Its five tools (Atlas, Height, Holes,
+  Focus, Image) and what they do follow the Glacios protocol above: height by tilting the stage, automatic hole finding,
+  focusing beside the target. A beat uses it with `tool`, `click`, `marks` and `st`. If the lab says which program it
+  uses, the names of the tools can follow that program.
 - If the lab sends its own numbers, change `PROTOCOL` in `src/model.js`, the bubbles in `src/app.js` and the Sources window.
 - Blot time against ice thickness and the amount of protein are illustrative.
 - No real micrographs yet. Not tried on a real phone.

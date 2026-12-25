@@ -10,7 +10,7 @@
     room: [[-30, 46, 92], [2, 17, 0], 46], freezer: [[16, 36, 56], [1, 21, 0], 42], clip: [[60.7, 6.1, 17.6], [60.02, 4.5, 15.45], 25], station: [[63.4, 10.4, 23.5], [61, 5, 14.2], 32], clipper: [[60.5, 7.15, 19.9], [60.05, 6.0, 16.5], 27], cassette: [[63.4, 8.6, 21.6], [61.65, 5, 14.6], 30], cab: [[70, 27, 45], [73.5, 6, 13], 36], inside: [[402, 8, 24], [400, 1.2, -1], 39], screen: [[33, 25, 40], [33, 9, 9], 40],
     ethane: [[7, 33, 24], [0, 13, 2], 34], glow: [[-46, 25, 38], [-46, 9, -4], 40], dish: [[24.25, 1.75, 22.35], [24.02, 0.3, 21.02], 28],
     side: [[8.5, 28, 17], [0.4, 25.2, 2], 34], grid: [[1.55, 24.25, 2.95], [0, 23.93, 2], 26], shutter: [[13, 21, 25], [0, 17, 2], 40],
-    splash: [[3.6, 16.3, 9], [0, 13.1, 2], 38], pool: [[6.5, 24, 15], [1.6, 11.6, 2], 34], scope: [[20, 34, -40], [33, 16, -165], 60]
+    splash: [[3.6, 16.3, 9], [0, 13.1, 2], 38], pool: [[6.5, 24, 15], [1.6, 11.6, 2], 34], desk: [[-33, 27, -92], [-34, 15, -143], 46], scope: [[20, 34, -40], [33, 16, -165], 60]
   };
   var HOME = 24, POOL = 11.2;                               // height of the grid in the chamber, and in the ethane
 
@@ -82,7 +82,11 @@
     box(36, 40, 5, grey, 14, 52, 36, scope, 3); box(22, 24, 2, dark, 14, 52, 38.4, scope, 2);                              // the door for the cassette
     var lampMat = new T.MeshBasicMaterial({ color: 0xe3b341 }); box(34, 1.6, 0.8, lampMat, 14, 76, 38.4, scope, 0.3);
     var capsule = group(14, 52, 100, scope); cyl(6.4, 11, steel, 0, 0, 0, capsule); cyl(6.8, 2, mat(0xd9a93a, 0.4, 0.5), 0, 5.6, 0, capsule); cyl(2, 4, dark, 0, 8.4, 0, capsule); capsule.visible = false;
-    box(40, 26, 3, black, -58, 96, 20, scope); solid(new T.PlaneGeometry(36, 22), new T.MeshBasicMaterial({ color: 0x1c7f92 }), -58, 96, 21.8, scope); box(5, 84, 5, dark, -58, 42, 16, scope);
+    box(40, 26, 3, black, -58, 96, 20, scope); solid(new T.PlaneGeometry(36, 22), new T.MeshBasicMaterial({ map: tex(720, 440, function (c, w, h) {
+      c.fillStyle = '#0c2f38'; c.fillRect(0, 0, w, h); c.fillStyle = '#04090b'; c.fillRect(16, 52, w - 32, 318); c.fillStyle = '#e3b341'; c.fillRect(16, 16, 200, 20); c.fillStyle = '#7fd6a4'; c.fillRect(w - 60, 16, 44, 20);
+      for (var i = 0; i < 15; i++) for (var j = 0; j < 15; j++) if (Math.hypot(i - 7, j - 7) < 7.2) { var g = 200 - i * 6 - j * 5; c.fillStyle = 'rgb(' + g + ',' + g + ',' + g + ')'; c.fillRect(w / 2 - 146 + i * 19.6, 64 + j * 19.6, 14, 14); }
+      for (i = 0; i < 5; i++) { c.fillStyle = i ? '#1f5c6d' : '#e3b341'; c.fillRect(16 + i * 139, 384, 128, 42); }
+    }), toneMapped: false }), -58, 96, 21.8, scope); box(84, 3, 34, grey, -60, 73, 32, scope, 0.8); box(30, 1.4, 10, black, -60, 75.4, 40, scope, 0.5); box(5, 1.8, 8, white, -38, 75.4, 40, scope, 0.8); box(5, 84, 5, dark, -58, 42, 16, scope);
     box(66, 2.4, 20, grey, -78, 52, -80); [[-100, 12, 0xe3b341], [-90, 9, 0xe4ebec], [-83, 14, 0x0b7485], [-74, 10, 0xe4ebec], [-60, 12, 0x3d7fc4]].forEach(function (b) { box(7.5, b[1], 12, mat(b[2], 0.6), b[0], 53.2 + b[1] / 2, -80); });
     lathe([[0, 0], [20, 0], [21, 3], [21, 44], [17, 54], [8, 60], [8, 68], [6.4, 68], [6.4, 58]], steel, -112, -76, -30); // liquid nitrogen
     cyl(7, 6, dark, -112, -7, -30);
