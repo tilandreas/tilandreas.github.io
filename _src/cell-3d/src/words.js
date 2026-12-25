@@ -34,6 +34,15 @@
     bertolini: ['Bertolini et al., Science 2021', '10.1126/science.abc7151'],
     gemmer: ['Gemmer et al., Nature 2023', '10.1038/s41586-022-05638-5'],
     wruck: ['Wruck et al., Nature Communications 2025', '10.1038/s41467-025-61500-y'],
+    buhr: ['Buhr et al., Molecular Cell 2016', '10.1016/j.molcel.2016.01.008'],
+    panasenko: ['Panasenko et al., Nature Structural & Molecular Biology 2019', '10.1038/s41594-018-0179-5'],
+    liutkute: ['Liutkute et al., Biomolecules 2020', '10.3390/biom10010097'],
+    robinson: ['Robinson and Bulleid, Cells 2020', '10.3390/cells9091994'],
+    zhaov: ['Zhao et al., Biophysical Journal 2020', '10.1016/j.bpj.2020.06.037'],
+    cassaignau: ['Cassaignau et al., Nature Chemistry 2021', '10.1038/s41557-021-00796-x'],
+    koubek: ['Koubek et al., bioRxiv 2025 (preprint)', '10.1101/2025.11.12.687954'],
+    wu: ['Wu et al., PNAS 2026', '10.1073/pnas.2517258123'],
+    santos: ['Santos et al., Molecular Cell 2026', '10.1016/j.molcel.2026.02.022'],
     mitsikosta: ['Mitsikosta et al., Nature Communications 2026', '10.1038/s41467-026-78090-y']
   };
   root.Words = { WORDS: WORDS, NOTE: NOTE, SOURCES: SOURCES };

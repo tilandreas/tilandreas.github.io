@@ -23,7 +23,8 @@ In a film only what matters in a step is bright: `lit` in the step says how brig
 - `src/view.js`: materials, light, shadow, shading in corners, blur in the distance, camera, and finding what was tapped.
 - `src/film.js`: what the films share: a stage, moving rods, balls and lumps, and the list `root.Stories`.
 - `src/rer.js`: the film of the rough ER. The message meets a ribosome, the signal and the signal particle bring it to the ER, the
-  protein is threaded inside and folds as it comes, more ribosomes follow (a polysome), and the chains of two neighbours (a disome) pair up. The messenger RNA and the signal particle stay outside; the tests check it.
+  first part of the protein folds as it comes, more ribosomes follow (a polysome), the chains of a disome pair up in cis and, in a second scene,
+  in trans, and the last part folds after release. The messenger RNA and the signal particle stay outside; the tests check it.
 - `src/golgi.js`: the film of the Golgi. A vesicle comes from the ER, the sac rises with the protein in it, the sugars are rebuilt, and
   two vesicles leave: one opens at the cell surface, one joins a lysosome.
 - `src/nucleus.js`: the film of the nucleus. A gene opens, is copied, the introns are cut out, and the messenger RNA leaves through a
@@ -38,8 +39,14 @@ starts it with “See how it works”; it plays once and goes back to the part. 
 An element needs the same id in `IDS` in `anatomy.js`, in `WORDS` in `words.js`, and an `anchor`. The tests check it.
 
 A step can have `more`: a few sentences behind “Read more” in the bubble, with keys of papers in `SOURCES` in `words.js`. The film waits while
-they are open. Every claim in such a text comes from the papers it names (abstracts, and the full text of Bertolini 2021 and Gemmer 2023).
-Mind the limit found there: pairing of growing chains is shown for proteins of the cytosol and nucleus, and only proposed for the ER.
+they are open. Every claim in such a text comes from the papers it names. Read in full: Bertolini 2021, Gemmer 2023, Koubek 2025, Liutkute 2020, Robinson 2020.
+Read as abstracts: the others; of Warner 1963 only the title. Keep these limits true when you change a text (checked December 2026):
+
+- A disome is, for this lab, two ribosomes whose growing chains pair up: in cis on one message (leading and lagging), or in trans on two.
+- Pairing of growing chains in the ER is proposed, not shown. For lamin the evidence for cis is indirect; for trans in a homodimer it is PheA in
+  E. coli, a preprint. No rule for cis or trans is known.
+- What decides between folding during and after synthesis is only partly known, and many proteins do both.
+- The LDL receptor is not a clean example of folding after synthesis: a 2020 paper revised that.
 
 ## Build and test
 
