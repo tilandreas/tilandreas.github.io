@@ -1,22 +1,31 @@
-<footer id="contact" class="contact">
-<div class="wrap">
-<div class="title">
+{%- comment %} The contact details from _data/contact.yml. Only what is filled in is shown. {% endcomment -%}
+{%- assign address = site.data.contact.address | default: "" | strip -%}
+{%- assign email = site.data.contact.email | default: "" | strip -%}
+{%- assign links = site.data.contact.elsewhere -%}
+{%- if address != "" or email != "" or links.first.url %}
+<section id="contact" class="contact">
 <h2>Contact</h2>
-</div>
-<div class="contact-columns">
+<dl>
+{%- if address != "" %}
 <div>
-<h3>Address</h3>
-
+<dt>Address</dt>
+<dd>{{ address | escape | newline_to_br }}</dd>
 </div>
+{%- endif %}
+{%- if email != "" %}
 <div>
-<h3>Email</h3>
-
+<dt>Email</dt>
+<dd><a href="mailto:{{ email }}">{{ email }}</a></dd>
 </div>
+{%- endif %}
+{%- if links.first.url %}
 <div>
-<h3>Elsewhere</h3>
-
+<dt>Elsewhere</dt>
+{%- for link in links %}
+<dd><a href="{{ link.url }}">{{ link.title }}</a></dd>
+{%- endfor %}
 </div>
-</div>
-<p class="copyright">© {{ site.copyright_year }} {{ site.title }}</p>
-</div>
-</footer>
+{%- endif %}
+</dl>
+</section>
+{%- endif %}

@@ -7,14 +7,13 @@
 {%- if page.description %}
 <meta name="description" content="{{ page.description | escape }}">
 {%- endif %}
+<meta name="theme-color" content="#cfcfcc">
 <link rel="icon" href="assets/images/favicon.svg" type="image/svg+xml">
-<link rel="preload" href="assets/fonts/outfit-latin.woff2" as="font" type="font/woff2" crossorigin>
-<link rel="stylesheet" href="assets/css/site.css">
-{%- if page.stylesheet %}
-<link rel="stylesheet" href="{{ page.stylesheet }}">
-{%- endif %}
+<link rel="preload" href="assets/fonts/archivo-latin.woff2" as="font" type="font/woff2" crossorigin>
+{%- comment %} The number is new with every publication: browsers keep files for ten minutes, and nobody should see a new page with old styles. {% endcomment %}
+<link rel="stylesheet" href="assets/css/site.css?v={{ site.time | date: "%s" }}">
 </head>
-<body>
+<body class="site">
 {{ content }}
 </body>
 </html>

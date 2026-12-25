@@ -1,9 +1,21 @@
-/* Sørensen lab: styles shared by every page. The landing page adds landing.css on top. */
+/* Sørensen lab: all styles of the site, one file for every page.
+   In order: fonts, colours, base, header, page title, then the pages one by one, the footer, and small screens at the end.
+   Sizes written as clamp(A, B, C) grow with the window: never smaller than A, never larger than C.
+   The tools under virtual-lab/ load this file too, for the fonts, the colours and the base. */
 
 /* ---------- Fonts ---------- */
+/* Archivo, for the whole site. The one file holds the weights 400 to 800 and the widths 100% to 125%: headlines are set wide, text at normal width. */
+@font-face {
+  font-family: 'Archivo';
+  font-style: normal;
+  font-display: swap;
+  font-weight: 400 800;
+  font-stretch: 100% 125%;
+  src: url(../fonts/archivo-latin.woff2) format('woff2');
+}
+/* Outfit, only for the cell in 3D (virtual-lab/cell-3d/), which has a look of its own. Remove both rules and the files if that page moves to Archivo. */
 @font-face {
   font-family: 'Outfit';
-  font-style: normal;
   font-display: swap;
   font-weight: 100 900;
   src: url(../fonts/outfit-latin-ext.woff2) format('woff2');
@@ -11,149 +23,285 @@
 }
 @font-face {
   font-family: 'Outfit';
-  font-style: normal;
   font-display: swap;
   font-weight: 100 900;
   src: url(../fonts/outfit-latin.woff2) format('woff2');
   unicode-range: U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308, U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
 }
 
-/* ---------- Colours ---------- */
+/* ---------- Colours and measures ---------- */
 :root {
-  --ink: #16242e;
-  --ink-soft: #51606b;
-  --navy: #0c2f38;
-  --teal: #0b5a6e;
-  --link: #0b7485;
-  --gold: #e3b341;
-  --line: #cbd5da;
-  --footer-text: #9fb6bc;
-  --bg-white: #ffffff;
-  --bg-pale: #f4f7f8;
-  --bg-mist: #e7edf0;
+  --grey: #cfcfcc;                      /* the ground of every picture: the grey of an electron micrograph */
+  --paper: #f1f1ee;                     /* the ground for reading */
+  --black: #121311;                     /* text; and the ground of the virtual lab and the footer */
+  --quiet: #4a4c49;                     /* captions */
+  --quiet-on-black: #b4b5b1;            /* captions on the black ground */
+  --hairline: rgba(18, 19, 17, .22);
+  --hairline-on-black: rgba(241, 241, 238, .26);
+  --accent: #2f4bff;                    /* the part being studied: in the pictures, and for links and focus */
+  --on-accent: #ffffff;                 /* text on the accent colour */
+
+  --header: 76px;                       /* height of the header */
+  --edge: clamp(20px, 3.4vw, 64px);     /* from the edge of the window to the text */
+  --gap: clamp(16px, 1.7vw, 32px);      /* between columns */
+  --space: clamp(48px, 6.2vw, 112px);   /* above and below a section */
 }
 
 /* ---------- Base ---------- */
 html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; }
-body { margin: 0; }
-a { color: var(--link); }
-a:hover { color: var(--navy); }
-a:focus-visible, button:focus-visible { outline: 3px solid var(--gold); outline-offset: 3px; }
-
-/* ---------- Page frame: <div class="page"> holds header, main and footer ---------- */
-.page {
-  min-height: 100vh;
-  min-height: 100dvh;
-  display: flex;
-  flex-direction: column;
-  background: var(--bg-white);
-  color: var(--ink);
-  font-family: 'Outfit', system-ui, sans-serif;
-  font-weight: 300;
-  font-size: 17px;
-  line-height: 1.6;
+body {
+  margin: 0;
+  background: var(--paper);
+  color: var(--black);
+  font-family: 'Archivo', system-ui, sans-serif;
+  font-size: clamp(17.5px, 1vw, 19px);
+  font-weight: 420;
+  line-height: 1.55;
 }
-.page-pale { background: var(--bg-pale); }
-.page-mist { background: var(--bg-mist); }
+.site *, .site *::before, .site *::after { box-sizing: border-box; }
+.site { display: flex; flex-direction: column; min-height: 100vh; min-height: 100svh; }
+.site > main { flex: 1 0 auto; } /* on a tall window the footer stays at the foot */
+.site h1, .site h2, .site p, .site figure, .site dl, .site dd { margin: 0; }
+.site img { display: block; }
+.site p { text-wrap: pretty; }
 
-.page main { flex: 1 0 auto; padding: clamp(56px, 8vw, 96px) 24px; }
-.wrap { max-width: 1088px; margin: 0 auto; display: flex; flex-direction: column; }
+/* headlines: wide and tight. The small shifts to the left put the first letter exactly on the edge of the text below */
+.site h1, .site h2, .site-name {
+  font-weight: 640;
+  font-stretch: 119%;
+  letter-spacing: -.02em;
+  line-height: .98;
+  text-wrap: balance;
+}
+.masthead h1, .site h2 { margin-left: -.035em; }
+.virtual-lab h1, .about h1, .person h2 { margin-left: -.012em; } /* A and V have no space of their own on the left */
+.research h1 { margin-left: -.065em; }                          /* R has the most */
+
+/* links are plain text; a black line marks the page you are on */
+.site a { color: inherit; text-decoration: none; }
+/* the thickness stands on its own everywhere: Safari before 26.2 drops the whole of "underline 3px" */
+.site nav a:hover, .site nav a[aria-current] { text-decoration: underline; text-decoration-thickness: 3px; text-underline-offset: .36em; }
+.site-footer nav a:hover { text-decoration-color: var(--accent); }
+.site figcaption a, .contact a, .text a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .2em; }
+.site figcaption a:hover, .contact a:hover, .text a:hover { text-decoration-thickness: 2px; text-decoration-color: var(--accent); }
+.site a:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; box-shadow: 0 0 0 4px var(--black); }
+
+/* words that stay together on one line, such as "PDB 37YC, cryo-EM, 2.23 Å" */
+.nowrap { white-space: nowrap; }
+
+/* small print under a picture, on the same grey, under a thin line */
+.site figcaption {
+  padding: 13px var(--edge) 15px;
+  border-top: 1px solid var(--hairline);
+  background: var(--grey);
+  color: var(--quiet);
+  font-size: 14.5px;
+  line-height: 1.42;
+}
 
 /* ---------- Header ---------- */
 .site-header {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
+  align-content: center;
   justify-content: space-between;
-  gap: 8px 32px;
-  padding: 18px 28px;
-  background: var(--navy);
-  color: #ffffff;
+  gap: 0 32px;
+  min-height: var(--header);
+  padding: 0 var(--edge);
+  background: var(--grey);
 }
-.site-header a { color: #ffffff; text-decoration: none; }
-.site-header .site-name { font-weight: 500; font-size: 21px; letter-spacing: 0.04em; }
-.site-header nav { display: flex; flex-wrap: wrap; gap: 8px 30px; }
-.site-header nav a {
-  padding-bottom: 4px;
-  border-bottom: 2px solid transparent;
-  font-weight: 500;
-  font-size: 13px;
-  letter-spacing: 0.09em;
-  text-transform: uppercase;
+.site-name { font-size: 24px; font-weight: 760; font-stretch: 122%; line-height: 1.02; }
+.site-header .site-name { padding: 10px 0; }
+.site-header nav { display: flex; flex-wrap: wrap; gap: 0 clamp(24px, 2.8vw, 48px); }
+.site-header nav a { padding: 11px 0; font-size: 17px; font-weight: 560; line-height: 1.3; white-space: nowrap; }
+
+/* ---------- Page title, on grey: every page but the landing page ---------- */
+.masthead {
+  display: grid;
+  grid-template-columns: repeat(12, minmax(0, 1fr));
+  column-gap: var(--gap);
+  align-items: end;
+  align-items: last baseline;
+  padding: clamp(16px, 2.6vw, 48px) var(--edge) clamp(30px, 3.8vw, 64px);
+  background: var(--grey);
 }
-.site-header nav a[aria-current="page"] { border-bottom-color: var(--gold); }
-/* the top bar stays in view on wide screens; on a phone it scrolls away, where it would take too much room */
-@media (min-width: 720px) { .site-header { position: sticky; top: 0; z-index: 10; } }
+.masthead h1 { grid-column: 1 / span 8; font-size: clamp(50px, 8.4vw, 160px); line-height: .94; }
+.masthead .intro { grid-column: 9 / -1; text-wrap: balance; }
 
-/* ---------- Footer ---------- */
-.site-footer { padding: 22px 28px; background: var(--navy); font-size: 14px; color: var(--footer-text); }
+/* ---------- A plain page: headings, text and lists in <div class="text"> ---------- */
+.text { padding: var(--space) var(--edge); }
+.text > * { max-width: 35em; }
+.site .text > * + * { margin-top: 1em; }
+.site .text > h2 { max-width: none; margin-top: 1.6em; font-size: clamp(30px, 3.4vw, 60px); }
+.site .text > h2:first-child { margin-top: 0; }
 
-/* ---------- Shared pieces ---------- */
-/* large heading with the gold bar under it */
-.title { display: flex; flex-direction: column; gap: 14px; }
-.title h1, .title h2 {
-  margin: 0;
-  font-weight: 700;
-  font-size: clamp(29px, 4vw, 40px);
-  line-height: 1.1;
-  letter-spacing: 0.01em;
-  text-transform: uppercase;
+/* ---------- Landing page: the name, one picture, and the menu after a click ---------- */
+/* Where the virus stands and how large it is, read by landing.js. --virus-x and --virus-y: its middle, in percent of the picture. --virus-wide and --virus-tall: its size, at
+   most so many percent of the picture's width and of its height. --angle: the way in which the noise gives way (0 is to the right, 90 is up);
+   --reach: how long that way is. The four numbers declared here glide from one value to the next when the menu opens. */
+@property --virus-x { syntax: '<number>'; inherits: true; initial-value: 59; }
+@property --virus-y { syntax: '<number>'; inherits: true; initial-value: 50; }
+@property --virus-wide { syntax: '<number>'; inherits: true; initial-value: 400; }
+@property --virus-tall { syntax: '<number>'; inherits: true; initial-value: 124; }
+.landing { position: relative; min-height: 100vh; min-height: 100svh; overflow: hidden; background: var(--grey); cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.landing.is-open { cursor: default; }
+.landing canvas { --virus-x: 59; --virus-y: 50; --virus-wide: 400; --virus-tall: 124; --angle: 0; --reach: 78; position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; --glide: 1.5s cubic-bezier(.4, 0, .1, 1); transition: opacity .6s, --virus-x var(--glide), --virus-y var(--glide), --virus-wide var(--glide), --virus-tall var(--glide); }
+.landing canvas.is-drawn { opacity: 1; }
+.landing.is-open canvas { --virus-x: 73; }
+/* only without WebGL or without JavaScript */
+.landing .still { position: absolute; z-index: 0; inset: 0; width: 100%; height: 100%; object-fit: contain; object-position: 100% 50%; }
+.landing h1, .landing nav { z-index: 1; }
+
+/* at rest the name is large at the foot of the page; after the click it stands where it stands on every other page. The headline moves, and the
+   button in it changes its size: when one element does both, Safari drops the movement */
+.landing h1 { position: absolute; left: var(--edge); bottom: calc(var(--edge) * .8); transition: bottom 1.1s cubic-bezier(.5, 0, .1, 1); }
+.landing .name { all: unset; display: block; cursor: inherit; font-size: 8.4vw; font-weight: 760; font-stretch: 122%; letter-spacing: -.02em; line-height: 1; white-space: nowrap; transition: font-size 1.1s cubic-bezier(.5, 0, .1, 1), margin-left 1.1s cubic-bezier(.5, 0, .1, 1); }
+.landing .name:focus-visible { outline: 3px solid var(--accent); outline-offset: 8px; box-shadow: 0 0 0 8px var(--grey); }
+.landing.is-open h1 { bottom: calc(100% - var(--header) / 2 - 12px); }
+.landing.is-open .name { font-size: 24px; }
+/* small shifts to the left, as for the headlines: the first letters stand on one line */
+.landing .name { margin-left: -.045em; }
+.landing.is-open .name { margin-left: 0; }
+.landing nav a { margin-left: -.012em; }
+.landing nav a[href^="research"] { margin-left: -.065em; }
+
+.landing nav { position: absolute; left: var(--edge); bottom: calc(var(--edge) * .8); visibility: hidden; }
+.landing.is-open nav { visibility: visible; }
+.landing nav a { display: block; width: max-content; padding: .06em 0; font-size: clamp(34px, min(5.6vw, 11.5vh), 116px); font-weight: 640; font-stretch: 119%; letter-spacing: -.02em; line-height: 1.06; opacity: 0; transform: translateY(.35em); transition: opacity .5s, transform .6s cubic-bezier(.2, .7, .2, 1); }
+.landing nav a:hover { text-decoration: none; color: var(--accent); }
+.landing.is-open nav a { opacity: 1; transform: none; transition-delay: calc(.55s + var(--n, 0) * .08s); }
+.landing nav a:nth-child(2) { --n: 1; } .landing nav a:nth-child(3) { --n: 2; } .landing nav a:nth-child(4) { --n: 3; }
+@media (max-aspect-ratio: 3/2) { .landing.is-open canvas { --virus-x: 80; --virus-tall: 108; } }
+/* upright screens: the virus above, the words below; once open it stands between the name and the menu */
+@media (max-aspect-ratio: 1/1) {
+  .landing canvas { --virus-x: 56; --virus-y: 38; --virus-wide: 138; --virus-tall: 120; --angle: 52; --reach: 74; }
+  .landing.is-open canvas { --virus-x: 60; --virus-y: 40; --virus-tall: 59; }
+  .landing .still { inset: 12% 0 41%; height: 47%; object-position: 50% 50%; }
+  .landing .name { font-size: 11.9vw; }
+  .landing nav a { font-size: clamp(34px, min(11vw, 6vh), 92px); }
 }
-.title::after { content: ""; width: 58px; height: 5px; background: var(--gold); }
+@media (prefers-reduced-motion: reduce) { .landing *, .landing canvas { transition: none !important; } }
 
-/* picture and text side by side, stacked on a phone */
-.feature { display: flex; flex-wrap: wrap; align-items: center; gap: 28px 64px; }
-.feature-text { flex: 999 1 320px; min-width: 0; display: flex; flex-direction: column; gap: 10px; }
-.feature-text h2 { margin: 0; font-weight: 600; font-size: 22px; line-height: 1.2; color: var(--navy); }
-.feature-text p { margin: 0; max-width: 36em; }
-.feature-image {
-  width: 240px;
-  height: 240px;
-  border-radius: 50%;
-  object-fit: cover;
-  box-shadow: 0 0 0 11px rgba(11, 90, 110, 0.08), 0 19px 45px rgba(12, 47, 56, 0.22);
-}
+/* ---------- Research: every topic is a field in micrograph grey with one picture ---------- */
+.research { background: var(--grey); }
+.research .masthead { position: relative; z-index: 1; padding-bottom: 0; background: none; }
+.topic { position: relative; }
+.topic h2 { width: min-content; font-size: clamp(44px, 5.8vw, 112px); }
+.topic .question { max-width: 25em; margin-bottom: 1em; font-size: clamp(22px, 2.05vw, 36px); font-weight: 560; font-stretch: 108%; line-height: 1.24; letter-spacing: -.012em; text-wrap: balance; }
+.topic p { max-width: 35em; }
+.field { position: relative; overflow: hidden; }
+.field img { position: absolute; max-width: none; width: auto; height: auto; }
 
-/* ---------- Research ---------- */
-.research main .wrap { gap: 56px; }
+/* the first topic: its picture opens the page, across the whole width. Its upper corners are empty, so it starts beside the page title */
+.opener .field { height: 46vw; height: clamp(46vw, calc(100svh - 6.4vw - 138px), 56vw); margin-top: -3.4vw; }
+.opener .field img { top: 0; left: 0; width: 103%; }
+.opener .words { display: grid; grid-template-columns: 1fr 1fr; gap: 28px var(--gap); padding: var(--space) var(--edge) calc(var(--space) * 1.2); background: var(--paper); }
+.opener .words { scroll-margin-top: 34vh; } /* a link to this topic shows its name, with the picture still in view above */
 
-/* ---------- Virtual lab ---------- */
-.virtual-lab main .wrap { align-items: flex-start; gap: 36px; }
-.resource-list { width: 100%; max-width: 832px; display: flex; flex-direction: column; border-bottom: 1px solid var(--line); }
-.resource { padding: 18px 0; border-top: 1px solid var(--line); display: flex; flex-direction: column; gap: 8px; }
+/* the others: words on one half of the field, picture on the other, one screen each. Words and picture share one cell of a grid; the caption has the
+   next one, however tall it is */
+.left, .right { display: grid; }
+.left figure, .right figure { display: contents; }
+.left .field, .right .field, .left .words, .right .words { grid-area: 1 / 1; }
+.left figcaption, .right figcaption { grid-area: 2 / 1; }
+.left .field, .right .field { height: clamp(max(620px, 36vw), 100svh - 47px, 58vw); }
+.left .words, .right .words { position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: space-between; gap: 28px; padding: clamp(30px, 3.6vw, 64px) var(--edge); }
+.left .words { width: 54%; }
+.right .words { justify-self: end; width: calc(50% - var(--gap) / 2); padding-left: 0; } /* starts where the text of the first topic starts */
+.left + .right .field { border-top: 1px solid var(--hairline); }
+.left .field img { bottom: 0; left: 74%; height: 94%; transform: translateX(-50%); }       /* stands on the line, as it stands on the virus */
+.right .field img { top: 50%; left: -18%; height: 104%; transform: translateY(-50%); }     /* cut by the edge of the window */
 
-.virtual-lab .intro { margin: 0; max-width: 36em; }
-.resource h2 { margin: 0; font-weight: 600; font-size: 22px; line-height: 1.2; }
-.resource p { margin: 0; max-width: 36em; }
+/* ---------- Virtual lab: each tool is a large picture from the left edge, with its name and text on the right ---------- */
+.virtual-lab { background: var(--black); color: var(--paper); }
+.virtual-lab .masthead { color: var(--black); }
+.bench { position: relative; display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); padding: 0 var(--edge); }
+.bench + .bench { border-top: 1px solid var(--hairline-on-black); }
+.bench img { grid-column: 1 / span 8; width: calc(100% + var(--edge)); height: auto; margin-left: calc(-1 * var(--edge)); background: rgba(241, 241, 238, .08); }
+.bench-text { grid-column: 9 / -1; display: flex; flex-direction: column; padding: 40px 0 36px; }
+.bench h2 { width: min-content; font-size: clamp(44px, 5.8vw, 112px); }
+.bench p { margin: 0 0 12px; padding-top: 20px; color: var(--quiet-on-black); text-wrap: balance; }
+/* "Open Lab world": the link lies over the whole block, so a click anywhere in the block works */
+.bench .more { align-self: flex-start; margin: 0 -10px; padding: 9px 10px; font-weight: 640; text-decoration: underline; text-decoration-thickness: 3px; text-decoration-color: var(--accent); text-underline-offset: .32em; }
+.bench .more::after { content: ""; position: absolute; inset: 0; }
+@media (hover: hover) { .bench:hover .more { background: var(--accent); color: var(--on-accent); } }
 
 /* ---------- About us ---------- */
-.about main .wrap { gap: 48px; }
-.person { gap: 24px 56px; }
-.person .feature-text { gap: 8px; }
-.person-photo {
-  width: 192px;
-  aspect-ratio: 1 / 1;
-  border-radius: 50%;
-  background: var(--teal);
-  color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-weight: 500;
-  font-size: 15px;
-}
-.feature-text .person-role { max-width: none; font-weight: 500; color: var(--ink-soft); }
+.person { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); column-gap: var(--gap); padding: var(--space) var(--edge); }
+.person + .person { padding-top: 0; }
+.person-photo { grid-column: 1 / span 4; display: flex; align-items: flex-end; aspect-ratio: 4 / 5; padding: 14px 18px; background: var(--grey); color: var(--quiet); font-size: 15px; }
+.person-photo:has(img) { padding: 0; }
+.person-photo img { width: 100%; height: 100%; object-fit: cover; }
+.person-text { grid-column: 5 / -1; }
+.person h2 { margin-top: -.1em; font-size: clamp(40px, 5vw, 92px); } /* the top of the name level with the top of the photo */
+.person-text p { max-width: 35em; margin-top: 1em; }
+.person .person-role { margin-top: .5em; font-size: clamp(20px, 1.7vw, 30px); line-height: 1.3; }
 
-.contact { background: var(--navy); color: #dbe7ea; padding: clamp(48px, 7vw, 80px) 24px 32px; }
-.contact .wrap { gap: 40px; }
-.contact h2, .contact h3 { color: #ffffff; }
-.contact-columns { display: flex; flex-wrap: wrap; gap: 28px 32px; }
-.contact-columns > div { flex: 1 1 220px; display: flex; flex-direction: column; gap: 6px; }
-.contact h3 { margin: 0; font-weight: 600; font-size: 16px; }
-.contact .copyright {
-  margin: 0;
-  padding-top: 24px;
-  border-top: 1px solid rgba(255, 255, 255, 0.16);
-  font-size: 14px;
-  color: var(--footer-text);
+/* ---------- Footer: on About us it starts with the contact details, once there are any (_data/contact.yml) ---------- */
+.site-footer { padding: 0 var(--edge); background: var(--black); color: var(--paper); }
+.virtual-lab + .site-footer { border-top: 1px solid var(--hairline-on-black); }
+.contact { padding: var(--space) 0; border-bottom: 1px solid var(--hairline-on-black); }
+.contact h2 { font-size: clamp(40px, 5vw, 92px); }
+.contact dl { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px var(--gap); margin-top: clamp(28px, 3.2vw, 56px); }
+.contact dl div { padding-top: 16px; border-top: 1px solid var(--hairline-on-black); }
+.contact dt { font-weight: 640; }
+.contact dd { color: var(--quiet-on-black); overflow-wrap: anywhere; }
+.footer-row { display: flex; flex-wrap: wrap; align-items: baseline; gap: 6px clamp(28px, 4vw, 72px); padding: 34px 0 36px; }
+.footer-row .site-name { padding: 11px 0; }
+.footer-row nav { display: flex; flex-wrap: wrap; gap: 0 clamp(24px, 2.8vw, 48px); }
+.footer-row nav a { padding: 11px 0; }
+.copyright { margin-left: auto !important; font-size: 14.5px; color: var(--quiet-on-black); }
+
+/* ---------- Small desktop windows: the intro has more lines there, and the title keeps its place ---------- */
+@media (min-width: 980px) and (max-width: 1219px) { .masthead { align-items: start; } }
+
+/* ---------- Tablets ---------- */
+@media (max-width: 979px) {
+  .masthead h1 { grid-column: 1 / -1; font-size: clamp(50px, 12.4vw, 106px); }
+  .masthead .intro { grid-column: 1 / -1; max-width: 34em; margin-top: 18px; }
+
+  .opener .field { height: 60vw; margin-top: 0; }
+  .left .field, .right .field { height: clamp(620px, 96vw, 900px); }
+  .left .words { width: 56%; }
+  .right .words { width: 52%; }
+  .left .field img { left: 80%; height: 82%; }
+  .right .field img { left: -44%; height: 92%; }
+
+  /* the tools: picture over the whole width, name and text under it */
+  .bench img { grid-column: 1 / -1; width: calc(100% + 2 * var(--edge)); }
+  .bench-text { grid-column: 1 / -1; display: grid; grid-template-columns: 1fr 1fr; column-gap: var(--gap); padding: 30px 0 48px; }
+  .bench h2 { grid-row: span 2; }
+  .bench p { margin: 0 0 8px; padding-top: 0; }
+  .bench .more { justify-self: start; }
+}
+
+/* ---------- Phones: everything in one column ---------- */
+@media (max-width: 699px) {
+  .opener .words, .bench-text { grid-template-columns: 1fr; }
+  .topic h2, .bench h2 { font-size: clamp(38px, 10.4vw, 66px); } /* smaller than the page title */
+  .opener .field { height: 100vw; }
+  .opener .field img { top: auto; bottom: 0; left: 50%; width: 156%; transform: translateX(-51.5%); }
+  .opener .words { padding: 40px var(--edge) 56px; }
+  /* picture first, then its words on paper */
+  .left, .right { display: flex; flex-direction: column-reverse; }
+  .left figure, .right figure { display: block; }
+  .left .field, .right .field { height: 112vw; }
+  .left .field img { left: 50%; height: 95%; }
+  .right .field img { left: 50%; height: 88%; transform: translate(-50%, -50%); }
+  .left .words, .right .words { position: static; scroll-margin-top: 30vh; width: auto; gap: 22px; padding: 40px var(--edge) 56px; background: var(--paper); }
+  .bench p { margin-top: 18px; }
+  .person-photo, .person-text { grid-column: 1 / -1; }
+  .person-text { margin-top: 26px; }
+  .contact dl { grid-template-columns: 1fr; gap: 14px; }
+  .copyright { margin-left: 0 !important; width: 100%; }
+}
+@media (max-width: 539px) {
+  /* the header in two rows: the name, and the three links under it */
+  :root { --header: 98px; }
+  .site-name { font-size: 22px; }
+  .site-header .site-name { width: 100%; margin-bottom: -10px; padding: 11px 0; }
+  .site-header nav { gap: 0 24px; }
+  .landing.is-open h1 { bottom: calc(100% - 43px); } /* where the name stands in that header */
+  .landing.is-open .name { font-size: 22px; }
 }

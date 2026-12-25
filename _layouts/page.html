@@ -1,28 +1,14 @@
 ---
 layout: base
 ---
-<div class="page {{ page.class }}">
-
-<header class="site-header">
-<a href="index.html" class="site-name">{{ site.title }}</a>
-<nav aria-label="Pages">
-{%- for item in site.data.navigation %}
-<a href="{{ item.url }}"{% if item.url == page.name %} aria-current="page"{% endif %}>{{ item.title }}</a>
-{%- endfor %}
-</nav>
-</header>
-
-<main>
-<div class="wrap">
-<div class="title">
+{% include header.html %}
+<main class="{{ page.class }}">
+<div class="masthead">
 <h1>{{ page.title }}</h1>
+{%- if page.intro %}
+<p class="intro">{{ page.intro }}</p>
+{%- endif %}
 </div>
-
 {{ content }}
-</div>
 </main>
-
-{% if page.contact %}{% include contact.html %}{% else -%}
-<footer class="site-footer">© {{ site.copyright_year }} {{ site.title }}</footer>
-{% endif %}
-</div>
+{% include footer.html %}

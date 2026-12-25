@@ -1,24 +1,19 @@
 ---
 layout: base
 description: "We aim to understand the atomic machinery of life and use those blueprints to engineer better proteins and therapies."
-stylesheet: assets/css/landing.css
 ---
-<section id="top" class="landing">
-<img class="backdrop" draggable="false" fetchpriority="high" src="assets/images/landing.jpg" alt="">
-<template id="landing-motion">
-<video class="backdrop motion" muted playsinline disablepictureinpicture aria-hidden="true" tabindex="-1">
-<source src="assets/video/landing.webm" type="video/webm; codecs=vp9">
-<source src="assets/video/landing.mp4" type="video/mp4">
-</video>
-</template>
-<h1>
-<button type="button" class="welcome" aria-expanded="false" aria-controls="options"><br><span>Sørensen lab</span></button>
-</h1>
-<nav id="options" class="slide" aria-label="Pages">
+<!-- The opening: the lab's name and one picture, nothing else. A click anywhere clears the noise from the picture and opens the menu.
+     The picture is drawn by assets/js/landing.js; its colours and the starting angle stand here, its place and size in site.css. -->
+<main class="landing">
+<canvas data-model="assets/models/capsid.bin" data-signal="assets/images/landing-signal.webp" data-still="assets/images/landing-still.webp" data-tilt="0.3" data-yaw="0.35"
+  data-inner="#a9aba8" data-outer="#f4f4f1" data-low="#1c34d6" data-high="#4a62ff" data-ground="#cfcfcc" aria-hidden="true"></canvas>
+<h1><button type="button" class="name" aria-expanded="false" aria-controls="menu">{{ site.title }}</button></h1>
+<nav id="menu" aria-label="Pages">
 {%- for item in site.data.navigation %}
-<a href="{{ item.url }}" class="opt">{{ item.title }}</a>
+<a href="{{ item.url }}">{{ item.title }}</a>
 {%- endfor %}
 </nav>
-</section>
-<noscript><style>.landing{cursor:default}.slide{max-height:none;opacity:1;margin-top:44px;visibility:visible}</style></noscript>
-<script src="assets/js/landing.js" defer></script>
+<noscript><img class="still" src="assets/images/landing-still.webp" alt="">
+<style>.landing { cursor: default; } .landing h1 { top: 26px; bottom: auto; } .landing .name { margin-left: 0; font-size: 24px; } .landing nav { visibility: visible; } .landing nav a { opacity: 1; transform: none; }</style></noscript>
+</main>
+<script src="assets/js/landing.js?v={{ site.time | date: "%s" }}" defer></script>
