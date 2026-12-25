@@ -10,8 +10,8 @@ import base64, hashlib, pathlib
 root = pathlib.Path(__file__).resolve().parent
 three = root.parent / 'fplc-3d' / 'node_modules' / 'three' / 'build' / 'three.min.js'
 assert three.is_file(), 'three.js is missing: run "npm install" in _src/fplc-3d'
-SEARCH = ('A first-person 3D game about plunge-freezing a cryo-EM grid. The player stands at a lab bench, sets the machine, cools the ethane, '
-          'treats and picks up a grid, blots, plunges and then looks at simulated microscope images of the ice. Also has a practice round for telling good ice from bad. Dark teal room with gold labels. Also called a virtual lab or vitrification simulator.')
+SEARCH = ('A first-person 3D walk-through of plunge-freezing a cryo-EM grid. A guided tour with no choices: the student stands at a lab bench and is led through a standard protocol, '
+          'from cooling the ethane to blotting and plunging. Each step shows simulated examples of good and bad ice. Dark teal room with gold labels. Also called a virtual lab or vitrification simulator.')
 page = (root / 'src' / 'page.html').read_text(encoding='utf-8')
 parts = {
     '<!--HEAD-->': '<title>Cryo-EM: freeze a grid</title>\n<meta name="claude:search" content="%s">\n<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600&display=swap" rel="stylesheet">' % SEARCH,

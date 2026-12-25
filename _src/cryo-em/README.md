@@ -1,6 +1,6 @@
 # Cryo-EM: freeze a grid
 
-A first-person 3D game about cryo-EM for students who are new to it. This is the sample of the first step,
+A first-person 3D walk-through of cryo-EM for students who are new to it. This is the sample of the first step,
 plunge-freezing. **It is not on the site.** The lab tries it as a private artifact first; `build.py` writes only to
 `dist/`, which Git ignores.
 
@@ -10,15 +10,16 @@ plunge-freezing. **It is not on the site.** The lab tries it as a private artifa
 - The machine is of the lab's kind (a Leica GP2-type plunge-freezer) but drawn as a generic one. Processing will follow
   cryoSPARC's order of work without copying its screens.
 - Protein: apoferritin. Readers: students who are starting.
-- Choices follow the student from step to step. Mistakes are found on the grid, traced to their cause and fixed.
+- **The student chooses nothing** (decided after the first version, which had choices and faults to diagnose). The page
+  guides them through one standard protocol, with good and bad examples at every step.
 - Many good and bad examples, always marked as simulated or real.
 - Still to build once the lab likes the sample: screening, data collection, 2D classification, a short 3D
   reconstruction, model building. Then the door from the EM suite of the lab world.
 
 ## Files
 
-- `src/model.js` choices to ice, no drawing. `src/ice.js` the simulated images and the side view of the film.
-  `src/scene.js` the room, the places to stand and the movements. `src/app.js` the steps, texts, results and practice.
+- `src/model.js` the settings of the protocol and the thickness of the film. `src/ice.js` the simulated images and the side view of the film.
+  `src/scene.js` the room, the places to stand and the movements. `src/app.js` the steps, their texts and examples, and the images at the end.
 - `src/particles.png` 16 views computed from PDB 7A4M by `tools/particles.py`.
 
 ## Commands
@@ -36,5 +37,7 @@ The page's Sources window says what is published, what is simulated and what is 
 - The GP2 manual could not be opened from the build environment. The order of steps comes from a published paper on the
   GP2 (10.1039/d2fd00060a). To check against the manual: which side the paper touches, where the grid box stands, and
   how the ethane temperature is controlled.
-- Blot time against ice thickness, the limits for thin and thick, and 8 mg/mL are illustrative.
+- The settings are those of Passmore & Russo (2016), except 95 % humidity, the highest value the GP2 paper gives. If the
+  lab sends its own protocol, change `PROTOCOL` in `src/model.js`, the texts in `src/app.js` and the Sources window.
+- Blot time against ice thickness and the amount of protein are illustrative.
 - No real micrographs yet. Not tried on a real phone.

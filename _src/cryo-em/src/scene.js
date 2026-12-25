@@ -248,7 +248,7 @@
 
     /* ---------- what the game can ask for ---------- */
     function stain(k) { var c = paperTex.canvas.getContext('2d'); c.fillStyle = '#f7f5ee'; c.fillRect(0, 0, 256, 256); if (k > 0) { var r = 8 + 34 * Math.sqrt(k), g = c.createRadialGradient(128, 128, 0, 128, 128, r); g.addColorStop(0, '#b3d3d8'); g.addColorStop(0.85, '#c3dcdf'); g.addColorStop(1, 'rgba(195,220,223,0)'); c.fillStyle = g; c.beginPath(); c.arc(128, 128, r, 0, 6.283); c.fill(); } paperTex.needsUpdate = true; }
-    function water(k, wet) { drop.visible = k > 0.03; drop.scale.set(Math.max(0.03, (wet < 0.9 ? 0.95 : 0.5) * k), wet < 0.9 ? 0.75 : 0.98, wet < 0.9 ? 0.75 : 0.98); }
+    function water(k) { drop.visible = k > 0.03; drop.scale.set(Math.max(0.03, 0.5 * k), 0.98, 0.98); }
     this.set = set; this.goTo = goTo; this.hot = hot;
     this.spot = function () { return spot; };
     this.busy = function () { return acts.length > 0; };
@@ -258,34 +258,33 @@
     this.pose = function (o) {
       acts.length = 0; chamber.position.y = o.closed ? 0 : 10; if (o.pool) num(0, 10, 1.2, function (y) { chamber.position.y = y; }); arm.position.x = -6; stain(0); hand.position.set(0, HOME, 2);
       held.visible = !!o.held; lying.visible = !o.held; drop.visible = false; filmMat.opacity = 0; pip.visible = tw.visible = false; plasmaMat.opacity = 0; plasma.intensity = 0; burst = 0; ring.material.opacity = 0;
-      if (o.pipette) { pip.visible = true; pip.rotation.z = -0.95; pip.position.set(0.2, HOME - 0.02, 2); } if (o.drop) water(1, o.wet); if (o.pool) hand.position.y = POOL; self.torn(o.torn);
+      if (o.pipette) { pip.visible = true; pip.rotation.z = -0.95; pip.position.set(0.2, HOME - 0.02, 2); } if (o.drop) water(1); if (o.pool) hand.position.y = POOL;
     };
-    this.torn = function (yes) { held.material.color.set(yes ? 0xb9a690 : 0xffffff).convertSRGBToLinear(); };
     this.glow = function (then) { run(4.2, function (k) { var a = Math.min(1, k * 6, (1 - k) * 6) * (0.88 + 0.12 * Math.sin(k * 90)); plasmaMat.opacity = 0.2 * a; plasma.intensity = 2.6 * a; }, then, true); };
     this.hover = function () { tw.visible = true; tw.position.set(24.32, 0.62, 21); };
-    this.pick = function (where, then) {
-      var x = 24, z = where === 'rim' ? 21.13 : 21, from = tw.position.clone(); tw.visible = true;
+    this.pick = function (then) {
+      var x = 24, z = 21.13, from = tw.position.clone(); tw.visible = true;
       run(0.9, function (k) { tw.position.set(from.x + (x - from.x) * k, from.y + (0.3 - from.y) * k, from.z + (z - from.z) * k); }, function () {
         run(1, function (k) { tw.position.y = 0.3 + k * 5; lying.position.y = 0.275 + k * 5; }, function () {
-          lying.position.y = 0.275; lying.visible = false; tw.visible = false; held.visible = true; self.torn(where === 'middle');
+          lying.position.y = 0.275; lying.visible = false; tw.visible = false; held.visible = true;
           goTo('freezer', 1.6, function () { num(10, 0, 1.5, function (y) { chamber.position.y = y; }, then); });
         });
       });
     };
-    this.pipette = function (wet, then) {
+    this.pipette = function (then) {
       pip.visible = true; pip.rotation.z = -0.95;
       var a = new T.Vector3(10, 30, 6), b = new T.Vector3(0.2, HOME - 0.02, 2);
       run(2, function (k) { pip.position.lerpVectors(a, b, k); }, function () {
         goTo('grid', 1.5, function () {
-          run(1.3, function (k) { water(k, wet); }, function () { run(1.1, function (k) { pip.position.lerpVectors(b, a, k); }, function () { pip.visible = false; if (then) then(); }); });
+          run(1.3, function (k) { water(k); }, function () { run(1.1, function (k) { pip.position.lerpVectors(b, a, k); }, function () { pip.visible = false; if (then) then(); }); });
         });
       });
     };
     /* blot for some seconds, wait, then drop into the ethane. tick(phase, 0..1) lets the panel follow along */
-    this.blotAndPlunge = function (sec, wait, wet, tick, then) {
+    this.blotAndPlunge = function (sec, wait, tick, then) {
       goTo('grid', 1.8, function () {
         num(-6, -0.31, 0.9, function (x) { arm.position.x = x; }, function () {
-          run(sec, function (k) { var q = Math.pow(1 - k, 1.6); water(q, wet); stain(k); filmMat.opacity = 0.3 * k; tick('blot', k); }, function () {
+          run(sec, function (k) { var q = Math.pow(1 - k, 1.6); water(q); stain(k); filmMat.opacity = 0.3 * k; tick('blot', k); }, function () {
             num(-0.31, -6, 0.35, function (x) { arm.position.x = x; });
             run(wait, function (k) { drop.visible = false; tick('wait', k); }, function () {
               goTo('splash', 0.9, function () {
@@ -300,12 +299,9 @@
         });
       });
     };
-    this.stow = function (warm, then) {
+    this.stow = function (then) {
       function down() { run(1.5, function (k) { hand.position.x = 4.7 * k + 0; hand.position.z = 2 + 0.6 * k; hand.position.y = 13.4; }, function () { num(13.4, 12, 0.9, function (y) { hand.position.y = y; }, function () { held.visible = false; filmMat.opacity = 0; num(12, HOME, 1, function (y) { hand.position.y = y; }, then); }); }); }
-      num(POOL, warm ? HOME - 3 : 13.4, warm ? 1.4 : 0.8, function (y) { hand.position.y = y; }, function () {
-        if (!warm) return down();
-        run(1.6, function () {}, function () { num(HOME - 3, 13.4, 1, function (y) { hand.position.y = y; }, down); });
-      });
+      num(POOL, 13.4, 0.8, function (y) { hand.position.y = y; }, down);
     };
     /* the colours above are written as they look on a screen; the light is computed in linear colour */
     function lin(c) { return c.convertSRGBToLinear(); }

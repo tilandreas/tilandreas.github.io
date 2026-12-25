@@ -15,12 +15,11 @@ const three = fs.readFileSync(path.join(root, '../fplc-3d/node_modules/three/bui
     if (u.includes('f.test')) return r.fulfill({ contentType: 'font/woff2', headers: { 'access-control-allow-origin': '*' }, body: font });
     return r.abort(); });
   if (mode === 'no3d') await p.addInitScript(() => { const g = HTMLCanvasElement.prototype.getContext; HTMLCanvasElement.prototype.getContext = function (t) { return /webgl/.test(t) ? null : g.apply(this, arguments); }; });
-  let n = 0, quiet = false; fs.mkdirSync(path.join(root, 'shots'), { recursive: true });
-  const snap = async name => { if (shots && !quiet) await p.screenshot({ path: path.join(root, 'shots', `${mode}-${String(++n).padStart(2, '0')}-${name}.png`) }); };
-  const click = t => p.locator('#panel button, #screen button', { hasText: t }).first().evaluate(e => { if (e.disabled || !e.offsetWidth) throw new Error('not usable: ' + e.textContent); e.click(); });
-  const step = s => p.waitForFunction(x => game.state().step === x, s, { timeout: 180000 });
-  const still = async () => { if (mode !== 'no3d') await p.waitForFunction(() => !game.room.busy(), null, { timeout: 120000 }); };
-  const set = async (id, v) => p.locator('#' + id).evaluate((e, v) => { e.value = v; e.dispatchEvent(new Event('input')); }, v);
+  let n = 0; fs.mkdirSync(path.join(root, 'shots'), { recursive: true });
+  const snap = async name => { if (shots) await p.screenshot({ path: path.join(root, 'shots', `${mode}-${String(++n).padStart(2, '0')}-${name}.png`) }); };
+  const click = async t => p.locator(await p.locator('#monitor').isVisible() ? '#screen button' : '#panel button', { hasText: t }).first().evaluate(e => e.click());
+  const step = s => p.waitForFunction(x => game.state().step === x, s, { timeout: 30000 }).catch(async e => { throw new Error('never reached ' + s + ', still at ' + await p.evaluate(() => game.state().step) + ' ' + errors.join()); });
+  const still = async () => { if (mode !== 'no3d') await p.waitForFunction(() => !game.room.busy(), null, { timeout: 60000 }); };
   const wide = async () => assert.ok(await p.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'sideways scroll');
   const small = async () => { const s = await p.evaluate(() => [...document.querySelectorAll('button')].filter(b => b.offsetWidth && b.offsetHeight < 40).map(b => b.textContent)); assert.deepStrictEqual(s, []); };
   await p.goto('http://local.test/'); await p.waitForSelector('body.ready', { timeout: 60000 });
@@ -30,23 +29,22 @@ const three = fs.readFileSync(path.join(root, '../fplc-3d/node_modules/three/bui
   const freezeIt = async (check) => { await step('sample'); await still(); await snap('sample'); await click('Add 3'); if (shots && mode === 'desktop') { await p.waitForTimeout(1500); await snap('pipette'); } await step('freeze'); await click('Blot and plunge');
     if (shots && mode === 'desktop' && !check && n < 12) for (let i = 0; i < 8; i++) { await p.waitForTimeout(250); await snap('plunge'); }
     await step('store'); await still(); await snap('store'); await click(check ? 'Lift it' : 'Low and quick'); await step('look'); };
-  // the first grid: opening settings, straight through
-  await click('Start'); await step('setup'); await still(); await snap('setup'); await wide(); await click('Use these'); await still(); await cool();
-  await step('glow'); await still(); await snap('glow'); await click('Treat'); if (mode === 'desktop' && shots) { await p.waitForTimeout(500); await snap('plasma'); }
-  await step('pick'); await still(); await snap('pick'); await click('By the rim'); await freezeIt();
-  await wide(); await small(); await snap('result-thick'); await click('Ice too thick'); assert.ok(await p.locator('.told h3', { hasText: 'Right' }).count()); await p.waitForTimeout(900); assert.ok(await p.locator('.told h3').evaluate(e => { const r = e.getBoundingClientRect(); return r.top >= 0 && r.bottom <= innerHeight; }), 'the answer is out of sight'); await snap('told');
-  // change one thing: longer blotting and damper air, and the game goes straight to the sample
-  await click('Change the settings'); await step('setup'); await set('hum', 95); await set('blot', 3.5); await click('Use these'); await freezeIt();
-  await click('Good ice'); assert.ok(await p.locator('.told h3', { hasText: 'worth keeping' }).count()); await snap('result-good');
-  quiet = true; await p.evaluate(() => { if (game.room.ok) game.room.speed = 15; });
-  // everything wrong at once
-  await click('Freeze another'); await click('Start'); await set('hum', 50); await set('blot', 5); await click('Use these'); await click('Hold at'); await click('Use this ethane'); await step('glow'); await click('Skip'); await step('pick'); await still(); await click('In the middle'); await freezeIt(true);
-  assert.deepStrictEqual(await p.evaluate(() => Model.freeze(game.state().runs[0]).found.map(f => f.id + ':' + f.step)), ['crystal:ethane', 'crystal:store', 'uneven:glow', 'broken:pick', 'dry:setup']);
-  quiet = false; await click('Good ice'); assert.ok(await p.locator('.told h3', { hasText: 'Not quite' }).count()); assert.strictEqual(await p.locator('.cause').count(), 5); await snap('result-bad');
-  // the practice round and the album
-  await click('Compare with'); for (let i = 0; i < 6; i++) { await click(i % 2 ? 'Good: collect' : 'Bad: move'); if (!i) await snap('drill'); await click('Next image'); }
-  await click('Look at all'); assert.strictEqual(await p.locator('.album figure').count(), 11); await wide(); await small();
-  await snap('album');
-  await click('Back to my grid'); assert.ok(await p.locator('.shots canvas').count() === 4);
-  assert.deepStrictEqual(errors, []); await b.close(); console.log(mode + ': played three grids, no errors');
+  const ids = ['start', 'setup', 'ethane', 'glow', 'pick', 'sample', 'freeze', 'store', 'look'];
+  for (let i = 0; i < ids.length; i++) {
+    await step(ids[i]); await still(); await wide(); await small();
+    // nothing to choose: one way on, one way back, no sliders, and one gold label in the room
+    assert.strictEqual(await p.locator('#foot .main').count(), 1); assert.strictEqual(await p.locator('#foot button').count(), i ? 2 : 1); assert.strictEqual(await p.locator('input').count(), 0);
+    if (mode !== 'no3d') assert.strictEqual(await p.locator('.hot').count(), 1);
+    if (ids[i] !== 'look') { const b = await p.locator('#text .badge').allTextContents(); assert.ok(b.includes('Good') && b.includes('Bad'), ids[i] + ' needs a good and a bad example'); }
+    if (ids[i] === 'ethane') await p.waitForFunction(() => /Ready/.test(document.getElementById('text').textContent), null, { timeout: 20000 });
+    await snap(ids[i]);
+    if (ids[i] === 'glow') { await click('Back'); await step('ethane'); await click('Next'); await step('glow'); }
+    if (ids[i] === 'sample') { await p.locator('.zoom').first().evaluate(e => e.click()); await snap('large'); await click('Back'); assert.ok(await p.locator('#monitor').isHidden()); }
+    await p.locator('#foot .main').evaluate(e => e.click());
+    if (shots && ids[i] === 'freeze') for (let k = 0; k < 4; k++) { await p.waitForTimeout(500); await snap('plunge'); }
+  }
+  assert.strictEqual(await p.locator('.shots canvas').count(), 4); await wide(); await small(); await snap('result');
+  await click('Compare good'); assert.strictEqual(await p.locator('.album figure').count(), 11); await wide(); await small(); await click('Another example'); await snap('album');
+  await click('Back to my grid'); await click('Start again'); await step('start');
+  assert.deepStrictEqual(errors, []); await b.close(); console.log(mode + ': went through the whole protocol, no errors');
 })().catch(e => { console.error(e); process.exit(1); });
