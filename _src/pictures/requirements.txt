@@ -1,0 +1,11 @@
+# Python 3.13
+bpy==5.2.6
+pymol-open-source-whl==3.2.0.3
+gemmi==0.7.5
+numpy
+scipy
+scikit-image
+fast-simplification
+trimesh
+embreex
+pillow
