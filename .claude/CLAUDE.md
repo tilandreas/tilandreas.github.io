@@ -49,8 +49,8 @@ The owner is working on a third tool, the cell in 3D (`virtual-lab/cell-3d/`). A
 its entry shows up by itself in the menu of the landing page and in `virtual-lab.html`; a `#` before its line in
 `_data/navigation.yml` holds both back. What is left to do then: check its text there, take a new picture
 (`assets/images/tool-cell-3d.webp`, 1440 by 1080, shows a first version), and give the page the site's look, Archivo in
-place of Outfit and the accent in place of gold. Outfit stays in `site.css` and `assets/fonts/` only for that page;
-remove both when it has moved.
+place of Outfit and the accent in place of gold. Outfit stays in `site.css` and `assets/fonts/` only for tools that were
+started before the new look, such as this one; remove both when they have moved.
 
 ## Lab world
 

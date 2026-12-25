@@ -21,7 +21,7 @@ assets/
   css/site.css        the styles of all pages; for the virtual lab tools the fonts and the base
   js/landing.js       the landing page: draws the virus and the noise, opens the menu
   models/             the virus on the landing page, as a small 3D model
-  fonts/              Archivo, with its licence; Outfit only until the 3D cell has moved to Archivo
+  fonts/              Archivo, with its licence; Outfit only until the last tool has moved to Archivo
   images/             pictures and the favicon
 _src/                 sources, not published: the two virtual lab tools, and how the structures are drawn
 virtual-lab/          the two tools, built from _src/

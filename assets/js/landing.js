@@ -73,7 +73,7 @@
     var noise = program(`#version 300 es
       void main() { gl_Position = vec4(vec2(gl_VertexID & 1, gl_VertexID >> 1) * 4.0 - 1.0, 0.0, 1.0); }`, `#version 300 es
       precision highp float;
-      uniform vec2 size, from, to; uniform float ratio, frame, gone, straight; uniform vec4 place; uniform sampler2D signal; out vec4 o;
+      uniform vec2 size, from, to; uniform float ratio, frame, gone; uniform vec4 place; uniform sampler2D signal; out vec4 o;
       float grain(vec2 p) { vec3 q = fract(vec3(p.xyx) * 0.1031); q += dot(q, q.yzx + 33.33); return fract((q.x + q.y) * q.z); }
       float soft(vec2 p) {
         vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
@@ -84,7 +84,7 @@
         // from 0, where the noise is thick, to 1, where it has gone; soft clumps and single grains fray the edge
         float along = dot(px - from, to - from) / dot(to - from, to - from);
         float clump = soft(px / 46.0) * 0.5 + soft(px / 15.0 + 7.0) * 0.32 + soft(px / 5.0 + 3.0) * 0.18;
-        float edge = straight > 0.5 ? 0.5 : (1.0 - clump) * 0.95 + (grain(floor(px / 1.6) + 11.0) - 0.5) * 0.42;
+        float edge = (1.0 - clump) * 0.95 + (grain(floor(px / 1.6) + 11.0) - 0.5) * 0.42;
         if (along + gone > edge) discard;
         // the signal of the virus, and the grains of a low dose of electrons
         vec2 at = ((uv * 2.0 - 1.0) - place.xy) / place.zw / 420.0 + 0.5, g = px / 1.35;
@@ -93,7 +93,7 @@
         o = vec4(vec3(207.0, 207.0, 204.0) / 255.0 + s * 0.62 + n * 0.2 + (uv.x - uv.y) * 0.02, 1.0);
       }`);
 
-    var body = gl.createVertexArray(), screen = gl.createVertexArray(), d = cv.dataset, straight = d.way === 'split';
+    var body = gl.createVertexArray(), screen = gl.createVertexArray(), d = cv.dataset;
     var turn = about(Number(d.tilt), Number(d.yaw)), corners = 0, copies = 0, speed = 0, hint = 0, slow = 0, last = 0, drawn = -1, seen = true, waiting = 0;
     gl.useProgram(virus.p);
     ['inner', 'outer', 'low', 'high', 'ground'].forEach(function (k) { gl.uniform3fv(virus.at(k), linear(d[k])); });
@@ -122,7 +122,7 @@
       var angle = value('--angle') * Math.PI / 180, reach = value('--reach') / 100 * wide / 2, dx = Math.cos(angle) * reach, dy = Math.sin(angle) * reach;
       // how far the edge has to move until the farthest corner is clear
       var far = Math.max.apply(null, [[0, 0], [w, 0], [0, h], [w, h]].map(function (c) { return -((c[0] - x + dx) * dx + (c[1] - y + dy) * dy) / (2 * reach * reach); }));
-      var rest = calm ? 0 : hint * .16 + (straight ? 0 : Math.sin(now / 2400) * .03);
+      var rest = calm ? 0 : hint * .16 + Math.sin(now / 2400) * .03; // it breathes a little
       gl.disable(gl.DEPTH_TEST);
       gl.disable(gl.CULL_FACE);
       gl.useProgram(noise.p);
@@ -133,7 +133,6 @@
       gl.uniform1f(noise.at('ratio'), ratio);
       gl.uniform1f(noise.at('frame'), calm ? 1 : Math.floor(now / 90) % 997);
       gl.uniform1f(noise.at('gone'), rest + t * t * (3 - 2 * t) * (1.25 + Math.max(far, 0)));
-      gl.uniform1f(noise.at('straight'), straight ? 1 : 0);
       gl.uniform4fv(noise.at('place'), place);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
     }
