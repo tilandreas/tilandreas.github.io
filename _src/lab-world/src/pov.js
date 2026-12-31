@@ -293,7 +293,7 @@
     }
 
     /* ---------- where the student is, and how the student moves ---------- */
-    var me = { x: 0, z: 0, yaw: 0, pitch: -0.05 }, held = [], walk = null, look = null, steps = 0, pace = 1, owed = { go: 0, turn: 0 }, pulse = 0, again = 0, stuck = 0, back = 1.9, stride = 0, told = {};   // told: where the page thinks the student is
+    var me = { x: 0, z: 0, yaw: 0, pitch: -0.05 }, held = [], walk = null, look = null, steps = 0, pace = 1, owed = { go: 0, turn: 0 }, pulse = 0, again = 0, stuck = 0, back = 1.9, aside = 0, stride = 0, told = {};   // told: where the page thinks the student is
     function solid(x, z) { return !floor.walkable(Math.floor(x), Math.floor(z)); }
     function fits(x, z) { return !solid(x - WIDE, z - WIDE) && !solid(x + WIDE, z - WIDE) && !solid(x - WIDE, z + WIDE) && !solid(x + WIDE, z + WIDE); }
     function refused(x, z) { return floor.coatDoor && !o.coat() && Math.floor(x) === floor.coatDoor[0] && Math.floor(z) === floor.coatDoor[1]; }
@@ -362,8 +362,10 @@
     function door(x, z) { var c = floor.cell(Math.floor(x), Math.floor(z)); return !!c && c.ch === '+'; }
     function view3() {   // where the camera is, and how far it looks down
       var x = me.x + Math.sin(me.yaw) * back, z = me.z + Math.cos(me.yaw) * back, near3 = 1 - back / FAR, y = 2.15 + near3 * 0.45;
+      y += 0.4 * aside;   // while a text is open: up and over the right shoulder, to see past the student
+      var sx = x + Math.cos(me.yaw) * 0.6 * aside, sz = z - Math.sin(me.yaw) * 0.6 * aside; if (aside && !above(sx, sz, 1.75)) { x = sx; z = sz; }
       if (door(x, z) || door(me.x, me.z) || door((x + me.x) / 2, (z + me.z) / 2)) y = Math.min(y, DOOR - 0.12);
-      var down = Math.atan2(y - 1.05 + near3 * 0.1, back + 1.15);
+      var down = Math.atan2(y - 0.4 * aside - 1.05 + near3 * 0.1, back + 1.15);   // rising for a text does not tip the camera further
       return { x: x, y: y, z: z, pitch: Math.max(-1.25, Math.min(0.45, (me.pitch + 0.05) * 0.8 - down)) };
     }
     var hero = null, blob = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(64, 64, function (c) { var t = c.createRadialGradient(32, 32, 0, 32, 32, 32); t.addColorStop(0, 'rgba(20,40,50,.5)'); t.addColorStop(1, 'rgba(20,40,50,0)'); c.fillStyle = t; c.fillRect(0, 0, 64, 64); }) });
@@ -463,7 +465,7 @@
       stage = { o: q, foe: foe, pose: pose, spin: 0, x: x, z: z, k: 0, to: 1, a: a, r: far, y: 1.66, fov: cam.fov,
         from: { a: a + round(Math.atan2(from.x - x, from.z - z) - a), r: l, y: from.y, yaw: me.yaw, pitch: from.pitch } };
       // from afar, or where nobody sees it, there is no flight around the bench
-      if (o.calm() || l >= 3 + FAR / 2 || !o.canvas.clientWidth) { stage.k = 1; stage.cut = true; if (!o.calm() && o.veil) o.veil(); }
+      if (o.calm() || Math.hypot(me.x - x, me.z - z) >= 3 || !o.canvas.clientWidth) { stage.k = 1; stage.cut = true; if (!o.calm() && o.veil) o.veil(); }
       wake();
     }
     function frameOf() {   // the opening of the lens that shows the bench top and what hovers above it
@@ -569,8 +571,10 @@
       var calm = o.calm(), still = calm || now - stirred > (o.reading() ? READING : rest30);
       if (!still) clock += dt;
       if (!stage) {
-        var space = room(); if (Math.abs(space - back) > 0.002) { back = calm ? space : near(back, space, space < back ? 14 : 5, dt); active = true; }   // quicker in than out: a wall must not come between
+        var space = room(); if (Math.abs(space - back) > 0.002) { back = calm || space < back ? space : near(back, space, 5, dt); active = true; }   // in at once, so that no wall comes between; out softly
       }
+      var want = !stage && o.reading() ? 1 : 0;
+      if (aside !== want) { aside = calm || Math.abs(want - aside) < 0.005 ? want : near(aside, want, 5, dt); active = true; }
       if (cover.x !== cover.tx || cover.y !== cover.ty) {
         cover.x = calm || Math.abs(cover.tx - cover.x) < 0.5 ? cover.tx : near(cover.x, cover.tx, 9, dt); cover.y = calm || Math.abs(cover.ty - cover.y) < 0.5 ? cover.ty : near(cover.y, cover.ty, 9, dt); lens(); active = true;
       }
@@ -607,7 +611,7 @@
     return {
       me: me, size: size, place: place, hold: hold, nudge: nudge, turnBy: turnBy, walk: follow, view: view, face: face, ahead: ahead, pick: pick, direction: direction, stop: rest, wake: wake,
       at: function () { return [Math.floor(me.x), Math.floor(me.z)]; },
-      busy: function () { return !!(walk || look || held.length || owed.go || owed.turn || (stage && stage.k !== stage.to)); },
+      busy: function () { return !!(walk || look || held.length || owed.go || owed.turn || (stage && stage.k !== stage.to) || (!stage && aside !== (o.reading() ? 1 : 0))); },
       glance: glance, bench: bench, leave: leave, staged: function () { return stage ? { k: stage.k, to: stage.to, cut: !!stage.cut } : null; },
       cover: function (right, down) { if (right === cover.tx && down === cover.ty) return; cover.tx = right; cover.ty = down; wake(); },
       rest: function (ms) { rest30 = ms; },   // for the tests
