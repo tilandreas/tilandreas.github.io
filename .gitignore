@@ -6,3 +6,6 @@ vendor/
 Gemfile.lock
 node_modules/
 __pycache__/
+
+# The lab world is off the website for now: its built page is not to be committed
+virtual-lab/lab/

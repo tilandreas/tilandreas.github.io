@@ -51,6 +51,50 @@ per tool, with a picture (4:3, 1440 by 1080), a link and a short description. Th
 the landing page, as "3D cell": take a new picture of it (`assets/images/tool-cell-3d.webp`) when its look changes. It has a
 look of its own, dark teal with gold and the font Outfit, which stays in `site.css` only for that page; the cryo-EM walk-through uses the same font files.
 
+## Lab world (off the website)
+
+- Taken off the website on 31 December 2026, for now; the owner keeps the code and runs it as one file on their computer:
+  `python3 build.py --preview` writes `_src/lab-world/dist/preview.html`. `python3 build.py` still writes
+  `virtual-lab/lab/` for the tests; `.gitignore` keeps it out. To put it back online, see the Git history of
+  `.gitignore`, `virtual-lab.html` and `assets/images/` around that date.
+- Page: `virtual-lab/lab/`, written by the build. Sources: `_src/lab-world/`; read its `README.md`, and
+  `PLAN.md` for the rules, the build order and the sources still to find.
+- A small lab that a student walks through in 3D, in first person (`src/pov.js`, `src/models.js`), or on a pixel art map
+  seen from above, with a button to switch. The rooms, texts and rules are the same data. Without WebGL or with reduced
+  motion it opens on the map. It loads three.js from `virtual-lab/fplc-3d/three.min.js`. The lab fills the window under
+  the banner (body class `game`); texts, buttons and the list lie over it; the README's "The page" says how. Five stations follow one protein
+  from gene to structure. Cloning and protein expression each open a bench of their own inside the page;
+  purification leads to the FPLC 3D trainer and cryo-EM to its walk-through; SDS-PAGE says "coming".
+- A bench is a facing-off scene on a canvas with three jobs and a Run, built on `src/bench.js`: the canvas and
+  its wipe, the animation loop, the source marks, the questions, the menu, the meter, the banner and the way
+  back. A station module exports `make(bench)` and returns `height`, `paint`, `pose`, `start`, `win`, `state`
+  and `panel`. New shared machinery goes in `bench.js`, not in one station. In the 3D lab `src/plasmid3d.js` and
+  `src/flask3d.js` show the same scenes from `pose()`.
+- The cloning bench (`src/cloning.js`, `src/cloning.json`): the student faces a finished plasmid and works
+  through Design gene fragment, Cloning strategy and Plasmid preparation.
+- The protein expression bench (`src/expression.js`, `src/expression.json`): the student faces a flask of
+  cells and works through Choose the host (E. coli, yeast, HEK293), Grow and induce, and When it does not work.
+- In both, every paragraph carries a source key, or `general`, `example`, `unverified` or `lab`; the sources
+  are listed under the questions, with a DOI for each paper. Add a claim and you add its tag, or the tests fail.
+- Commands, from `_src/lab-world/`: `python3 build.py`, `node test/world.test.js`, `node test/cloning.test.js`,
+  `node test/expression.test.js`, `python3 test/walk.py` with `phone`, `desktop`, `calm` and `nocanvas`,
+  `python3 test/pov.py` with `phone`, `desktop`, `calm` and `nowebgl`,
+  `python3 test/window.py` with `map` or `pov` and `mouse` or `touch` (after any change to the layout),
+  `python3 test/monkey.py` with the same two words (plays at random and reports what breaks),
+  `python3 test/again.py` with `phone`, `desktop` and `calm` (what once went wrong: add a check for every fault found), and
+  `python3 test/cloning.py` and `python3 test/expression.py` with `phone`, `desktop` and `nocanvas`.
+- Facts come from published documents; a number without one is marked illustrative. The methods are general
+  textbook ones, except in the protein expression station, where the numbers come from the lab's own
+  `Standard protein expression protocols` (24 December 2026): that document is cited as a source of its own,
+  without a DOI, and named as the lab's in the list. Every station can be reached on foot and from the list, and every word
+  is real HTML, never only in the picture. The art was supplied by the lab
+  or drawn to match it; nothing comes from a published game.
+- `PLAN.md` ends with a handover: where the work stands, how to start a session on it, and the parts still to
+  build, one session each. Read it before starting anything here, and leave it true when you hand back.
+- Lab editor: `python3 build.py --editor` makes a visual editor that is kept as a private artifact titled
+  "Lab editor – Sørensen lab". When a message starts with "Changes from the lab editor", save it to a file, run
+  `python3 editor/apply.py FILE`, rebuild, run all tests, publish, and update the artifact. See the `README.md`.
+
 ## Cryo-EM: from grid to model
 
 - Page: `virtual-lab/cryo-em/`, written by the build. Sources: `_src/cryo-em/`; read its `README.md`. Listed in `virtual-lab.html`,
