@@ -59,7 +59,7 @@ look of its own, dark teal with gold and the font Outfit, which stays in `site.c
   `.gitignore`, `virtual-lab.html` and `assets/images/` around that date.
 - Page: `virtual-lab/lab/`, written by the build. Sources: `_src/lab-world/`; read its `README.md`, and
   `PLAN.md` for the rules, the build order and the sources still to find.
-- A small lab that a student walks through in 3D, in first person (`src/pov.js`, `src/models.js`), or on a pixel art map
+- A small lab that a student walks through in 3D, in third person: the camera follows behind the student (`src/pov.js`, `src/models.js`; chosen by the owner, 31 December 2026), or on a pixel art map
   seen from above, with a button to switch. The rooms, texts and rules are the same data. Without WebGL or with reduced
   motion it opens on the map. It loads three.js from `virtual-lab/fplc-3d/three.min.js`. The lab fills the window under
   the banner (body class `game`); texts, buttons and the list lie over it; the README's "The page" says how. Five stations follow one protein

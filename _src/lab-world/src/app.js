@@ -38,7 +38,7 @@
     if (!pov && pen && window.LabPov && LabPov.can()) {
       pov = LabPov.make({
         canvas: $('pov'), mini: $('mini'), data: data, floor: floor, DIRS: DIRS, guide: guide,
-        calm: calm, coat: function () { return saved.coat; }, blocked: refuse, veil: veil, state: stateOf,
+        calm: calm, coat: function () { return saved.coat; }, who: function () { return saved.who; }, blocked: refuse, veil: veil, state: stateOf,
         stuck: function () { if (!talk && !ahead()) remark('No way through here. Turn left or right.'); },
         reading: function () { return !!(talk || scene || $('panel').open); },
         moved: function (creeps) { unpoint(); var at = pov.at(); me.x = at[0]; me.y = at[1]; me.dir = pov.direction(); if (!creeps) status(); },   // creeps: along a wall that has just been named
@@ -491,7 +491,7 @@
     Array.prototype.forEach.call(document.querySelectorAll('#people button'), function (b) {
       var c = b.querySelector('canvas'), g = c.getContext('2d'), s = sheet[person(b.dataset.who, saved.coat, 'down', 0)];
       g.clearRect(0, 0, c.width, c.height); g.drawImage(s, 0, 0); b.setAttribute('aria-pressed', b.dataset.who === saved.who);
-      b.onclick = function () { saved.who = b.dataset.who; choose(); draw(); };
+      b.onclick = function () { saved.who = b.dataset.who; choose(); draw(); if (pov) pov.stir(); };
     });
   }
 

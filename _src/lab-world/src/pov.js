@@ -1,11 +1,11 @@
-/* The lab in 3D, seen through the student's own eyes. It draws the floor that world.js describes, with the furniture of
-   models.js, and moves the camera. It knows nothing about texts, stations or panels: app.js asks it what is ahead or under
+/* The lab in 3D, seen from behind the student, who is in the picture (third person). It draws the floor that world.js describes, with the furniture of
+   models.js, and moves the student and the camera that follows. It knows nothing about texts, stations or panels: app.js asks it what is ahead or under
    a tap, and does the rest, as it does for the map. At a station's bench the camera stands in front of the bench, and what
    the student works on there (plasmid3d.js, flask3d.js) hovers above it. Needs three.js r128 as the global THREE; without it, make()
    returns null. */
 (function (root) {
   'use strict';
-  var T, HIGH = 2.75, EYE = 1.56, WIDE = 0.27, DOOR = 2.15, SPEED = 2.9, TURN = 2.1;
+  var T, HIGH = 2.75, EYE = 1.56, FAR = 1.9, WIDE = 0.27, DOOR = 2.15, SPEED = 2.9, TURN = 2.1;
   var PIXELS = 3.6e6, REST = 30000, READING = 5000;   // the most pixels to draw; how long things go on swaying when nobody touches the picture, and beside a text
   var ACCENT = { 'write-up': '#c9a274', 'mol-bio': '#2f9a9b', 'growth': '#e8954a', 'cold-room': '#51a3d1', 'gel-room': '#7a5cd6', 'em-suite': '#4fa36a', 'corridor': '#0c2f38' };
   var LETTERS = "600 60px Archivo, system-ui, sans-serif";   // on the signs over the doors: the font of the site
@@ -293,7 +293,7 @@
     }
 
     /* ---------- where the student is, and how the student moves ---------- */
-    var me = { x: 0, z: 0, yaw: 0, pitch: -0.05 }, held = [], walk = null, look = null, steps = 0, pace = 1, owed = { go: 0, turn: 0 }, pulse = 0, again = 0, stuck = 0, back = 0, told = {};   // told: where the page thinks the student is
+    var me = { x: 0, z: 0, yaw: 0, pitch: -0.05 }, held = [], walk = null, look = null, steps = 0, pace = 1, owed = { go: 0, turn: 0 }, pulse = 0, again = 0, stuck = 0, back = 1.9, stride = 0, told = {};   // told: where the page thinks the student is
     function solid(x, z) { return !floor.walkable(Math.floor(x), Math.floor(z)); }
     function fits(x, z) { return !solid(x - WIDE, z - WIDE) && !solid(x + WIDE, z - WIDE) && !solid(x - WIDE, z + WIDE) && !solid(x + WIDE, z + WIDE); }
     function refused(x, z) { return floor.coatDoor && !o.coat() && Math.floor(x) === floor.coatDoor[0] && Math.floor(z) === floor.coatDoor[1]; }
@@ -349,15 +349,39 @@
       var d = floor.coatDoor, a = q ? aim(q, me.x, me.z, true) : { yaw: Math.atan2(me.x - d[0] - 0.5, me.z - d[1] - 0.5), pitch: -0.05 }; if (!a) return;
       look = { x: me.x, z: me.z, yaw: a.yaw, pitch: Math.max(-0.12, a.pitch), t: 0, slow: 4.5 }; wake();
     }
-    /* Close to a wall one would see nothing but its colour: the eye stays a step behind the student there, as far as there is room. */
+    /* ---------- the camera behind the student ----------
+       It wants to be FAR behind and a little above the student's head. Where a wall or something tall is in the way it comes
+       closer and rises, so that it looks down over the student instead. Through a doorway it stays under the lintel. */
     function above(x, z, y) { var c = floor.cell(Math.floor(x), Math.floor(z)), t = c && c.obj && things.filter(function (k) { return k.o === c.obj; })[0]; return !c || c.ch === '#' || c.ch === ' ' || !!t && (t.relief ? t.relief.at(x, z) : t.high) > y; }
-    function room() {   // how far back the eye wants to be, and how far it can be
-      var s = Math.sin(me.yaw), c = Math.cos(me.yaw), l = 0, b = 0;
-      while (l < 0.95 && !above(me.x - s * l, me.z - c * l, 1.4)) l += 0.05;
-      while (b < 0.7 && !above(me.x + s * (b + 0.25), me.z + c * (b + 0.25), 1.3)) b += 0.05;
-      return [Math.min(0.95 - l, b), b];
+    function room() {   // how far behind the student the camera can be
+      var s = Math.sin(me.yaw), c = Math.cos(me.yaw), rx = c * 0.16, rz = -s * 0.16, b = 0;
+      function free(x, z) { return !above(x, z, 1.75); }
+      while (b < FAR) { var x = me.x + s * (b + 0.22), z = me.z + c * (b + 0.22); if (!free(x, z) || !free(x + rx, z + rz) || !free(x - rx, z - rz)) break; b += 0.05; }
+      return Math.min(FAR, b);
     }
-    function eye() { return [me.x + Math.sin(me.yaw) * back, me.z + Math.cos(me.yaw) * back]; }
+    function door(x, z) { var c = floor.cell(Math.floor(x), Math.floor(z)); return !!c && c.ch === '+'; }
+    function view3() {   // where the camera is, and how far it looks down
+      var x = me.x + Math.sin(me.yaw) * back, z = me.z + Math.cos(me.yaw) * back, near3 = 1 - back / FAR, y = 2.15 + near3 * 0.45;
+      if (door(x, z) || door(me.x, me.z) || door((x + me.x) / 2, (z + me.z) / 2)) y = Math.min(y, DOOR - 0.12);
+      var down = Math.atan2(y - 1.05 + near3 * 0.1, back + 1.15);
+      return { x: x, y: y, z: z, pitch: Math.max(-1.25, Math.min(0.45, (me.pitch + 0.05) * 0.8 - down)) };
+    }
+    var hero = null, blob = new T.MeshBasicMaterial({ transparent: true, depthWrite: false, map: picture(64, 64, function (c) { var t = c.createRadialGradient(32, 32, 0, 32, 32, 32); t.addColorStop(0, 'rgba(20,40,50,.5)'); t.addColorStop(1, 'rgba(20,40,50,0)'); c.fillStyle = t; c.fillRect(0, 0, 64, 64); }) });
+    function dress() {   // the figure as the student has chosen it, with or without the coat
+      var as = o.who() + (o.coat() ? ' coat' : '');
+      if (hero && hero.as === as) return;
+      if (hero) { scene.remove(hero.g); hero.g.traverse(function (m) { if (m.geometry) m.geometry.dispose(); }); }
+      hero = root.LabModels.student(function () { return Kit(mats); }, T, o.who(), o.coat()); hero.as = as;
+      hero.g.traverse(function (m) { if (m.material && m.material.isMeshStandardMaterial) m.material.envMapIntensity = 0.58; });
+      var sh = new T.Mesh(new T.CircleGeometry(0.3, 24), blob); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.007; hero.g.add(sh);
+      scene.add(hero.g);
+    }
+    function pose(calm) {
+      dress(); hero.g.visible = !stage; hero.g.position.set(me.x, 0, me.z); hero.g.rotation.y = me.yaw;
+      var a = calm ? 0 : Math.sin(steps * 4.6) * 0.55 * stride;
+      hero.legs[0].rotation.x = a; hero.legs[1].rotation.x = -a; hero.arms[0].rotation.x = -a * 0.7; hero.arms[1].rotation.x = a * 0.7;
+      hero.body.position.y = calm ? 0 : Math.abs(Math.cos(steps * 4.6)) * 0.022 * stride;
+    }
     function step(dt) {
       var calm = o.calm(), go = 0, side = 0, turn = 0, moved = 0, wall = false;
       if (walk) {
@@ -396,6 +420,7 @@
         if (look && look.t > 1.2) look = null;
       }
       steps += moved;
+      stride = near(stride, moved > 0 ? 1 : 0, 10, dt); if (stride < 0.01) stride = 0;
       if (me.x !== told.x || me.z !== told.z || me.yaw !== told.yaw) { told = { x: me.x, z: me.z, yaw: me.yaw }; o.moved(stuck < 0); }   // whatever has moved or turned the student, the page has to know. stuck < 0: only creeps along the wall it was just told about
       if (wall) o.stuck();   // after that, or its line would be gone at once
       return moved > 0 || !!(go || side || turn || held.length || walk || look || owed.go || owed.turn);
@@ -434,11 +459,11 @@
       if (foe.reset) foe.reset();
       foe.group.position.set(x, 0, z); foe.group.rotation.y = a; scene.add(foe.group);
       foe.group.traverse(function (m) { if (m.material && m.material.isMeshStandardMaterial) m.material.envMapIntensity = 0.58; });
-      var from = eye(), l = Math.hypot(from[0] - x, from[1] - z);
+      var from = view3(), l = Math.hypot(from.x - x, from.z - z);
       stage = { o: q, foe: foe, pose: pose, spin: 0, x: x, z: z, k: 0, to: 1, a: a, r: far, y: 1.66, fov: cam.fov,
-        from: { a: a + round(Math.atan2(from[0] - x, from[1] - z) - a), r: l, y: EYE, yaw: me.yaw, pitch: me.pitch } };
+        from: { a: a + round(Math.atan2(from.x - x, from.z - z) - a), r: l, y: from.y, yaw: me.yaw, pitch: from.pitch } };
       // from afar, or where nobody sees it, there is no flight around the bench
-      if (o.calm() || l >= 3 || !o.canvas.clientWidth) { stage.k = 1; stage.cut = true; if (!o.calm() && o.veil) o.veil(); }
+      if (o.calm() || l >= 3 + FAR / 2 || !o.canvas.clientWidth) { stage.k = 1; stage.cut = true; if (!o.calm() && o.veil) o.veil(); }
       wake();
     }
     function frameOf() {   // the opening of the lens that shows the bench top and what hovers above it
@@ -522,7 +547,8 @@
     function wake() { dirty = true; if (on && !asked) { last = performance.now(); asked = requestAnimationFrame(frame); } }
     function render(now) {
       var calm = o.calm();
-      if (stage) stand(); else { var at = eye(); cam.position.set(at[0], EYE + (calm ? 0 : Math.sin(steps * 4.6) * 0.018), at[1]); cam.rotation.set(me.pitch, me.yaw, 0); }
+      if (stage) stand(); else { var at = view3(); cam.position.set(at.x, at.y, at.z); cam.rotation.set(at.pitch, me.yaw, 0); }
+      pose(calm);
       if (stage) stage.foe.update(stage.pose(), clock, calm);
       if (coat && coat.visible === o.coat()) { coat.visible = !o.coat(); gl.shadowMap.needsUpdate = true; }   // its shadow goes with it
       marks.forEach(function (m, i) { 
@@ -543,8 +569,7 @@
       var calm = o.calm(), still = calm || now - stirred > (o.reading() ? READING : rest30);
       if (!still) clock += dt;
       if (!stage) {
-        var space = room(); if (Math.abs(space[0] - back) > 0.002) { back = calm ? space[0] : near(back, space[0], 6, dt); active = true; }
-        back = Math.max(0, Math.min(back, space[1]));   // in a quick turn there may be a wall behind already
+        var space = room(); if (Math.abs(space - back) > 0.002) { back = calm ? space : near(back, space, space < back ? 14 : 5, dt); active = true; }   // quicker in than out: a wall must not come between
       }
       if (cover.x !== cover.tx || cover.y !== cover.ty) {
         cover.x = calm || Math.abs(cover.tx - cover.x) < 0.5 ? cover.tx : near(cover.x, cover.tx, 9, dt); cover.y = calm || Math.abs(cover.ty - cover.y) < 0.5 ? cover.ty : near(cover.y, cover.ty, 9, dt); lens(); active = true;
@@ -605,7 +630,8 @@
       push: function (l) { move(-Math.sin(me.yaw) * l, -Math.cos(me.yaw) * l); },
       high: function (q) { return things.filter(function (k) { return k.o === q; })[0].high; },
       drawn: function (px, py) { cam.updateMatrixWorld(); var r = new T.Raycaster(); r.setFromCamera({ x: px * 2 - 1, y: 1 - py * 2 }, cam); var h = r.intersectObjects(scene.children, true).filter(function (k) { return k.object.visible && !k.object.isSprite && !(k.object.material.transparent); })[0]; return h ? [h.point.x, h.point.y, h.point.z] : null; },   // for the tests: what the picture really shows there, exact but slow
-      eye: function () { return [cam.position.x, cam.position.z]; },   // for the tests
+      eye: function () { return [cam.position.x, cam.position.z]; },
+      hero: function () { return hero && { as: hero.as, seen: hero.g.visible, at: [hero.g.position.x, hero.g.position.z], head: (function (v) { cam.updateMatrixWorld(); v.project(cam); return [(v.x + 1) / 2, (1 - v.y) / 2]; })(new T.Vector3(me.x, 1.6, me.z)) }; },   // for the tests
       yaw: YAW, info: function () { return { calls: gl.info.render.calls, triangles: gl.info.render.triangles, geometries: gl.info.memory.geometries, textures: gl.info.memory.textures, programs: gl.info.programs.length, frame: gl.info.render.frame }; }
     };
   }

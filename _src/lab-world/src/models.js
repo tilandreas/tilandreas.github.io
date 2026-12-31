@@ -145,6 +145,33 @@
     'plant': function (k) { k.cyl(0.24, 0.18, 0.4, 0, 0, 0, C.white); k.cyl(0.215, 0.215, 0.02, 0, 0.385, 0, '#5b4636'); for (var i = 0; i < 26; i++) { var a = i * 2.4, u = i / 26, r = 0.27 * (1 - u * 0.8); k.ball(0.15 * (1.1 - u * 0.5), Math.cos(a) * r, 0.55 + u * 0.85, Math.sin(a) * r, i % 3 ? C.leaf : C.leaf2, { sx: 0.55, sy: 1.25, sz: 0.55, rz: -Math.cos(a) * 0.6, rx: Math.sin(a) * 0.6 }); } },
     'coat-rack': function (k) { k.cyl(0.24, 0.26, 0.04, 0, 0, 0, C.dark); k.cyl(0.025, 0.025, 1.78, 0, 0.03, 0, C.mid); k.box(0.6, 0.035, 0.035, 0, 1.7, 0, C.dark); k.box(0.035, 0.035, 0.4, 0, 1.7, 0, C.dark); }
   };
+  /* The student, seen from behind: the two people of art/people-*.txt, in their own clothes or in coat and gloves. It faces -z.
+     Legs and arms are meshes of their own, which swing from the hip and the shoulder. */
+  var PEOPLE = {
+    ponytail: { hair: '#8a5743', top: '#397484', legs: '#455469', shoes: '#45393e' },
+    goggles: { hair: '#45393e', top: '#6594bc', legs: '#344157', shoes: '#8a5743' }
+  };
+  function student(kit, T, who, coat) {
+    var p = PEOPLE[who] || PEOPLE.ponytail, SKIN = '#f5c18b', top = coat ? '#eff5f6' : p.top, all = new T.Group(), body = new T.Group();
+    function limb(x, y, f) { var k = kit(); f(k); var g = k.done(false); g.position.set(x, y, 0); body.add(g); return g; }
+    var legs = [-1, 1].map(function (s) { return limb(s * 0.09, 0.76, function (k) { k.cyl(0.075, 0.06, 0.7, 0, -0.7, 0, p.legs); k.box(0.13, 0.08, 0.23, 0, -0.76, -0.035, p.shoes, { r: 0.03 }); }); });
+    var arms = [-1, 1].map(function (s) { return limb(s * 0.235, 1.34, function (k) {
+      k.ball(0.062, 0, 0, 0, top); k.cyl(0.046, 0.06, 0.5, s * 0.025, -0.5, 0, top, { rz: s * 0.1 }); k.ball(0.05, s * 0.055, -0.54, 0, coat ? '#49a6e1' : SKIN);
+    }); });
+    var k = kit();
+    if (coat) { k.lathe([[0, 0.56], [0.235, 0.56], [0.19, 0.95], [0.22, 1.28], [0.18, 1.39], [0, 1.42]], 0, 0, 0, top); k.box(0.012, 0.3, 0.01, 0, 0.58, 0.225, '#b9cad1'); }
+    else { k.lathe([[0, 0.72], [0.17, 0.72], [0.175, 0.95], [0.21, 1.28], [0.17, 1.39], [0, 1.42]], 0, 0, 0, top); k.cyl(0.176, 0.176, 0.07, 0, 0.72, 0, p.legs); }
+    k.cyl(0.05, 0.055, 0.08, 0, 1.39, 0, SKIN); k.ball(0.14, 0, 1.58, 0, SKIN);
+    if (who === 'goggles') {   // short hair, and the strap of the goggles around it
+      k.ball(0.15, 0, 1.615, 0.015, p.hair); k.cyl(0.153, 0.153, 0.035, 0, 1.585, 0.012, '#778c9a');
+      [-1, 1].forEach(function (s) { k.ball(0.03, s * 0.14, 1.555, -0.01, SKIN); });
+    } else {
+      k.ball(0.148, 0, 1.605, 0.02, p.hair); k.cyl(0.042, 0.042, 0.03, 0, 1.545, 0.155, '#eaa94a', { rx: Math.PI / 2 });
+      k.ball(0.072, 0, 1.53, 0.185, p.hair); k.ball(0.055, 0, 1.44, 0.21, p.hair); k.ball(0.035, 0, 1.37, 0.215, p.hair);
+    }
+    body.add(k.done(false)); all.add(body);
+    return { g: all, body: body, legs: legs, arms: arms };
+  }
   function coat(k) {   // hangs on the rack until the student wears it
     k.lathe([[0.27, 0.62], [0.24, 1.1], [0.23, 1.4], [0.13, 1.6], [0.05, 1.66]], 0, 0, 0, C.white, { sz: 0.6 }); k.box(0.012, 0.9, 0.012, 0, 0.66, 0.15, C.shade);
     [-1, 1].forEach(function (s) { k.tube([[s * 0.06, 1.585, 0], [s * 0.15, 1.555, 0], [s * 0.225, 1.45, 0], [s * 0.262, 1.2, 0.01], [s * 0.275, 0.86, 0.03]], 0.057, C.white, 16); k.cyl(0.06, 0.06, 0.05, s * 0.276, 0.83, 0.032, C.body, { rz: s * 0.03 }); k.box(0.12, 0.13, 0.01, s * 0.12, 0.84, 0.155, C.body); k.box(0.07, 0.2, 0.05, s * 0.06 + 0.02, 0.5, 0.14, C.skin, { r: 0.02, rz: s * 0.15 }); });
@@ -159,5 +186,5 @@
     k.box(2 * x0, 0.9, 0.015, 0, 0.7, d / 2 - 0.02, '#cdeaf3', { m: 'pane' }); k.box(0.03, 0.4, 0.05, x0 + 0.08, 0.95, d / 2 + 0.02, C.mid); k.box(1.35, 0.02, 0.02, 0, 1.585, 0.2, '#fff2d8', { m: 'glow' });
     screen(k, 0.42, 0.1, -0.5, h - 0.17, d / 2 + 0.005, art.ready); for (var i = 0; i < 6; i++) k.box(0.05, 0.22, 0.012, 0.3 + i * 0.09, 0.22, d / 2 + 0.002, C.dark);
   }
-  root.LabModels = { models: MODELS, coat: coat, colours: C };
+  root.LabModels = { student: student, models: MODELS, coat: coat, colours: C };
 })(this);

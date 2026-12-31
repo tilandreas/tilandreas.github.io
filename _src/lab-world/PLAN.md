@@ -10,7 +10,7 @@ the lab.
 
 | Question | Answer |
 | --- | --- |
-| Look | In 3D through the student's own eyes, since 25 December 2026. The flat pixel art seen from above stays as the map view |
+| Look | In 3D from behind the student (third person), since 31 December 2026. The flat pixel art seen from above stays as the map view |
 | Size | The lab fills the window under the banner, since 25 December 2026, with a button for the full screen. Everything else lies over it |
 | Depth of the four new stations, first version | Tour and quiz only: walk up, read what happens there, answer questions |
 | First pull request | This plan |

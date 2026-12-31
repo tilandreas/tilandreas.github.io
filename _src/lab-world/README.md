@@ -35,7 +35,7 @@ does not publish. `PLAN.md` says what the lab world is, what it is not, and what
   Colours, font (Archivo) and side margins come from the site's `assets/css/site.css`, which the page loads first:
   change them there. The accent colour is only for what is live or chosen, and for the focus. `site.css` also styles
   class names of its own, such as `.left` and `.bench`: do not use those here or in the editor.
-- `src/pov.js`: the lab in 3D through the student's eyes: the building from `world.js`, the light, the camera, walking,
+- `src/pov.js`: the lab in 3D, seen from behind the student (third person): the building from `world.js`, the light, the camera, walking,
   what is ahead and what is under a tap. It knows no texts; `app.js` asks it and does the rest. A tap follows the line of
   sight over the real heights of the furniture (`Relief`), so that a tap between two machines goes to what one sees there.
 - `src/models.js`: the furniture in 3D, one function per sprite name, from simple shapes. A sprite without a model
