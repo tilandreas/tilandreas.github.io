@@ -6,6 +6,10 @@ import sys, pathlib
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / 'fplc-3d' / 'test')); sys.path.insert(0, str(HERE))
 from playwright.sync_api import sync_playwright
+
+
+def new_context(b, **kw):   # the lab's tests start inside the lab; test/intro.py plays the opening scene
+    c = b.new_context(**kw); c.add_init_script('window.LAB_NO_INTRO = 1'); return c
 from common import serve, chrome
 from lab import choose, small, broken
 PAGE = 'http://local.test/virtual-lab/lab/'
@@ -21,7 +25,7 @@ def ok(cond, name, extra=''):
 
 with sync_playwright() as pw:
     b = chrome(pw)
-    ctx = b.new_context(viewport={'width': 390, 'height': 700} if phone else {'width': 1000, 'height': 500}, device_scale_factor=(2 if phone else 1) if shots else 0.5,
+    ctx = new_context(b, viewport={'width': 390, 'height': 700} if phone else {'width': 1000, 'height': 500}, device_scale_factor=(2 if phone else 1) if shots else 0.5,
                         has_touch=phone, is_mobile=phone, reduced_motion='reduce' if calm else 'no-preference')
     ctx.set_default_timeout(8000); p = ctx.new_page(); errs = []; js = p.evaluate
     p.on('console', lambda m: m.type == 'error' and errs.append(m.text)); p.on('pageerror', lambda e: errs.append('uncaught: ' + str(e)))

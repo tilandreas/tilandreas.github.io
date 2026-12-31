@@ -3,6 +3,10 @@ import json, pathlib, shutil, subprocess, sys, tempfile
 HERE = pathlib.Path(__file__).resolve().parent; ROOT = HERE.parent
 sys.path.insert(0, str(HERE.parents[1] / 'fplc-3d' / 'test'))
 from playwright.sync_api import sync_playwright
+
+
+def new_context(b, **kw):   # the lab's tests start inside the lab; test/intro.py plays the opening scene
+    c = b.new_context(**kw); c.add_init_script('window.LAB_NO_INTRO = 1'); return c
 from common import chrome
 phone = sys.argv[1] == 'phone'; shots = len(sys.argv) > 2; SHOTS = ROOT / 'shots'
 fails, count = [], [0]
@@ -15,7 +19,7 @@ def ok(cond, name, extra=''):
 
 with sync_playwright() as pw:
     b = chrome(pw)
-    ctx = b.new_context(viewport={'width': 390, 'height': 800} if phone else {'width': 1440, 'height': 900}, has_touch=phone, is_mobile=phone, device_scale_factor=2 if phone else 1)
+    ctx = new_context(b, viewport={'width': 390, 'height': 800} if phone else {'width': 1440, 'height': 900}, has_touch=phone, is_mobile=phone, device_scale_factor=2 if phone else 1)
     ctx.set_default_timeout(5000); p = ctx.new_page(); errs = []; asked = []; js = p.evaluate
     p.on('console', lambda m: m.type == 'error' and errs.append(m.text)); p.on('pageerror', lambda e: errs.append('uncaught: ' + str(e)))
     def serve(route):

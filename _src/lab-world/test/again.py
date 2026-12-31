@@ -4,6 +4,10 @@ import sys, pathlib
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / 'fplc-3d' / 'test')); sys.path.insert(0, str(HERE))
 from playwright.sync_api import sync_playwright
+
+
+def new_context(b, **kw):   # the lab's tests start inside the lab; test/intro.py plays the opening scene
+    c = b.new_context(**kw); c.add_init_script('window.LAB_NO_INTRO = 1'); return c
 from common import serve, chrome
 from lab import choose, labels
 PAGE = 'http://local.test/virtual-lab/lab/'
@@ -18,7 +22,7 @@ def ok(cond, name, extra=''):
 
 with sync_playwright() as pw:
     b = chrome(pw)
-    ctx = b.new_context(viewport={'width': 390, 'height': 664} if phone else {'width': 900, 'height': 500}, device_scale_factor=0.5, has_touch=phone, is_mobile=phone, reduced_motion='reduce' if calm else 'no-preference')
+    ctx = new_context(b, viewport={'width': 390, 'height': 664} if phone else {'width': 900, 'height': 500}, device_scale_factor=0.5, has_touch=phone, is_mobile=phone, reduced_motion='reduce' if calm else 'no-preference')
     ctx.set_default_timeout(8000); p = ctx.new_page(); errs = []; js = p.evaluate; p.route('**/*', serve)
     p.on('console', lambda m: m.type == 'error' and errs.append(m.text)); p.on('pageerror', lambda e: errs.append('uncaught: ' + str(e)))
     # the page's own CloseWatchers, to press Back on them
@@ -65,7 +69,7 @@ with sync_playwright() as pw:
             if not q or not (0 < q[0] < 1 and 0 < q[1] < 1): ok(False, 'the diamond is in view: ' + sid, q); continue
             p.touchscreen.tap(r['x'] + q[0] * r['width'], r['y'] + q[1] * r['height']); p.wait_for_timeout(200); still(); ok(p.locator('#battle').is_visible(), 'a tap on a diamond leads to its station: ' + sid, (at(), q)); p.locator('#leave').tap() if p.locator('#battle').is_visible() else None; still(); js("LabWorld.close()")
         # ---------- a tap on the floor behind a bench, through an open door, walks there and does not open what stands on the bench
-        place(16, 18, 'up'); js("LabWorld.pov().turnBy(0.55, 0)"); p.wait_for_timeout(700); r = p.locator('#pov').bounding_box()
+        place(15, 18, 'up'); js("LabWorld.pov().turnBy(-0.3, 0)")   # beside the door, so that the student does not stand in front of the floor beyond it; p.wait_for_timeout(700); r = p.locator('#pov').bounding_box()
         q = js("(() => { const P = LabWorld.pov(), a = []; for (let i = 1; i < 40; i++) for (let j = 1; j < 60; j++) { const h = P.drawn(i / 40, j / 60); if (h && h[1] < 0.03 && h[2] < 15.9) a.push([i / 40, j / 60]); } return a[a.length >> 1]; })()"); ok(bool(q), 'the corridor shows through the door', q)
         if q: p.touchscreen.tap(r['x'] + q[0] * r['width'], r['y'] + q[1] * r['height']); p.wait_for_timeout(200); still(); ok(who() is None and at()[1] <= 15, 'a tap on the floor behind a bench goes there', (who(), at(), q)); js("LabWorld.close()")
         # ---------- the list scrolls away under its heading, not under the button that closes it

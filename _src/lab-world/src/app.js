@@ -20,11 +20,11 @@
   try {
     var kept = JSON.parse(sessionStorage.getItem(KEY)), entry = performance.getEntriesByType('navigation')[0];
     sessionStorage.removeItem(KEY);
-    if (kept && kept.at && entry && entry.type === 'back_forward') { trip = kept; saved = { coat: !!kept.coat, done: kept.done, who: kept.who }; work = kept.work || {}; }
+    if (kept && kept.at && entry && entry.type === 'back_forward') { trip = kept; saved = { coat: !!kept.coat, done: kept.done, who: kept.who, name: kept.name, path: kept.path }; work = kept.work || {}; }
     localStorage.removeItem('lab-world-1');   // what an earlier version of this page kept
   } catch (e) { /* works without storage */ }
   function keepForTheWayBack() {
-    try { sessionStorage.setItem(KEY, JSON.stringify({ coat: saved.coat, done: saved.done, who: saved.who, work: work, at: [me.x, me.y, me.dir] })); } catch (e) { /* works without storage */ }
+    try { sessionStorage.setItem(KEY, JSON.stringify({ coat: saved.coat, done: saved.done, who: saved.who, name: saved.name, path: saved.path, work: work, at: [me.x, me.y, me.dir] })); } catch (e) { /* works without storage */ }
   }
 
   var me = { x: trip ? trip.at[0] : floor.start[0], y: trip ? trip.at[1] : floor.start[1], dir: trip ? trip.at[2] : 'up', move: null, path: [], then: null, foot: 0 };
@@ -40,7 +40,7 @@
         canvas: $('pov'), mini: $('mini'), data: data, floor: floor, DIRS: DIRS, guide: guide,
         calm: calm, coat: function () { return saved.coat; }, who: function () { return saved.who; }, blocked: refuse, veil: veil, state: stateOf,
         stuck: function () { if (!talk && !ahead()) remark('No way through here. Turn left or right.'); },
-        reading: function () { return !!(talk || scene || $('panel').open); },
+        reading: function () { return !!(talk || scene || $('panel').open); }, talking: function () { return !!talk; },
         moved: function (creeps) { unpoint(); var at = pov.at(); me.x = at[0]; me.y = at[1]; me.dir = pov.direction(); if (!creeps) status(); },   // creeps: along a wall that has just been named
         lost: lost
       });
@@ -635,8 +635,16 @@
     }
     function point(o) { c.style.cursor = o ? 'pointer' : ''; if (o === hovered) return; hovered = o; status(); }
   }
-  function restart() { if (scene) leaveScene([]); panel(false); close(true); saved = { coat: false, done: [], who: saved.who }; work = {}; stop(); me.x = floor.start[0]; me.y = floor.start[1]; me.dir = 'up'; me.move = null; if (in3d()) pov.place(me.x, me.y, me.dir); list(); choose(); aim(); fit(); draw(); status(); }
-  $('forget').onclick = function () { restart(); greet(); };
+  function restart() { if (scene) leaveScene([]); panel(false); close(true); saved = { coat: false, done: [], who: saved.who, name: saved.name, path: saved.path }; work = {}; stop(); me.x = floor.start[0]; me.y = floor.start[1]; me.dir = 'up'; me.move = null; if (in3d()) pov.place(me.x, me.y, me.dir); list(); choose(); aim(); fit(); draw(); status(); }
+  /* The opening scene, then the guide's first words in the lab. The tests of the lab itself set LAB_NO_INTRO and start inside. */
+  function begin(quiet) {
+    if (window.LAB_NO_INTRO || !pen || !window.LabIntro) return greet(quiet);
+    LabIntro.run({ sheet: sheet, done: function (a) {
+      saved.name = a.name; saved.who = a.who; saved.path = a.path; choose(); draw();   // the three paths lead into the same lab for now
+      if (!calm()) veil(); if (pov) pov.stir(); $('world').focus({ preventScroll: true }); greet();
+    } });
+  }
+  $('forget').onclick = function () { restart(); begin(); };
 
   list(); listen();
   if (pen) {
@@ -646,7 +654,7 @@
     var map = calm() || location.hash === '#map';   // whoever asks for less motion starts on the map
     view3d(!$('flip').hidden && !map);
     $('loading').remove(); page.remove('opening');
-    if (!trip) greet(true); else status();   // whoever comes back from the trainer goes on where they stood
+    if (!trip) begin(true); else status();   // whoever comes back from the trainer goes on where they stood
   } else { $('noworld').hidden = false; $('people').hidden = $('keys').hidden = $('things').hidden = true; }
 
   // for the tests and the editor

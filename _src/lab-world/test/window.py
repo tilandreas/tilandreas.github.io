@@ -4,6 +4,10 @@ import sys, pathlib
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / 'fplc-3d' / 'test')); sys.path.insert(0, str(HERE))
 from playwright.sync_api import sync_playwright
+
+
+def new_context(b, **kw):   # the lab's tests start inside the lab; test/intro.py plays the opening scene
+    c = b.new_context(**kw); c.add_init_script('window.LAB_NO_INTRO = 1'); return c
 from common import serve, chrome
 from lab import choose, small, broken
 view, hand = sys.argv[1:3]; shots = len(sys.argv) > 3
@@ -30,7 +34,7 @@ def over(a, b): return min(a[2], b[2]) - max(a[0], b[0]) > 1 and min(a[3], b[3])
 with sync_playwright() as pw:
     b = chrome(pw)
     for touch, sizes in (((False, MOUSE),) if hand == 'mouse' else ((True, TOUCH),)):
-        ctx = b.new_context(viewport={'width': sizes[0][0], 'height': sizes[0][1]}, has_touch=touch, is_mobile=touch, device_scale_factor=1 if shots or view == 'map' else 0.4)
+        ctx = new_context(b, viewport={'width': sizes[0][0], 'height': sizes[0][1]}, has_touch=touch, is_mobile=touch, device_scale_factor=1 if shots or view == 'map' else 0.4)
         ctx.set_default_timeout(8000); p = ctx.new_page(); p.route('**/*', serve); js = p.evaluate
         for w, h in sizes:
             p.set_viewport_size({'width': w, 'height': h}); p.goto('about:blank'); p.goto(PAGE); p.wait_for_function('window.LabWorld'); p.wait_for_timeout(150)

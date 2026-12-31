@@ -5,6 +5,10 @@ import sys, pathlib, random, time
 HERE = pathlib.Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parents[1] / 'fplc-3d' / 'test')); sys.path.insert(0, str(HERE))
 from playwright.sync_api import sync_playwright, Error
+
+
+def new_context(b, **kw):   # the lab's tests start inside the lab; test/intro.py plays the opening scene
+    c = b.new_context(**kw); c.add_init_script('window.LAB_NO_INTRO = 1'); return c
 from common import serve, chrome
 from lab import broken
 view, hand = sys.argv[1:3]; seed = int(sys.argv[3]) if len(sys.argv) > 3 else 1; seconds = float(sys.argv[4]) if len(sys.argv) > 4 else 50
@@ -31,7 +35,7 @@ def wrong(s, errs, p):
 
 with sync_playwright() as pw:
     b = chrome(pw); w, h = SIZES[0]
-    ctx = b.new_context(viewport={'width': w, 'height': h}, has_touch=touch, is_mobile=touch, device_scale_factor=0.3 if view == 'pov' else 0.5); ctx.set_default_timeout(4000)
+    ctx = new_context(b, viewport={'width': w, 'height': h}, has_touch=touch, is_mobile=touch, device_scale_factor=0.3 if view == 'pov' else 0.5); ctx.set_default_timeout(4000)
     p = ctx.new_page(); errs = []; p.route('**/*', serve)
     p.on('console', lambda m: m.type == 'error' and errs.append('console: ' + m.text[:200])); p.on('pageerror', lambda e: errs.append('uncaught: ' + str(e)[:300]))
     p.goto('http://local.test/virtual-lab/lab/' + ('#map' if view == 'map' else ''), timeout=40000); p.wait_for_function('window.LabWorld'); p.evaluate("LabWorld.pov() && LabWorld.pov().pace(6)")

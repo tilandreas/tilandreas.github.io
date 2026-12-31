@@ -60,7 +60,7 @@ page = read('src', 'page.html')
 for mark, text in (('/*DATA*/', json.dumps(data, ensure_ascii=False, separators=(',', ':')).replace('<', '\\u003c')),
                    ('/*WORLD*/', read('src', 'world.js')), ('/*BENCH*/', read('src', 'bench.js')),
                    ('/*CLONING*/', read('src', 'cloning.js')), ('/*EXPRESSION*/', read('src', 'expression.js')),
-                   ('/*MODELS*/', read('src', 'models.js')), ('/*POV*/', read('src', 'pov.js')), ('/*PLASMID3D*/', read('src', 'plasmid3d.js')), ('/*FLASK3D*/', read('src', 'flask3d.js')), ('/*APP*/', read('src', 'app.js'))):
+                   ('/*MODELS*/', read('src', 'models.js')), ('/*POV*/', read('src', 'pov.js')), ('/*PLASMID3D*/', read('src', 'plasmid3d.js')), ('/*FLASK3D*/', read('src', 'flask3d.js')), ('/*INTRO*/', read('src', 'intro.js')), ('/*APP*/', read('src', 'app.js'))):
     assert page.count(mark) == 1, mark
     assert '</script' not in text.lower(), mark
     page = page.replace(mark, text)
@@ -98,6 +98,7 @@ if '--editor' in sys.argv:
     put('<title>Lab world – Sørensen lab</title>', '<title>Lab editor – Sørensen lab</title>\n<meta name="claude:search" content="' + 'A visual editor for the lab world, a pixel art lab seen from above. Drag furniture between squares, add or remove it, edit the texts, walk through the result and copy the changes. Also called a map editor or level editor.' + '">')
     base = hashlib.sha256(json.dumps([data[k] for k in ('floor', 'rooms', 'stations', 'talks')], sort_keys=True).encode()).hexdigest()[:8]
     put('<main>', read('editor', 'editor.html') + '\n<main id="lab" hidden>')
+    put('<script type="application/json" id="data">', '<script>window.LAB_NO_INTRO = 1;</script>\n<script type="application/json" id="data">')
     put('</body>', '<script>/*MODEL*/</script>\n<script>window.LAB_BASE = "' + base + '";\n/*EDITOR*/</script>\n</body>')
     put('/*MODEL*/', read('editor', 'model.js')); put('/*EDITOR*/', read('editor', 'editor.js'))
     write(root / 'dist' / 'editor.html', page)

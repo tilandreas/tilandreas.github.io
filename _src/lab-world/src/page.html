@@ -14,6 +14,27 @@
    Two layouts share this sheet. Where the lab can be drawn, the body has the class "game": the lab fills the window under the header and everything else
    lies over it. Where it cannot, the page is a plain document with the list of stations and their texts. */
 :root { --white: #ffffff; }
+#intro { position: fixed; inset: 0; width: 100%; height: 100%; max-width: none; max-height: none; margin: 0; border: 0; padding: 20px; overflow: auto; background: #000; color: var(--black); }
+#intro[open] { display: flex; }
+#intro .stage { margin: auto; display: flex; flex-direction: column; align-items: center; gap: 26px; width: min(560px, 100%); }
+#intro canvas { image-rendering: pixelated; }
+#intro .host { width: 140px; height: auto; animation: appear 2.4s ease-in both; }
+#intro .bubble { position: relative; width: 100%; padding: 22px 24px; background: var(--paper); animation: appear .6s 1.8s both; }
+#intro .bubble::before { content: ""; position: absolute; bottom: 100%; left: 50%; margin-left: -12px; border: 12px solid transparent; border-bottom-color: var(--paper); }
+#intro .says { margin: 0; font-size: 20px; line-height: 1.45; }
+#intro .answer { display: flex; flex-wrap: wrap; justify-content: center; gap: 12px; }
+#intro .answer:not(:empty) { margin-top: 18px; }
+#intro form { display: flex; flex-wrap: wrap; gap: 12px; width: 100%; }
+#intro input { flex: 1 1 200px; min-width: 0; min-height: 46px; padding: 8px 12px; font: inherit; border: 2px solid var(--black); background: #fff; color: var(--black); }
+#intro button { min-height: 46px; padding: 10px 16px; font: inherit; font-weight: 640; border: 2px solid var(--black); background: #fff; color: var(--black); cursor: pointer; }
+#intro button:hover, #intro button:focus-visible { background: var(--accent); border-color: var(--accent); color: var(--on-accent); }
+#intro .answer > button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; flex: 1 1 140px; }
+#intro .answer canvas { width: 80px; height: 112px; }
+#intro button:disabled { border-style: dashed; border-color: var(--quiet); background: transparent; color: var(--quiet); cursor: default; }
+#intro .next { display: block; margin: 16px 0 0 auto; }
+#intro .next[hidden] { display: none; }
+@keyframes appear { from { opacity: 0; } to { opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { #intro .host, #intro .bubble { animation: none; } }
 * { box-sizing: border-box; }
 body { font-size: 17px; line-height: 1.5; }
 h1, h2, h3, h4, p, ul { margin: 0; }
@@ -374,6 +395,17 @@ try { if (document.createElement('canvas').getContext('2d')) document.body.class
 </div></dialog>
 </main>
 
+<dialog id="intro" aria-labelledby="introsays">
+  <div class="stage">
+    <canvas class="host" width="20" height="28" role="img" aria-label="The guide, a small robot"></canvas>
+    <div class="bubble">
+      <p class="says" id="introsays" aria-live="polite"></p>
+      <div class="answer"></div>
+      <button type="button" class="next" hidden>Press Enter to continue <span aria-hidden="true">▸</span></button>
+    </div>
+  </div>
+</dialog>
+
 <script type="application/json" id="data">/*DATA*/</script>
 <script src="../fplc-3d/three.min.js"></script>
 <script>/*WORLD*/</script>
@@ -384,6 +416,7 @@ try { if (document.createElement('canvas').getContext('2d')) document.body.class
 <script>/*BENCH*/</script>
 <script>/*CLONING*/</script>
 <script>/*EXPRESSION*/</script>
+<script>/*INTRO*/</script>
 <script>/*APP*/</script>
 </body>
 </html>

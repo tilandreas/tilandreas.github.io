@@ -573,7 +573,7 @@
       if (!stage) {
         var space = room(); if (Math.abs(space - back) > 0.002) { back = calm || space < back ? space : near(back, space, 5, dt); active = true; }   // in at once, so that no wall comes between; out softly
       }
-      var want = !stage && o.reading() ? 1 : 0;
+      var want = !stage && o.talking() ? 1 : 0;
       if (aside !== want) { aside = calm || Math.abs(want - aside) < 0.005 ? want : near(aside, want, 5, dt); active = true; }
       if (cover.x !== cover.tx || cover.y !== cover.ty) {
         cover.x = calm || Math.abs(cover.tx - cover.x) < 0.5 ? cover.tx : near(cover.x, cover.tx, 9, dt); cover.y = calm || Math.abs(cover.ty - cover.y) < 0.5 ? cover.ty : near(cover.y, cover.ty, 9, dt); lens(); active = true;
@@ -611,9 +611,9 @@
     return {
       me: me, size: size, place: place, hold: hold, nudge: nudge, turnBy: turnBy, walk: follow, view: view, face: face, ahead: ahead, pick: pick, direction: direction, stop: rest, wake: wake,
       at: function () { return [Math.floor(me.x), Math.floor(me.z)]; },
-      busy: function () { return !!(walk || look || held.length || owed.go || owed.turn || (stage && stage.k !== stage.to) || (!stage && aside !== (o.reading() ? 1 : 0))); },
+      busy: function () { return !!(walk || look || held.length || owed.go || owed.turn || (stage && stage.k !== stage.to) || (on && !stage && aside !== (o.talking() ? 1 : 0))); },
       glance: glance, bench: bench, leave: leave, staged: function () { return stage ? { k: stage.k, to: stage.to, cut: !!stage.cut } : null; },
-      cover: function (right, down) { if (right === cover.tx && down === cover.ty) return; cover.tx = right; cover.ty = down; wake(); },
+      cover: function (right, down) { if (right === cover.tx && down === cover.ty) return wake(); cover.tx = right; cover.ty = down; wake(); },
       rest: function (ms) { rest30 = ms; },   // for the tests
       stir: function () { stirred = performance.now(); if (!asked) wake(); },
       show: function (yes) { on = yes; if (yes) wake(); },
