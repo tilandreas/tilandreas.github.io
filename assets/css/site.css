@@ -222,7 +222,7 @@ body {
 .bench-text { grid-column: 9 / -1; display: flex; flex-direction: column; padding: 40px 0 36px; }
 .bench h2 { width: min-content; font-size: clamp(44px, 5.8vw, 112px); }
 .bench p { margin: 0 0 12px; padding-top: 20px; color: var(--quiet-on-black); text-wrap: balance; }
-/* "Open Lab world": the link lies over the whole block, so a click anywhere in the block works */
+/* the link lies over the whole block, so a click anywhere in the block works */
 .bench .more { align-self: flex-start; margin: 0 -10px; padding: 9px 10px; font-weight: 640; text-decoration: underline; text-decoration-thickness: 3px; text-decoration-color: var(--accent); text-underline-offset: .32em; }
 .bench .more::after { content: ""; position: absolute; inset: 0; }
 @media (hover: hover) { .bench:hover .more { background: var(--accent); color: var(--on-accent); } }

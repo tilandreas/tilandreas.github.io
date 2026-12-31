@@ -51,8 +51,12 @@ per tool, with a picture (4:3, 1440 by 1080), a link and a short description. Th
 the landing page, as "3D cell": take a new picture of it (`assets/images/tool-cell-3d.webp`) when its look changes. It has a
 look of its own, dark teal with gold and the font Outfit, which stays in `site.css` only for that page; the cryo-EM walk-through uses the same font files.
 
-## Lab world
+## Lab world (off the website)
 
+- Taken off the website on 31 December 2026, for now; the owner keeps the code and runs it as one file on their computer:
+  `python3 build.py --preview` writes `_src/lab-world/dist/preview.html`. `python3 build.py` still writes
+  `virtual-lab/lab/` for the tests; `.gitignore` keeps it out. To put it back online, see the Git history of
+  `.gitignore`, `virtual-lab.html` and `assets/images/` around that date.
 - Page: `virtual-lab/lab/`, written by the build. Sources: `_src/lab-world/`; read its `README.md`, and
   `PLAN.md` for the rules, the build order and the sources still to find.
 - A small lab that a student walks through in 3D, in first person (`src/pov.js`, `src/models.js`), or on a pixel art map
@@ -90,15 +94,10 @@ look of its own, dark teal with gold and the font Outfit, which stays in `site.c
 - Lab editor: `python3 build.py --editor` makes a visual editor that is kept as a private artifact titled
   "Lab editor – Sørensen lab". When a message starts with "Changes from the lab editor", save it to a file, run
   `python3 editor/apply.py FILE`, rebuild, run all tests, publish, and update the artifact. See the `README.md`.
-- `virtual-lab.html` links to it, shows a picture of the 3D view (`assets/images/tool-lab-world-3d.webp`) and names the
-  stations that are open. So do `diamond` and `notebookNone` in `src/talks.json`, and `src/page.html` ("Where the facts
-  come from") says how many are still being built. Update all of them when one opens: no test does. Not yet tried on a
-  real phone.
 
 ## Cryo-EM: from grid to model
 
 - Page: `virtual-lab/cryo-em/`, written by the build. Sources: `_src/cryo-em/`; read its `README.md`. Listed in `virtual-lab.html`,
-  and the cryo-EM station of the lab world leads to it.
 - A first-person 3D walk-through in seven scenes: freezing (Leica GP2), clipping and loading, screening and data collection on a
   Glacios with a simplified EPU, 2D classification, the 3D map and model building. Students choose nothing: a robot guides them
   through a standard protocol in short speech bubbles, with good and bad examples. Nothing may scroll on a phone.
